@@ -1,0 +1,12 @@
+App ID:
+d0de04d7-5f84-40e6-a4a5-022a7c8df73e
+
+
+
+
+os_v2_app_YOUR_ONESIGNAL_API_KEY
+
+
+
+Key:
+2rtwr4pwlej5vgatfe7nasfgy
