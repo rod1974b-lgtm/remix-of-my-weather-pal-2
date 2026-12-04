@@ -53,7 +53,7 @@ REM -----------------------------------------------------------------
 for /f "tokens=*" %%a in ('git branch --show-current 2^>nul') do set current_branch=%%a
 
 REM -----------------------------------------------------------------
-REM Step 3: Ask which branch to push to
+REM Step 4: Ask which branch to push to
 REM -----------------------------------------------------------------
 echo [+] Current branch: %current_branch%
 set /p target_branch="Enter branch name to push to (or press Enter for current): "
@@ -62,7 +62,7 @@ if "%target_branch%"=="" set target_branch=%current_branch%
 REM Check if target branch exists
 git show-ref --verify --quiet refs/heads/%target_branch% 2>nul
 if errorlevel 1 (
-    echo [+] Branch "%target_branch%" not found.
+    echo [+] Branch "%target_branch%" not found locally.
     echo [+] Creating branch...
     git branch %target_branch%
     if errorlevel 1 (
@@ -82,7 +82,7 @@ if /i not "%current_branch%"=="%target_branch%" (
 )
 
 REM -----------------------------------------------------------------
-REM Step 4: Stage all files
+REM Step 5: Stage all files
 REM -----------------------------------------------------------------
 echo [+] Staging all files...
 git add .
@@ -93,7 +93,7 @@ if errorlevel 1 (
 echo [+] Files staged.
 
 REM -----------------------------------------------------------------
-REM Step 4: Commit changes
+REM Step 6: Commit changes
 REM -----------------------------------------------------------------
 set /p commit_msg="Enter commit message: "
 if "%commit_msg%"=="" set commit_msg=Initial commit
@@ -105,7 +105,42 @@ if errorlevel 1 (
 )
 
 REM -----------------------------------------------------------------
-REM Step 5: Push to the target branch
+REM Step 7: Fetch remote changes before pushing
+REM -----------------------------------------------------------------
+set /p repo_url="Enter target GitHub repository URL (e.g. https://github.com/user/repo.git): "
+if "%repo_url%"=="" (
+    echo [!] ERROR: No repository URL provided.
+    goto end
+)
+
+REM Remove existing origin if present, then add new one
+git remote remove origin 2>nul
+git remote add origin "%repo_url%"
+if errorlevel 1 (
+    echo [!] ERROR: Failed to add remote origin.
+    goto end
+)
+echo [+] Remote origin added: %repo_url%
+
+REM Fetch and merge remote changes before pushing
+echo [+] Fetching remote changes...
+git fetch origin %target_branch% 2>nul
+if errorlevel 1 (
+    echo [=] Remote branch may not exist yet - will create it on push.
+) else (
+    echo [+] Remote branch found. Merging remote changes...
+    git merge origin/%target_branch% --no-edit 2>nul
+    if errorlevel 1 (
+        echo [=] Merge conflict possible. Attempting automatic merge resolution...
+        git merge origin/%target_branch% --no-edit -X theirs 2>nul
+        if errorlevel 1 (
+            echo [!] WARNING: Merge conflicts may need manual resolution.
+        )
+    )
+)
+
+REM -----------------------------------------------------------------
+REM Step 8: Push to the target branch
 REM -----------------------------------------------------------------
 echo [+] Pushing to %target_branch%...
 git push -u origin %target_branch%
