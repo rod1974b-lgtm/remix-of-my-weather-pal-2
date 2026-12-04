@@ -1,0 +1,45 @@
+{
+  "name": "My Weather Pal",
+  "short_name": "Weather Pal",
+  "description": "Private local weather with atmospheric art. No accounts, no trackers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0284c7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/weather_pal_1_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["weather", "utilities"],
+  "lang": "en",
+  "dir": "ltr",
+  "scope": "/",
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Current Weather",
+      "short_name": "Current",
+      "description": "View current weather conditions",
+      "url": "/",
+      "icons": [{ "src": "/icons/weather_pal_1_512.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Art Gallery",
+      "short_name": "Gallery",
+      "description": "Browse watercolor weather art",
+      "url": "/gallery",
+      "icons": [{ "src": "/icons/weather_pal_1_512.png", "sizes": "512x512" }]
+    }
+  ],
+  "screenshots": [],
+  "related_applications": [],
+  "protocol_handlers": [],
+  "edge_side_panel": {
+    "preferred_width": 400
+  }
+}

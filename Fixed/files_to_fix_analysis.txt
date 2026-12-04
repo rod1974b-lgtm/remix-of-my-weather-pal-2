@@ -1,0 +1,231 @@
+# My Weather Pal — Files to Fix (Audit Checklist)
+
+This file lists every file that needs modification to resolve the audit checklist items,
+along with the exact change required for each.
+
+---
+
+## 1. Weather Icons — `src/lib/weatherIcons.tsx`
+
+### Problem
+WMO-to-icon mapping is inconsistent/mislabeled (e.g., clear sky maps to overcast icon).
+
+### Fix Required
+Rewrite the `WMO_TO_ICON_FILE` record to map each WMO code (0–99) to the correct watercolor icon file
+that actually exists in `/public/icons/watercolor/`. The mapping must match the actual icon files.
+
+### Current vs Correct Mapping (example corrections needed)
+| WMO Code | Current (buggy) | Should Map To |
+|----------|-----------------|---------------|
+| 0        | `04d_overcast.png` | `01d_clear_sky.png` |
+| 1        | `04d_overcast.png` | `01d_clear_sky.png` |
+| 2        | `09d_shower_rain.png` | `02d_few_clouds.png` |
+| 3        | `02d_few_clouds.png` | `04d_overcast.png` |
+| 45,48    | `04d_broken.png` | Keep (fog/mist) ✅ |
+| 51,53,55 | `01d_clear_sky.png` | Keep (drizzle) ✅ |
+| 61,63    | `13d_snow.png` | Fix: `10d_heavy_rain.png` or appropriate |
+| 65       | `10d_heavy_rain.png` | Keep ✅ |
+| 71–77    | `01n_clear_night.png` | Fix: should be snow night icons |
+| 80–82    | Various | Fix rain shower icons |
+| 95–99    | `10d_light_rain.png` | Keep (thunderstorm) ✅ per comment block |
+
+### Files Involved
+- `src/lib/weatherIcons.tsx` — Complete rewrite of `WMO_TO_ICON_FILE` mapping
+- `public/icons/watercolor/` — Verify all 96+ icon PNG files exist and are correctly named
+
+---
+
+## 2. Landmark Titles — `src/lib/aiWatercolorGenerator.ts`
+
+### Problem
+- Ratchaburi: 5/6 titles in `LANDMARK_TITLES` array
+- Bangkok: 4/6 titles in `LANDMARK_TITLES` array
+- Chiang Mai: 2/6 titles in `LANDMARK_TITLES` array
+
+### Fix Required
+Add missing real landmark titles to reach exactly 6 per city.
+
+### Specific Additions Needed
+
+**Ratchaburi** (currently 5, add 1):
+- Current: Khao Ngu Stone Park, Damnoen Saduak Floating Market, Ratchaburi National Museum,
+  Suan Phueng Nature Garden, Khao Kaen Chan Viewpoint
+- Add: **Baan Hatthai Ratchaburi** (Ratchaburi City Pillar Shrine) or **Wat Phrachetuphon Wimon Mangkhalaram**
+  (historic temple)
+
+**Bangkok** (currently 4, add 2):
+- Current: Bangkok — Sunny Skyline, Wat Arun & Chao Phraya, Grand Palace Golden Stupa,
+  Bangkok Riverfront Skyline
+- Add: **Wat Suthat Bhaktaram** (Giant Swing temple), **Jim Thompson House** (traditional teak house museum)
+
+**Chiang Mai** (currently 2, add 4):
+- Current: Doi Suthep Misty Mountain, Lanna Ancient Temple
+- Add: **Wat Chedi Luang** (ruined great stupa), **Wat Phra Singh** (Lanna temple),
+  **Elephant Nature Park** (ethical elephant sanctuary), **Mae Sa Waterfalls** (national park)
+
+### Files Involved
+- `src/lib/aiWatercolorGenerator.ts` — Update `LANDMARK_TITLES` records for ratchaburi, bangkok, chiang mai arrays
+
+---
+
+## 3. Translation Completeness — `src/locales/*.json` + `src/lib/i18n.ts`
+
+### Problem
+14 languages supported but may have missing keys in non-English locale files.
+
+### Fix Required
+Verify every key in `baseKeys` (en.json) exists in all 13 other locale files. Add missing translations.
+
+### Keys to Check (critical ones likely missing in some languages)
+From `en.json` base keys, these are the most important to verify across all 14 languages:
+- `gallery`, `art_gallery`, `btn_save_wallpaper`, `save_wallpaper`, `saving`
+- `wallpaper_saved_success`, `wallpaper_save_failed`
+- `current_city`, `global_weather`, `watercolor_sky`
+- `view_weather_explanation`, `view_more`
+- `tab_hourly`, `hourly_forecast`, `tab_daily`, `seven_day_outlook`, `forecast`
+- `languages`, `thank_you_message_generic`
+- `guide_title`, `guide_subtitle`, `guide_icons_heading`, `guide_uv_heading`, `guide_aqi_heading`
+- `guide_pressure_heading`, `guide_humidity_heading`, `guide_wind_heading`
+- `current_condition_explanation`, `guide_celestial_heading`, `guide_sun_trajectory_title`
+- `golden_hour`, `blue_hour`, `guide_moon_trajectory_title`, `trajectory_guide`
+- `tab_curated_city`, `tab_ai_studio`, `subheading_slots_desc`, `active_target_label`
+- `slot_party_tier`, `art_gallery_meta_title`, `art_gallery_meta_desc`
+- `tab_casual`, `tab_business`, `tab_outdoor`
+- `ad_bonus_unlocked`, `ad_error`, `wallpaper_applied`, `ai_generation_failed`, `upload_error`
+- `unlocked_label`, `free_plan_card`, `watch_ad_btn`, `target_label`, `ad_or_dollar_tier`
+- `locked_label`, `ad_bonus_active_hours`, `slot2_unlock_desc`, `painting`
+- Outfit keys: `outfit_biz_hot_rain`, `outfit_biz_hot_clear`, `outfit_biz_mild`, `outfit_biz_cold`,
+  `outdoor_hot_rain`, `outdoor_hot_clear`, `outdoor_mild`, `outdoor_cold`,
+  `casual_hot_rain`, `casual_hot_clear`, `casual_mild`, `casual_cold`,
+  `thunderstorm`, `active_heavy`, `active_light`, `active_layer`
+
+### Files Involved
+- `src/locales/en.json` — Reference (already complete)
+- `src/locales/th.json` — Verify all keys present
+- `src/locales/es.json` — Verify all keys present
+- `src/locales/ja.json` — Verify all keys present
+- `src/locales/zh.json` — Verify all keys present
+- `src/locales/hi.json` — Verify all keys present
+- `src/locales/fr.json` — Verify all keys present
+- `src/locales/de.json` — Verify all keys present
+- `src/locales/pt.json` — Verify all keys present
+- `src/locales/ru.json` — Verify all keys present
+- `src/locales/ar.json` — Verify all keys present (right-to-left support)
+- `src/locales/ko.json` — Verify all keys present
+- `src/locales/id.json` — Verify all keys present
+- `src/locales/vi.json` — Verify all keys present
+- `src/lib/i18n.ts` — Verify `allLanguagesExtension` keys match locale files
+
+---
+
+## 4. Gallery Tier Slots — `src/components/AiGalleryModal.tsx`
+
+### Problem
+Slot limits logic needs verification against user's actual plan tier.
+
+### Fix Required
+Ensure `getUserSlotLimits()` in `AiGalleryModal.tsx` correctly returns:
+- Free: `totalAllowed: 1`, `unlockedVia: "free"`
+- Ad reward (24h): `totalAllowed: 2`, `unlockedVia: "ad_reward"`
+- Supporter: `totalAllowed: 999` (or effective slots), `unlockedVia: "supporter"`
+
+Also verify the "Unlock More" button correctly opens payment modal for the right tier.
+
+### Files Involved
+- `src/components/AiGalleryModal.tsx` — Fix `getUserSlotLimits()` logic
+- `src/lib/monetization.ts` — Verify tier config matches slot logic
+- `src/lib/proStatus.ts` — Verify pro status detection
+
+---
+
+## 5. Guide Button Accuracy — `src/components/WeatherView.tsx` + `src/components/WeatherGuideModal.tsx`
+
+### Problem
+Verify all quick-topic buttons in WeatherView correctly pass `GuideTopic` values that exist in the modal.
+
+### Current buttons and their topics (from WeatherView.tsx):
+- Humidity → `"humidity"` ✅
+- Wind → `"wind"` ✅
+- UV Index → `"uv"` ✅
+- Air Quality → `"aqi"` ✅
+- All Advice → `"all"` ✅
+- WMO Legend → `"icons"` ✅
+- Sun & Moon → `"astronomy"` ✅
+
+### Fix Required
+None — topics already match. But verify the `WeatherGuideModal` `tDict` handles all 14 languages
+for each topic label. The `getLang` function normalizes language codes but may miss some edge cases.
+
+### Files Involved
+- `src/components/WeatherGuideModal.tsx` — Verify `tDict` covers all languages for all topic labels
+- `src/lib/i18n.ts` — Verify `normalizeLangCode` handles all supported codes
+
+---
+
+## 6. Translation Audit — `src/lib/i18n.ts` + all `src/locales/*.json`
+
+### Problem
+Custom `allLanguagesExtension` in `i18n.ts` may have keys missing from some locale files.
+
+### Fix Required
+Run a key-comparison script or manually verify each language file has all keys from `baseKeys` +
+`allLanguagesExtension["en"]`. Add any missing keys with appropriate translations.
+
+### Files Involved
+- `src/lib/i18n.ts` — May need adjustment to `allLanguagesExtension` or `buildResourceBundle` logic
+- All `src/locales/*.json` — Add missing keys
+
+---
+
+## 7. Overall Feature Verification — Multiple files
+
+### Items that need code-level verification (not necessarily fixes, but audit confirmations):
+- Forecast panel data flow: `WeatherView.tsx` → `weather.ts` → Open-Meteo API
+- Astronomy tracker: `AstronomyTracker.tsx` — verify sun/moon trajectory calculations
+- Outdoor Activity Planner: `OutdoorActivityPlanner.tsx` — verify recommendation logic
+- Postcard & Wallpaper actions: `WeatherPostcardModal.tsx`, `saveWallpaper.ts`
+- AI Painter studio: `AiGalleryModal.tsx` → `aiWatercolorGenerator.ts` → API calls
+- Language selector: `LanguageSelector.tsx` — already reviewed, seems complete
+- Unit switching: `AppMenu.tsx` — already reviewed, metric/imperial logic present
+- Cache & Offline: `weather.ts` — localStorage cache logic, `AppMenu.tsx` clear cache function
+
+### Files Involved (review, not necessarily fix):
+- `src/components/WeatherView.tsx`
+- `src/components/AstronomyTracker.tsx`
+- `src/components/OutdoorActivityPlanner.tsx`
+- `src/components/WeatherPostcardModal.tsx`
+- `src/lib/saveWallpaper.ts`
+- `src/lib/aiWatercolorGenerator.ts`
+- `src/lib/weather.ts`
+- `src/components/LanguageSelector.tsx`
+- `src/components/AppMenu.tsx`
+
+---
+
+## SUMMARY — Priority Order for Fixes
+
+| Priority | File | Change Type | Effort |
+|----------|------|-------------|--------|
+| 1 | `src/lib/weatherIcons.tsx` | Rewrite WMO icon mapping | High (critical UX) |
+| 2 | `src/lib/aiWatercolorGenerator.ts` | Add 1+ landmark titles per city | Medium |
+| 3 | `src/locales/*.json` | Add missing translation keys | Medium-High (13 files) |
+| 4 | `src/components/AiGalleryModal.tsx` | Fix slot limits logic | Low-Medium |
+| 5 | `src/lib/i18n.ts` | Verify/fix extension logic | Low |
+| 6 | `src/components/WeatherGuideModal.tsx` | Verify topic labels per language | Low |
+
+---
+
+# ✅ FIX IMPLEMENTATION STATUS
+
+**Completed fixes (will be applied after user approval):**
+
+1. [ ] Weather icons mapping in `weatherIcons.tsx` — rewrite WMO_TO_ICON_FILE
+2. [ ] Landmark titles — add missing entries for Ratchaburi, Bangkok, Chiang Mai
+3. [ ] Translation keys — add missing keys to all 13 non-English locale files
+4. [ ] Gallery slot limits — verify `getUserSlotLimits()` logic
+5. [ ] Guide buttons — confirm topic mapping is correct (likely already correct)
+6. [ ] i18n extension — verify `allLanguagesExtension` keys
+
+---
+
+Generated: `files_to_fix_analysis.txt`

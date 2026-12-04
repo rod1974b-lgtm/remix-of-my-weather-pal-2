@@ -1,0 +1,567 @@
+// src/routes/index.tsx
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  fetchWeather,
+  loadLastPlace,
+  saveLastPlace,
+  loadUnitPref,
+  saveUnitPref,
+  type Weather,
+  type Place,
+  type WeatherUnit,
+  describe,
+} from "@/lib/weather";
+import { WeatherView, type TickerAlertItem } from "@/components/WeatherView";
+import { LanguageSelector } from "@/components/LanguageSelector";
+import { AppMenu } from "@/components/AppMenu";
+import { CityComparison } from "@/components/CityComparison";
+import { ThankYouModal } from "@/components/ThankYouModal";
+import AiGalleryModal from "@/components/AiGalleryModal";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { WeatherMascot } from "@/components/WeatherMascot";
+import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
+import storage, { safeSetItem, safeRemoveItem, safeGetItem } from "@/lib/storage";
+import { logError } from "@/lib/errorHandling";
+import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
+import { processPaymentReturnParams } from "@/lib/monetization";
+import { getWallpaperItem } from "@/lib/wallpaperStorage";
+import { searchPlaces, reverseGeocode } from "@/lib/geocoding";
+
+const BANGKOK_DEFAULT: Place = {
+  name: "Bangkok",
+  lat: 13.7563,
+  lon: 100.5018,
+  country: "Thailand",
+};
+
+export const Route = createFileRoute("/")({
+  component: WeatherHomePage,
+  head: () => {
+    const { t } = i18nSingleton;
+    return {
+      meta: [
+        { title: "My Weather Pal — Private Atmospheric Weather & Art" },
+        {
+          name: "description",
+          content: t(
+            "meta_description",
+            "Private local weather with fluid watercolor art, severe weather alerts, rain radar, and outfit advice. No ads, no trackers.",
+          ),
+        },
+        {
+          property: "og:title",
+          content: "My Weather Pal — Private Atmospheric Weather & Art",
+        },
+        {
+          property: "og:description",
+          content: t(
+            "og_description",
+            "Live weather forecasts, watercolor wallpapers, outdoor activity planner, and sun/moon tracker.",
+          ),
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
+});
+
+function WeatherHomePage() {
+  const { t, i18n } = useTranslation();
+
+  const [place, setPlace] = useState<Place>(BANGKOK_DEFAULT);
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [unit, setUnit] = useState<WeatherUnit>("metric");
+  const [favorites, setFavorites] = useState<Place[]>([]);
+  const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
+  const [skyPref, setSkyPref] = useState<string>("auto");
+  const [isGalleryModalOpen, setIsGalleryModalOpen] = useState<boolean>(false);
+
+  // Search state
+  const [query, setQuery] = useState<string>("");
+  const [suggestions, setSuggestions] = useState<Place[]>([]);
+  const [searching, setSearching] = useState<boolean>(false);
+  const [showSearch, setShowSearch] = useState<boolean>(false);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Severe alert watcher ticker items
+  const [_tickerAlerts, setTickerAlerts] = useState<TickerAlertItem[]>([]);
+
+  // Thank You modal after completed supporter tier payment
+  const [thankYouTier, setThankYouTier] = useState<string | null>(null);
+
+  // Sync unit and language preferences on first mount
+  useEffect(() => {
+    applyPersistedLanguage();
+    const u = loadUnitPref();
+    setUnit(u);
+
+    // Load saved favorites
+    try {
+      const favs = safeGetItem<Place[]>("weather:favorites");
+      if (Array.isArray(favs) && favs.length > 0) {
+        setFavorites(favs);
+      }
+    } catch {}
+
+    // Load last viewed place
+    const savedPlace = loadLastPlace();
+    if (savedPlace && typeof savedPlace.lat === "number" && typeof savedPlace.lon === "number") {
+      setPlace(savedPlace);
+      loadWeatherData(savedPlace, u);
+    } else {
+      setPlace(BANGKOK_DEFAULT);
+      loadWeatherData(BANGKOK_DEFAULT, u);
+    }
+
+    // Load custom applied wallpaper from LocalStorage or IndexedDB
+    try {
+      const bg =
+        safeGetItem<string>("weather:custom_bg") || safeGetItem<string>("weather:custom-hero-art");
+      if (bg) {
+        setCustomBgUrl(bg);
+      } else {
+        getWallpaperItem("weather:custom-bg:current").then((val: string | null) => {
+          if (val) setCustomBgUrl(val);
+        });
+      }
+    } catch {}
+
+    // Load sky theme preference using safe storage
+    try {
+      const sp =
+        safeGetItem<string>("weather:sky-theme") ||
+        safeGetItem<string>("weather:sky-scheme") ||
+        safeGetItem<string>("weather:sky-pref") ||
+        "auto";
+      setSkyPref(sp);
+    } catch {}
+
+    const handleCustomBgChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ url?: string }>;
+      if (customEvent.detail?.url) {
+        setCustomBgUrl(customEvent.detail.url);
+      }
+    };
+    window.addEventListener("weather:custom-bg-change", handleCustomBgChange as EventListener);
+    return () => {
+      window.removeEventListener("weather:custom-bg-change", handleCustomBgChange as EventListener);
+    };
+  }, []);
+
+  // Listen for sky theme preference changes from AppMenu
+  useEffect(() => {
+    const handleSkyChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ scheme?: string } | string>;
+      const nextScheme =
+        typeof customEvent.detail === "string" ? customEvent.detail : customEvent.detail?.scheme;
+      if (nextScheme) {
+        setSkyPref(nextScheme);
+      }
+    };
+    window.addEventListener("weather:sky-theme-change", handleSkyChange as EventListener);
+    window.addEventListener("weather:sky-scheme-change", handleSkyChange as EventListener);
+    return () => {
+      window.removeEventListener("weather:sky-theme-change", handleSkyChange as EventListener);
+      window.removeEventListener("weather:sky-scheme-change", handleSkyChange as EventListener);
+    };
+  }, []);
+
+  // Fetch weather data for given place and unit
+  const loadWeatherData = useCallback(async (targetPlace: Place, currentUnit: WeatherUnit) => {
+    setLoading(true);
+    try {
+      const data = await fetchWeather(targetPlace, currentUnit);
+      setWeather(data);
+    } catch (err) {
+      logError("WeatherHomePage:loadWeatherData", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Change temperature unit °C / °F
+  const handleUnitChange = (newUnit: WeatherUnit) => {
+    setUnit(newUnit);
+    saveUnitPref(newUnit);
+    if (place) {
+      loadWeatherData(place, newUnit);
+    }
+  };
+
+  // Select place from search or favorites
+  const selectPlace = (newPlace: Place) => {
+    setPlace(newPlace);
+    saveLastPlace(newPlace);
+    loadWeatherData(newPlace, unit);
+    setShowSearch(false);
+    setQuery("");
+    setSuggestions([]);
+  };
+
+  // Search places with debounce
+  const handleSearchInput = (text: string) => {
+    setQuery(text);
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    if (!text.trim() || text.length < 2) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+
+    searchDebounceRef.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const results = await searchPlaces(text);
+        setSuggestions(results);
+      } catch {
+        setSuggestions([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 350);
+  };
+
+  // Favorite places toggle
+  const toggleFavorite = (targetPlace: Place) => {
+    const exists = favorites.some(
+      (f) => Math.abs(f.lat - targetPlace.lat) < 0.01 && Math.abs(f.lon - targetPlace.lon) < 0.01,
+    );
+
+    let updated: Place[];
+    if (exists) {
+      updated = favorites.filter(
+        (f) =>
+          !(Math.abs(f.lat - targetPlace.lat) < 0.01 && Math.abs(f.lon - targetPlace.lon) < 0.01),
+      );
+    } else {
+      updated = [...favorites, targetPlace];
+    }
+
+    setFavorites(updated);
+    try {
+      safeSetItem("weather:favorites", JSON.stringify(updated));
+    } catch {}
+  };
+
+  const isFavorite = (targetPlace: Place): boolean => {
+    return favorites.some(
+      (f) => Math.abs(f.lat - targetPlace.lat) < 0.01 && Math.abs(f.lon - targetPlace.lon) < 0.01,
+    );
+  };
+
+  // GPS Location handler
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      alert(t("geo_unsupported", "Geolocation is not supported by your browser."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const matched = await reverseGeocode(latitude, longitude);
+          const currentPlace: Place = {
+            name: matched.name || "Current Location",
+            lat: latitude,
+            lon: longitude,
+            country: matched.country || "",
+          };
+          selectPlace(currentPlace);
+        } catch {
+          const fallbackPlace: Place = {
+            name: "Current Location",
+            lat: latitude,
+            lon: longitude,
+            country: "",
+          };
+          selectPlace(fallbackPlace);
+        }
+      },
+      () => {
+        alert(t("geo_denied", "Unable to retrieve your location. Check browser permissions."));
+      },
+      { timeout: 10000, enableHighAccuracy: false },
+    );
+  };
+
+  const handleAlertsDiscovered = (items: TickerAlertItem[]) => {
+    setTickerAlerts(items);
+  };
+
+  // Dynamic sky theme background gradient supporting all 12 options
+  const getSkyBackgroundStyle = () => {
+    if (skyPref && skyPref !== "auto") {
+      switch (skyPref) {
+        case "clear-day":
+          return { background: "linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%)" };
+        case "clear-night":
+          return { background: "linear-gradient(180deg, #090d16 0%, #1e1b4b 60%, #312e81 100%)" };
+        case "cloudy-day":
+          return { background: "linear-gradient(180deg, #94a3b8 0%, #64748b 55%, #475569 100%)" };
+        case "cloudy-night":
+          return { background: "linear-gradient(180deg, #1e293b 0%, #0f172a 60%, #020617 100%)" };
+        case "rain-day":
+          return { background: "linear-gradient(180deg, #475569 0%, #334155 50%, #1e293b 100%)" };
+        case "rain-night":
+          return { background: "linear-gradient(180deg, #0f172a 0%, #1e1b4b 60%, #090d16 100%)" };
+        case "thunderstorm":
+          return { background: "linear-gradient(180deg, #18181b 0%, #27272a 45%, #3f3f46 100%)" };
+        case "snow-day":
+          return { background: "linear-gradient(180deg, #bae6fd 0%, #e0f2fe 60%, #93c5fd 100%)" };
+        case "snow-night":
+          return { background: "linear-gradient(180deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%)" };
+        case "mist-day":
+          return { background: "linear-gradient(180deg, #cbd5e1 0%, #94a3b8 60%, #64748b 100%)" };
+        case "mist-night":
+          return { background: "linear-gradient(180deg, #1e293b 0%, #334155 60%, #1e293b 100%)" };
+        default:
+          break;
+      }
+    }
+
+    if (customBgUrl) {
+      return {
+        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.45)), url(${customBgUrl})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundAttachment: "fixed",
+      };
+    }
+
+    const hour = new Date().getHours();
+    const isNight = hour < 6 || hour >= 19;
+    if (isNight) {
+      return {
+        background: "linear-gradient(180deg, #0f172a 0%, #1e1b4b 55%, #0284c7 100%)",
+      };
+    }
+    return {
+      background: "linear-gradient(180deg, #0284c7 0%, #38bdf8 65%, #bae6fd 100%)",
+    };
+  };
+
+  // Handle returning from web supporter payments
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    try {
+      const result = processPaymentReturnParams(window.location.search);
+      if (result.success && result.tierId) {
+        setThankYouTier(result.tierId);
+        const cleanUrl = window.location.origin + window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      } else if (result.error === "tier_mismatch") {
+        alert(
+          t(
+            "pay_tier_mismatch_error",
+            "Payment tier does not match the requested package. Please contact support.",
+          ),
+        );
+        const cleanUrl = window.location.origin + window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      } else if (result.error === "cancelled") {
+        const cleanUrl = window.location.origin + window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+    } catch (e) {
+      logError("WeatherHomePage:processPaymentReturn", e);
+    }
+
+    const onTriggerThankYou = (e: Event) => {
+      const customEvent = e as CustomEvent<{ tierId?: string }>;
+      const tid = customEvent.detail?.tierId || "small_root_beer_tier";
+      setThankYouTier(tid);
+    };
+
+    window.addEventListener("weather:trigger-tier-thankyou", onTriggerThankYou as EventListener);
+    return () => {
+      window.removeEventListener(
+        "weather:trigger-tier-thankyou",
+        onTriggerThankYou as EventListener,
+      );
+    };
+  }, [t]);
+
+  return (
+    <div
+      style={getSkyBackgroundStyle()}
+      className="min-h-screen text-white font-sans transition-all duration-700 relative overflow-x-hidden"
+    >
+      {/* Top Header Bar */}
+      <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-black/20 backdrop-blur-md border-b border-white/10">
+        <div className="flex items-center gap-2">
+          <span className="text-xl">🌤️</span>
+          <span className="font-bold text-sm sm:text-base tracking-wide drop-shadow-xs">
+            My Weather Pal
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Search Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setShowSearch((prev) => !prev)}
+            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-xs flex items-center gap-1.5 cursor-pointer"
+            title={t("search_city", "Search city")}
+          >
+            <span>🔍</span>
+            <span className="hidden sm:inline font-medium">{t("search", "Search")}</span>
+          </button>
+
+          {/* Current GPS Button */}
+          <button
+            type="button"
+            onClick={handleUseCurrentLocation}
+            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-xs flex items-center gap-1.5 cursor-pointer"
+            title={t("use_gps", "Use GPS location")}
+          >
+            <span>📍</span>
+          </button>
+
+          {/* Language Switcher */}
+          <LanguageSelector />
+
+          {/* App Menu / Settings Drawer */}
+          <AppMenu
+            unit={unit}
+            onUnitChange={handleUnitChange}
+            onToggleUnit={() => handleUnitChange(unit === "metric" ? "imperial" : "metric")}
+          />
+        </div>
+      </header>
+
+      {/* Collapsible Search Drawer */}
+      {showSearch && (
+        <div className="relative z-30 px-4 py-3 bg-black/40 backdrop-blur-md border-b border-white/10 animate-in slide-in-from-top-2">
+          <div className="max-w-md mx-auto">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => handleSearchInput(e.target.value)}
+                placeholder={t(
+                  "search_placeholder",
+                  "Search city (e.g. Tokyo, Paris, Chiang Mai)...",
+                )}
+                autoFocus
+                className="flex-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-xs text-white placeholder-white/50 focus:outline-hidden focus:border-sky-300"
+              />
+              <button
+                type="button"
+                onClick={() => setShowSearch(false)}
+                className="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white/80 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {searching && (
+              <div className="text-center py-2 text-xs text-white/60">
+                {t("searching", "Searching...")}
+              </div>
+            )}
+
+            {suggestions.length > 0 && (
+              <div className="mt-2 divide-y divide-white/10 rounded-xl bg-black/60 border border-white/10 max-h-56 overflow-y-auto">
+                {suggestions.map((s, idx) => (
+                  <button
+                    key={`${s.name}-${s.lat}-${s.lon}-${idx}`}
+                    type="button"
+                    onClick={() => selectPlace(s)}
+                    className="w-full text-left px-3 py-2 text-xs hover:bg-white/15 transition flex items-center justify-between cursor-pointer"
+                  >
+                    <span className="font-medium text-white">{s.name}</span>
+                    <span className="text-[11px] text-white/60">{s.country}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Main Weather View Container */}
+      <main className="max-w-md mx-auto px-4 py-4 pb-24">
+        <ErrorBoundary section="Weather Forecast">
+          <WeatherView
+            place={place}
+            weather={weather}
+            loading={loading}
+            unit={unit}
+            isFavorite={isFavorite(place)}
+            onToggleFavorite={() => toggleFavorite(place)}
+            onAlertsDiscovered={handleAlertsDiscovered}
+            tickerAlerts={_tickerAlerts}
+            customBgUrl={customBgUrl}
+            onOpenSettings={() => {
+              const menuBtn = document.querySelector<HTMLButtonElement>(
+                "button[aria-label='App settings']",
+              );
+              if (menuBtn) menuBtn.click();
+            }}
+          />
+        </ErrorBoundary>
+
+        {/* Multi-City Weather Comparison */}
+        <div className="mt-6">
+          <ErrorBoundary section="City Comparison">
+            <CityComparison
+              favorites={favorites}
+              currentPlace={place}
+              unit={unit}
+              onSelectPlace={selectPlace}
+            />
+          </ErrorBoundary>
+        </div>
+
+        {/* Footer info & Disclaimer */}
+        <footer className="mt-12 text-center text-[11px] text-white/50 pb-6 space-y-1">
+          <p>{t("footer_credits", "Weather data by Open-Meteo • 100% Client-Side & Private")}</p>
+          <div className="flex items-center justify-center gap-3 text-white/60">
+            <Link to="/privacy" className="hover:underline">
+              {t("nav_privacy", "Privacy")}
+            </Link>
+            <span>•</span>
+            <Link to="/gallery" className="hover:underline">
+              {t("nav_gallery", "Watercolor Gallery")}
+            </Link>
+          </div>
+        </footer>
+      </main>
+
+      {/* STATIONARY ANIMAL COMPANION: Fixed bottom right; all cards scroll past it */}
+      <WeatherMascot weather={weather} stationary={true} />
+
+      {/* AI Watercolor Gallery Modal */}
+      {isGalleryModalOpen && weather && (
+        <AiGalleryModal
+          isOpen={isGalleryModalOpen}
+          onClose={() => setIsGalleryModalOpen(false)}
+          cityName={place.name}
+          currentWeather={{
+            temp: weather.current.temp,
+            weatherCode: weather.current.code,
+            description: describe(weather.current.code, t).label,
+            windSpeed: weather.current.wind,
+            humidity: weather.current.humidity,
+          }}
+          currentPlace={place}
+          onOpenPaymentModal={() => {}}
+        />
+      )}
+
+      {/* Supporter Tier Thank You Modal */}
+      {thankYouTier && (
+        <ThankYouModal
+          tier={thankYouTier}
+          onClose={() => setThankYouTier(null)}
+        />
+      )}
+    </div>
+  );
+}

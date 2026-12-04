@@ -1,0 +1,5 @@
+cd "C:\Users\LENOVO\Downloads\My Projects\My weather pal\Fixed\my-weather-pal-2-main"
+npm install --legacy-peer-deps
+npm run build
+npm run lint
+npm run test:run

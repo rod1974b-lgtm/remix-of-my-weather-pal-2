@@ -1,0 +1,12 @@
+const VALID_CODE_HASHES = {
+  "57216b7c780277541405ede967dae8624643b81c41ba13e308faffd7de391baf": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "4024bb5c8bd389f68532bf6cb83b67a75c5943599aac254a4f50c55768e3b4fd": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "8ee571a044a97b48eedaa25ef9df2740e209a8ba81e38221b68dff3cba165024": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "85041e04b5a587dfbf90bbe65315a7bfe01f0cbc4334cae54cac4c6867f269c8": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "a4ba6804322ac2318f8ca07e50a2081014c0a970f26e8768253e47f4f9d03582": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "4af5041537f45bb413be5d80372fc370cbab8443d432a799acc603f58258fcbd": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "54f87709fd8979033c3ec1601bf58619771cb2ca26047922dbf4660343d9335a": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "47bd6a13105b6c143da35e799be859a163e81a254945972ee5f8b9f697506cc8": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "5f26b2c6a9f3fdcb551413826b549082a43aa92578adbd28334128ac22cb740b": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+  "6e017819139acdcafa615bc70dcdd813ef17c7a5547d9b2988a6b7953997f3cf": { plan: "SMALL", campaign: "SMALL", tier: "Small Root Beer", slots: 2, adFree: "0 days", redeemBy: "2026-12-24" },
+};

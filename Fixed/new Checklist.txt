@@ -1,0 +1,244 @@
+# My Weather Pal - Remaining Checklist (Post-Audit)
+Generated: 2026-12-03
+Project: My Weather Pal v2 (Lovable AI build)
+Location: C:\Users\LENOVO\Downloads\My Projects\My weather pal\Fixed\my-weather-pal-2-main
+
+---
+
+## ✅ ALREADY COMPLETED (Verified)
+
+- [x] TypeScript strict config with aggressive flags
+- [x] Error Boundaries wrapping all major components (WeatherView, WeatherRadar, AstronomyTracker, OutdoorActivityPlanner, WeatherAlertWatcher, CityComparison)
+- [x] PWA Manifest (public/manifest.json) with icons, shortcuts, display: standalone
+- [x] CSP Headers in __root.tsx
+- [x] Hardcoded origin fixed - uses VITE_APP_URL env var with window.location.origin fallback
+- [x] Google Pay config uses environment variables (VITE_GOOGLE_PAY_MERCHANT_ID, VITE_GOOGLE_PAY_GATEWAY, VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID)
+- [x] CI/CD workflow (.github/workflows/ci.yml) - bun install, lint, test
+- [x] Test setup (vitest.config.ts with coverage thresholds, weatherSafe.test.ts exists)
+- [x] i18n - 14 languages with RTL support for Arabic
+- [x] Service Worker cleanup on every load (unregisters + clears caches)
+- [x] Comprehensive TypeScript types for Weather, Place, Alerts, Tiers
+- [x] Privacy page route exists (/privacy)
+- [x] Offline caching with TTL (10min fresh, 24hr max) + LRU eviction
+
+---
+
+## 🔴 CRITICAL - Must Fix Before Production Deploy
+
+### C1. Verify TypeScript Build Passes
+- [ ] Run `npm install --legacy-peer-deps` locally
+- [ ] Run `npx tsc --noEmit` - MUST PASS with zero errors
+- [ ] Run `npm run build` - production build succeeds
+- [ ] Run `npm run preview` - preview works locally
+
+### C2. Environment Variables in Production
+- [ ] Set `VITE_APP_URL=https://your-production-domain.com` in hosting platform
+- [ ] Set `VITE_GOOGLE_PAY_MERCHANT_ID=your_actual_google_pay_merchant_id`
+- [ ] Set `VITE_GOOGLE_PAY_GATEWAY=your_gateway` (stripe/braintree/adyen, NOT "example")
+- [ ] Set `VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID=your_gateway_merchant_id`
+- [ ] Verify no placeholder values remain in production
+
+---
+
+## 🟠 HIGH PRIORITY - Performance & Reliability
+
+### H1. Optimize Asset Delivery (Bundle Size)
+- [ ] Move tier plan videos (2 MP4s ~13MB) to CDN/cloud storage
+- [ ] Compress watercolor icons (30+ PNGs ~4.5MB) → WebP/AVIF
+- [ ] Compress background images (6 JPGs ~1.2MB) → WebP/AVIF
+- [ ] Add `loading="lazy"` to non-hero images
+- [ ] Consider sprite sheet for weather icons
+- [ ] Lazy-load modal components with `React.lazy` + `Suspense`
+
+### H2. localStorage Quota Management
+- [ ] Implement storage quota checking before writes
+- [ ] Use IndexedDB for larger caches (wallpapers, AI art)
+- [ ] Add user-facing "Clear Cache" option in settings
+- [ ] Monitor quota usage in analytics
+
+### H3. API Resilience
+- [ ] Add Open-Meteo geocoding as fallback for Photon/Komoot
+- [ ] Implement request queuing for geocoding
+- [ ] Add rate limit header handling for all external APIs
+- [ ] Proxy Unsplash/Wikimedia images through own CDN
+
+### H4. Alert System Audit
+- [ ] Verify all callers of WeatherAlertWatcher pass `tagKey` prop
+- [ ] Test `resolveOfficialTitleKey` with missing tagKey scenarios
+
+---
+
+## 🟡 MEDIUM PRIORITY - Code Quality & Testing
+
+### M1. Component Decomposition
+- [ ] Split WeatherView.tsx (565 lines) → Hero, ForecastStrip, DailyForecast, Modals
+- [ ] Split OutdoorActivityPlanner.tsx (1215 lines) → ActivityCards, ScoringLogic, i18nDict
+- [ ] Split WeatherAlertWatcher.tsx (728 lines) → ConfigUI, HazardCards, NotificationLogic
+- [ ] Split AiGalleryModal.tsx (~45KB) and WeatherGuideModal.tsx (~90KB)
+
+### M2. i18n Consolidation
+- [ ] Merge duplicate dictionaries: alertTranslations.ts, OutdoorActivityPlanner.tsx, astronomy.ts, i18nExtra*.ts
+- [ ] Use i18next namespaces for feature-scoped translations
+- [ ] Eliminate overlapping keys ("close", "done", etc.)
+
+### M3. Unit Tests (Target: 80% coverage on critical logic)
+- [ ] weather.ts: fetchWeather, caching, normalization
+- [ ] weatherSafe.ts: normalizeWeather, pickNum, toNum
+- [ ] monetization.ts: unlockTierDirectly, processPaymentReturnParams, purchaseViaGooglePay
+- [ ] promoCodes.ts: verifyPromoCode, claimPromoCode
+- [ ] astronomy.ts: getMoonPhaseInfo, getSunArcInfo
+- [ ] alertTranslations.ts: translateThaiTmdTitle, resolveAlertHeadline
+
+### M4. Accessibility
+- [ ] Add focus trapping in modals (AiGalleryModal, PaymentModal, WeatherGuideModal)
+- [ ] Add aria-label to icon-only buttons (star favorite, GPS button)
+- [ ] Add skip-to-main-content link
+- [ ] Run axe-core scan
+
+### M5. SEO / Meta Tags
+- [ ] Add Open Graph / Twitter meta to Gallery, Privacy, About pages
+- [ ] Add JSON-LD structured data for weather
+
+---
+
+## 🟢 LOW PRIORITY - Polish & Maintenance
+
+### L1. Code Hygiene
+- [ ] Remove/replace console.log statements in production code
+- [ ] Move magic numbers to centralized constants file:
+  - FRESH_TTL_MS = 10 * 60 * 1000
+  - MAX_OFFLINE_AGE_MS = 24 * 60 * 60 * 1000
+  - MAX_CACHE_ENTRIES = 20
+  - Activity scoring thresholds (70, 50, 35, etc.)
+- [ ] Standardize error handling patterns (no silent catch blocks)
+
+### L2. DevOps
+- [ ] Add bundle analysis to CI (rollup-plugin-visualizer)
+- [ ] Add Storybook for component development
+- [ ] Create .env.example documentation
+- [ ] Document state management patterns (useState vs localStorage vs CustomEvents vs Context)
+
+---
+
+## 📱 PWA & Mobile
+
+### P1. PWA Installability
+- [ ] Verify manifest.json passes PWA criteria
+- [ ] Test "Add to Home Screen" flow on Android/iOS
+- [ ] Ensure icons include maskable variant (already present)
+
+### P2. iOS Safari Compatibility
+- [ ] Fix background-attachment: fixed (line 372 in index.tsx) - doesn't work on iOS
+- [ ] Test Web Audio API requires user gesture (already handled via button clicks)
+- [ ] Test push notifications (requires HTTPS + SW - not implemented)
+
+---
+
+## 🔒 SECURITY
+
+### S1. CSP Refinement
+- [ ] Tighten CSP: remove 'unsafe-eval' if not needed
+- [ ] Review connect-src for unnecessary domains
+
+### S2. Dependency Audit
+- [ ] Run `npm audit` after install
+- [ ] Review: react@19.2.0, @tanstack/react-start@1.168.60 (beta), nitro@3.0.260603-beta (beta)
+
+---
+
+## 📋 PRE-DEPLOYMENT VERIFICATION CHECKLIST
+
+### Functional Testing
+- [ ] Home page loads with Bangkok default
+- [ ] City search works (Photon API + fallback)
+- [ ] GPS location works (HTTPS required)
+- [ ] Unit toggle °C/°F persists
+- [ ] Language selector works (all 14 langs)
+- [ ] Favorites add/remove persists
+- [ ] Weather alerts display correctly
+- [ ] Activity planner scores update with weather
+- [ ] Astronomy tracker shows correct times
+- [ ] AI Gallery opens and generates art
+- [ ] Payment modal opens for each tier
+- [ ] Promo code redemption works
+- [ ] Custom wallpaper applies and persists
+- [ ] 404 page shows in current language
+- [ ] Error boundary catches errors (dev mode)
+
+### Cross-Browser Testing
+- [ ] Chrome (latest)
+- [ ] Firefox (latest)
+- [ ] Safari (macOS + iOS)
+- [ ] Edge (latest)
+- [ ] Samsung Internet / Chrome Android
+
+### Performance Budgets
+- [ ] LCP < 2.5s on 3G
+- [ ] TTI < 3.5s on 3G
+- [ ] Bundle < 200KB gzipped (JS)
+- [ ] No layout shift (CLS < 0.1)
+
+### Accessibility Audit
+- [ ] axe-core scan passes
+- [ ] Keyboard navigation complete
+- [ ] Screen reader (NVDA/VoiceOver) announces correctly
+- [ ] RTL layout works for Arabic
+
+---
+
+## 🎯 RECOMMENDED SEQUENCE
+
+### Week 1 - Critical Verification
+1. Run local build + typecheck (C1)
+2. Configure production env vars (C2)
+3. Deploy to staging, verify all payment flows
+
+### Week 2 - Performance
+4. Optimize assets (H1) - CDN, WebP, lazy loading
+5. Implement localStorage quota monitoring (H2)
+6. Add geocoding fallback (H3)
+
+### Week 3 - Quality
+7. Decompose large components (M1)
+8. Consolidate i18n (M2)
+9. Write unit tests for critical logic (M3)
+10. Accessibility audit + fixes (M4)
+
+### Week 4 - Polish & Deploy
+11. SEO meta tags (M5)
+12. Code hygiene (L1)
+13. Bundle analysis + CI (L2)
+14. PWA testing (P1, P2)
+15. Security review (S1, S2)
+16. Production deploy + monitoring
+
+---
+
+## 📝 NOTES FOR LOVABLE AI DEVELOPMENT
+
+### Things Lovable Handles Well (Continue Using)
+- Component scaffolding with TypeScript
+- Tailwind styling integration
+- TanStack Router file-based routing
+- i18n setup with multiple languages
+- localStorage persistence patterns
+- Custom event communication
+
+### Prompts for Next Iteration
+1. "Split WeatherView.tsx into Hero, ForecastStrip, DailyForecast, and Modals components"
+2. "Create a shared i18n namespace system to eliminate duplicate translation dictionaries"
+3. "Add React.lazy + Suspense for all modal components to reduce initial bundle"
+4. "Implement localStorage quota monitoring with user-facing cache clearing"
+5. "Add unit tests for weather.ts, monetization.ts, and astronomy.ts using Vitest"
+6. "Create GitHub Actions workflow for typecheck, lint, test, and build"
+7. "Replace placeholder Google Pay config with environment variables"
+8. "Optimize all public assets: convert to WebP/AVIF, move videos to CDN"
+
+---
+
+## 📞 REFERENCE
+
+Original Audit: checklist.txt (2026-11-30)
+Project: My Weather Pal v2
+Framework: TanStack Start + React 19 + TypeScript + Tailwind v4
+Lovable Project: c33a3a12-4b88-4af5-b529-6095d4cf8aec

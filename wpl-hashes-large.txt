@@ -1,0 +1,12 @@
+const VALID_CODE_HASHES = {
+  "84468fa9cad6652c33737deeda265b1900d8f287ff92b14e8c7c212c20f6613a": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "9b5b1dce49f7e7cceb90efed21c7c127ae2b9780af5804cec67803b8fdf7156d": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "c1e9ba6bb42414e7788f57b73c72c1d68b04062a8d548defd224e473c2d72bbd": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "b2207c074ed777081aa4302fa401d980c270b9c35777ea8ee498346164f96977": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "5b3c90f7f86e82d1f71bd484d2e1aad5e2a12f377f3e87b5b1c5ca4c42ed00ff": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "bfa829906107868421243cab8cee702bcd5096f1357a3f6b50833c6e8706f78b": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "65d0636139b3970b47b5ef54ccd6567fee90389e43f6d8ac0459041641825065": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "7ff912fc388a57f9ffa0ec89cab32cfb8352e4a9c33cdf775f827d713c78bc8d": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "0aad0ba92dbe601829559570fba428acae0ecb0f5a5108e4c36cad47736cde6b": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+  "d5c6ffdc083bd8bfc7b6ad0d18deb9415e65cc143bdb1d3fde85c144f5632219": { plan: "LARGE", campaign: "LARGE", tier: "Large Root Beer", slots: 6, adFree: "365 days", redeemBy: "2026-12-24" },
+};

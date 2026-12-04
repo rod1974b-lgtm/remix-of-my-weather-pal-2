@@ -1,0 +1,12 @@
+const VALID_CODE_HASHES = {
+  "219349f74b014c3c39a19e4e708f1f8b246d2bd422eec843b1463de496739976": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "45606187aef68e7d0820fce1374b0969159557cd1802b8290536b32dea4f4e27": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "f651faa2de74277093cccfcd8fa2978a17cc50e2517e69ab1c0f0a0bbfb5a22b": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "287268b03c4ecbc30eb8f01e54a21a80c80cc32ad6e50b6697bc190136d408fa": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "ac3a96f7a9f2e841e8fabcad62c0383eae06674aba509aa98fcaed72a4322b60": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "44cb369a2c9bc71a9731015e89f4d3a974bc3a96ff958575feb303c3345d9455": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "b53d3c067be183d05f9d859bde11fa928f2088f86bce97c0f029e6f15d4f7267": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "3516345c58afb7be2a8960d601ce1444afd14a76e670bcdf9403e0ec60f86753": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "1f5084ad19205406bc814358aae1025e25e2645b5d4d2ad07b53a472870fe18b": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+  "ada517a04dcfb9db178905648c8ff0973fd900094d52551c04873eee2f0eedc3": { plan: "PARTY", campaign: "PARTY", tier: "Party Pack Root Beer", slots: "Unlimited", adFree: "FOREVER", redeemBy: "2026-12-24" },
+};

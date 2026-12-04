@@ -1,0 +1,60 @@
+// src/components/GalleryTabs.tsx
+import React from "react";
+import { useTranslation } from "react-i18next";
+import type { UserSlotLimits } from "./AiGalleryModal";
+
+type GalleryTab = "city" | "slots" | "studio";
+
+interface GalleryTabsProps {
+  activeTab: GalleryTab;
+  onTabChange: (tab: GalleryTab) => void;
+  slotLimits: UserSlotLimits;
+}
+
+export function GalleryTabs({ activeTab, onTabChange, slotLimits }: GalleryTabsProps) {
+  const { t } = useTranslation();
+
+  const tabs: { id: GalleryTab; label: string; icon: string; count?: number }[] = [
+    { id: "city", label: t("tab_city_landmarks", "Landmarks"), icon: "🏛️" },
+    {
+      id: "slots",
+      label: t("tab_saved_slots", "Wallpaper Slots"),
+      icon: "🖼️",
+      count: slotLimits.totalAllowed,
+    },
+    { id: "studio", label: t("tab_ai_studio", "AI Painter"), icon: "✨" },
+  ];
+
+  return (
+    <div
+      role="tablist"
+      aria-label={t("gallery_tabs_label", "Gallery Tabs")}
+      className="flex border-b border-white/10 p-2 gap-2 bg-black/20"
+    >
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === tab.id}
+          aria-controls={`gallery-panel-${tab.id}`}
+          id={`gallery-tab-${tab.id}`}
+          onClick={() => onTabChange(tab.id)}
+          className={`flex-1 py-2 px-3 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            activeTab === tab.id ? "bg-white/20 text-white" : "text-white/60 hover:text-white"
+          }`}
+        >
+          <span aria-hidden="true">{tab.icon}</span>
+          <span>
+            {tab.label}
+            {tab.count !== undefined && (
+              <span className="text-[10px] opacity-75"> ({tab.count})</span>
+            )}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default GalleryTabs;
