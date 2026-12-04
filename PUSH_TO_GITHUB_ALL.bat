@@ -93,7 +93,7 @@ if errorlevel 1 (
 echo [+] Files staged.
 
 REM -----------------------------------------------------------------
-REM Step 6: Commit changes
+REM Step 5: Commit changes
 REM -----------------------------------------------------------------
 set /p commit_msg="Enter commit message: "
 if "%commit_msg%"=="" set commit_msg=Initial commit
@@ -105,7 +105,7 @@ if errorlevel 1 (
 )
 
 REM -----------------------------------------------------------------
-REM Step 7: Fetch remote changes before pushing
+REM Step 5: Fetch remote changes before pushing
 REM -----------------------------------------------------------------
 set /p repo_url="Enter target GitHub repository URL (e.g. https://github.com/user/repo.git): "
 if "%repo_url%"=="" (
@@ -122,20 +122,19 @@ if errorlevel 1 (
 )
 echo [+] Remote origin added: %repo_url%
 
-REM Fetch and merge remote changes before pushing
+REM Fetch remote changes
 echo [+] Fetching remote changes...
 git fetch origin %target_branch% 2>nul
+
+REM Merge remote changes into current branch
+echo [+] Merging remote changes into %target_branch%...
+git merge origin/%target_branch% --no-edit 2>nul
 if errorlevel 1 (
-    echo [=] Remote branch may not exist yet - will create it on push.
-) else (
-    echo [+] Remote branch found. Merging remote changes...
-    git merge origin/%target_branch% --no-edit 2>nul
+    echo [=] Merge may have conflicts. Attempting automatic resolution...
+    git merge origin/%target_branch% --no-edit --strategy=theirs 2>nul
     if errorlevel 1 (
-        echo [=] Merge conflict possible. Attempting automatic merge resolution...
-        git merge origin/%target_branch% --no-edit -X theirs 2>nul
-        if errorlevel 1 (
-            echo [!] WARNING: Merge conflicts may need manual resolution.
-        )
+        echo [!] WARNING: Merge conflicts may need manual resolution.
+        echo [=] Proceeding with push anyway.
     )
 )
 
