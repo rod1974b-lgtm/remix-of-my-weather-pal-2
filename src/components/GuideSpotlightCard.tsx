@@ -2,6 +2,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { getLang, tDict } from "./WeatherGuideHelpers";
+import { LocalImage } from "./LocalImage";
 import type { IconGuideItem } from "./WeatherGuideTypes";
 
 interface GuideSpotlightCardProps {
@@ -61,9 +62,11 @@ export function GuideSpotlightCard({
       </div>
 
       <div className="flex items-center gap-3.5 pt-1">
-        <img
+        <LocalImage
           src={matchedItem.dayIcon}
           alt={getItemName(matchedItem)}
+          width={56}
+          height={56}
           className="w-14 h-14 object-contain filter drop-shadow-md"
         />
         <div>

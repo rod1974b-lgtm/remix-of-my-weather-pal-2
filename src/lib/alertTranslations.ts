@@ -2,6 +2,8 @@
 // Complete 14-Language Weather Alert Dictionary & Meteorological Translation Engine
 // Covers: en, th, es, fr, de, ja, zh, pt, ru, ko, id, vi, hi, ar (51 keys each)
 
+import { hasTranslationKey } from "@/lib/i18n";
+
 export interface AlertDictionary {
   [key: string]: string | undefined;
   title: string;
@@ -977,4 +979,108 @@ export function resolveAlertHeadline(
 
   // 4. Default to English or general headline
   return alert.headlineEn || alert.headline || alert.text || "";
+}
+
+// ============================================================================
+// OFFICIAL ALERT TITLE/TEXT RESOLUTION  (audit issue H5)
+// ============================================================================
+//
+// `t(key)` returns the key itself when a translation is missing, so feeding an
+// upstream feed's `tagKey` (or a free-form details string) straight into `t()`
+// leaks raw identifiers such as `hazard_official_title` into the UI.
+//
+// resolveOfficialAlertCopy() prevents that: every key it returns is verified
+// against the loaded locale files, and anything that is real display text is
+// returned in a `*Text` field instead of a `*Key` field.
+
+/** Keys this module guarantees exist in every locale. */
+export const OFFICIAL_ALERT_FALLBACK_KEYS = {
+  title: "hazard_official_title",
+  desc: "hazard_official_desc",
+  advice: "hazard_official_advice",
+} as const;
+
+/**
+ * Return `key` when it is a genuine locale key, otherwise the guaranteed
+ * fallback for that slot. Never returns a key that would render verbatim.
+ */
+function safeAlertKey(
+  key: string | undefined,
+  fallback: keyof typeof OFFICIAL_ALERT_FALLBACK_KEYS,
+): string {
+  const candidate = typeof key === "string" ? key.trim() : "";
+  if (!candidate) return OFFICIAL_ALERT_FALLBACK_KEYS[fallback];
+
+  // Locale keys in this project are snake_case identifiers. A value containing
+  // spaces or punctuation is display text, not a key, so it must not be treated
+  // as one.
+  if (!/^[A-Za-z0-9_.:-]+$/.test(candidate)) return OFFICIAL_ALERT_FALLBACK_KEYS[fallback];
+
+  return hasTranslationKey(candidate) ? candidate : OFFICIAL_ALERT_FALLBACK_KEYS[fallback];
+}
+
+export interface OfficialAlertLike {
+  id?: string;
+  headline?: string;
+  headlineEn?: string;
+  headlineTh?: string;
+  headlines?: Record<string, string>;
+  text?: string;
+  details?: string;
+  tagKey?: string;
+  category?: string;
+  area?: string;
+  source?: string;
+}
+
+export interface ResolvedOfficialAlertCopy {
+  /** Verified locale keys — safe to pass to t(). */
+  titleKey: string;
+  descKey: string;
+  adviceKey: string;
+  /**
+   * Authority-provided display text. Render directly instead of translating the
+   * matching key: this is prose from the alerting body in the reader's language,
+   * not a translatable identifier, so running it through t() is exactly the
+   * re-translation bug this module exists to prevent.
+   */
+  descText?: string;
+  adviceText?: string;
+}
+
+/**
+ * Resolve title/description/advice for an official national alert coming from an
+ * upstream feed (TMD and similar).
+ *
+ * The title stays a stable translated label (`tagKey` when it is a real locale
+ * key, otherwise `hazard_official_title`); the authority's own headline is
+ * carried in `descText` so it is displayed verbatim instead of re-translated.
+ */
+export function resolveOfficialAlertCopy(
+  alert: OfficialAlertLike,
+  lang: string,
+): ResolvedOfficialAlertCopy {
+  const headline = resolveAlertHeadline(alert, lang);
+  const details = typeof alert.details === "string" ? alert.details.trim() : "";
+
+  const titleKey = safeAlertKey(alert.tagKey, "title");
+  const descKey = OFFICIAL_ALERT_FALLBACK_KEYS.desc;
+  const adviceKey = safeAlertKey(details, "advice");
+
+  const copy: ResolvedOfficialAlertCopy = { titleKey, descKey, adviceKey };
+
+  if (headline) copy.descText = headline;
+  // `details` is only prose when it was not accepted as a locale key.
+  if (details && adviceKey !== details) copy.adviceText = details;
+
+  return copy;
+}
+
+/**
+ * Verified title key for an official alert. Falls back to the generic official
+ * advisory label, so a feed value that is not a locale key can never render
+ * verbatim.
+ */
+export function resolveOfficialTitleKey(alert: OfficialAlertLike): string {
+  return safeAlertKey(alert.tagKey, "title");
 }

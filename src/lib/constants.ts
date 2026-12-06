@@ -356,6 +356,29 @@ export const FEATURE_FLAGS = {
   ENABLE_OFFLINE: import.meta.env["VITE_ENABLE_OFFLINE"] === "true",
 } as const;
 
+/**
+ * Returns the application origin URL from environment variable or falls back to production URL
+ * Uses VITE_APP_URL env var (set in .env.local or hosting platform)
+ * Falls back to window.location.origin in browser, then hardcoded production URL
+ */
+export function getAppOrigin(): string {
+  if (typeof import.meta !== "undefined" && import.meta.env?.["VITE_APP_URL"]) {
+    return String(import.meta.env["VITE_APP_URL"]);
+  }
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin;
+  }
+  return "https://myweatherpal.app";
+}
+
+/**
+ * Returns the canonical URL for a given path
+ */
+export function getCanonicalUrl(path: string = "/"): string {
+  const origin = getAppOrigin();
+  return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 // =============================================================================
 // Validation Helpers
 // =============================================================================

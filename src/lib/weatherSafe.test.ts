@@ -1,3 +1,5 @@
+// src/lib/weatherSafe.test.ts
+// Vitest unit tests for weather safe utility functions
 import { describe, it, expect } from "vitest";
 import { toNum, pickNum, fmtTemp, fmtHumidity } from "./weatherSafe";
 

@@ -7,6 +7,7 @@ import { saveUnitPref, estimateStorageUsage, checkStorageQuota, clearWeatherCach
 import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE, isValidTierId } from "@/lib/monetization";
 import { PaymentModal } from "./PaymentModal";
 import { clearIndexedDBExceptEssential } from "@/lib/storage";
+import { clearWallpaperStore } from "@/lib/wallpaperStorage";
 
 interface AppMenuProps {
   unit: WeatherUnit;
@@ -202,13 +203,34 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
     setClearingCache(true);
     setCacheMessage(null);
     try {
+      // Clear IndexedDB completely
       await clearIndexedDBExceptEssential();
-      try {
-        localStorage.removeItem("weather:wallpaper_cache");
-        localStorage.removeItem("weather:custom_bg");
-      } catch {}
+
+      // Wallpapers live in a SECOND IndexedDB database ("MyWeatherPalDB") that
+      // the call above cannot see; without this the button cleared the wrong
+      // store and freed almost nothing.
+      await clearWallpaperStore();
+
+      // Force clear all weather cache keys
+      clearWeatherCache();
+
+      // Clear all related localStorage items
+      const keysToRemove = [
+        "weather:wallpaper_cache",
+        "weather:custom_bg",
+        "weather:custom-hero-art",
+        "weather:gallery-ad-bonus-time",
+        "weather:favorites:v1",
+      ];
+      keysToRemove.forEach(k => {
+        try { localStorage.removeItem(k); } catch {}
+      });
+
       setCacheMessage(t("cache_cleared_success", "Cache cleared successfully!"));
-      setTimeout(() => setCacheMessage(null), 3000);
+      setTimeout(() => {
+        setCacheMessage(null);
+        window.location.reload(); // Hard reload to reset application state
+      }, 1500);
     } catch {
       setCacheMessage(t("cache_clear_error", "Error clearing cache"));
       setTimeout(() => setCacheMessage(null), 3000);

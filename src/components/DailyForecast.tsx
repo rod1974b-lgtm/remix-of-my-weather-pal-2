@@ -7,8 +7,8 @@ interface DailyForecastProps {
   weather: {
     daily: {
       date: string;
-      max: number;
-      min: number;
+      max: number | null;
+      min: number | null;
       code: number;
     }[];
     unit: "metric" | "imperial";
@@ -58,8 +58,8 @@ export function DailyForecast({ weather, onOpenDetail }: DailyForecastProps) {
                 </span>
               </div>
               <div className="text-xs font-semibold space-x-2 text-right w-20">
-                <span>{Math.round(d.max)}°</span>
-                <span className="text-white/50">{Math.round(d.min)}°</span>
+                <span>{Math.round(d.max ?? 0)}°</span>
+                <span className="text-white/50">{Math.round(d.min ?? 0)}°</span>
               </div>
             </div>
           );

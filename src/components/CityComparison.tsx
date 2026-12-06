@@ -50,10 +50,13 @@ function scoreWeather(w: Weather, unit: WeatherUnit): number {
   else if (code >= 95) score = 10;
   else score = 50;
 
-  const tempC = unit === "imperial" ? ((w.current.temp - 32) * 5) / 9 : w.current.temp;
-  if (tempC >= 18 && tempC <= 26) score += 20;
-  else if (tempC >= 15 && tempC <= 30) score += 10;
-  else if (tempC < 0 || tempC > 35) score -= 20;
+  const temp = w.current.temp;
+  if (temp != null) {
+    const tempC = unit === "imperial" ? ((temp - 32) * 5) / 9 : temp;
+    if (tempC >= 18 && tempC <= 26) score += 20;
+    else if (tempC >= 15 && tempC <= 30) score += 10;
+    else if (tempC < 0 || tempC > 35) score -= 20;
+  }
 
   const humidity = w.current.humidity;
   if (typeof humidity === "number" && humidity > 80) score -= 10;
@@ -272,11 +275,12 @@ export function CityComparison({
             );
           }
 
-          const temp = Math.round(weather.current.temp);
-          const feelsLike = Math.round(weather.current.feels ?? weather.current.temp);
+          const currentTemp = weather.current.temp ?? 0;
+          const temp = Math.round(currentTemp);
+          const feelsLike = Math.round(weather.current.feels ?? currentTemp);
           const todayDaily = weather.daily?.[0];
-          const maxTemp = todayDaily ? Math.round(todayDaily.max) : temp;
-          const minTemp = todayDaily ? Math.round(todayDaily.min) : temp;
+          const maxTemp = todayDaily && todayDaily.max != null ? Math.round(todayDaily.max) : temp;
+          const minTemp = todayDaily && todayDaily.min != null ? Math.round(todayDaily.min) : temp;
           const humidity: number | null =
             typeof weather.current.humidity === "number" &&
             Number.isFinite(weather.current.humidity)

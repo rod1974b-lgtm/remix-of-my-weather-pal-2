@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
+import { getCanonicalUrl } from "@/lib/constants";
 import {
   type SavedItem,
   getSavedArtworks,
@@ -46,7 +47,9 @@ export const Route = createFileRoute("/gallery")({
   head: () => {
     let title = "Atmospheric Art Gallery | My Weather Pal";
     let desc =
-      "Explore curated watercolor landmarks, atmospheric landscapes, and custom AI artwork.";
+      "Explore curated watercolor landmarks, atmospheric landscapes, and custom AI artwork. Browse AI-generated watercolor scenes for cities worldwide.";
+    const canonicalUrl = getCanonicalUrl("/gallery");
+    const ogImageUrl = `${getCanonicalUrl("")}/backgrounds/vibrant/bangkok_sunny.jpg`;
     if (typeof window !== "undefined") {
       try {
         applyPersistedLanguage();
@@ -54,14 +57,49 @@ export const Route = createFileRoute("/gallery")({
         desc = i18nSingleton.t("art_gallery_meta_desc", desc);
       } catch {}
     }
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+      publisher: {
+        "@type": "Organization",
+        name: "My Weather Pal",
+        url: getCanonicalUrl("/"),
+      },
+      potentialAction: {
+        "@type": "ViewAction",
+        target: canonicalUrl,
+      },
+    };
     return {
+      title,
       meta: [
         { title },
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:image", content: ogImageUrl },
+        { property: "og:site_name", content: "My Weather Pal" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc },
+        { name: "twitter:image", content: ogImageUrl },
+        { name: "robots", content: "index, follow" },
+        { name: "theme-color", content: "#0284c7" },
+      ],
+      links: [
+        { rel: "canonical", href: canonicalUrl },
+        { rel: "alternate", hrefLang: "en", href: canonicalUrl },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify(jsonLd),
+        },
       ],
     };
   },

@@ -2,6 +2,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { getLang, tDict, iconCatalog } from "./WeatherGuideHelpers";
+import { LocalImage } from "./LocalImage";
 import type { IconGuideItem } from "./WeatherGuideTypes";
 
 interface GuideIconsSectionProps {
@@ -72,9 +73,11 @@ export function GuideIconsSection({
                   : "border-border/60 bg-card/60 hover:border-border hover:bg-card"
               }`}
             >
-              <img
+              <LocalImage
                 src={item.dayIcon}
                 alt={getItemName(item)}
+                width={40}
+                height={40}
                 className="w-10 h-10 object-contain shrink-0 mt-0.5"
               />
               <div className="min-w-0 flex-1 space-y-1">

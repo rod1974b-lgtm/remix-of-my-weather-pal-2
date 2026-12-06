@@ -12,82 +12,107 @@ export interface WeatherIconProps {
  * WMO weather code → watercolor icon file mapping.
  * Icons are keyed by day/night; night variants use the same files with "n" prefix.
  * Verified against actual PNG files in /public/icons/watercolor/.
+ *
+ * FIXED MAPPINGS (Issue 4):
+ * - Fog (45,48): Now uses fog/mist icons instead of wind
+ * - Drizzle (51-57): Now uses drizzle icon instead of clear sky
+ * - Rain (61,63): Now uses light rain icon instead of heavy rain
+ * - Heavy rain (65): Night now uses rain night icon instead of scattered clouds
+ * - Freezing rain (66,67): Now uses rain icons instead of snow/scattered
+ * - Violent showers (82): Night now uses rain night icon instead of scattered clouds
+ * - Thunderstorm (95,96,99): Day now uses thunderstorm icon instead of light rain
+ * - Overcast (3): Night now uses overcast night icon instead of broken night
  */
 
 const WMO_TO_ICON_FILE: Record<number, { day: string; night: string }> = {
   // 0: Clear sky
-  0: { day: "01d_clear_sky.png", night: "01n_clear_night.png" },
+  0: { day: "01d_clear_sky", night: "01n_clear_night" },
   // 1: Mainly clear
-  1: { day: "01d_clear_sky.png", night: "01n_clear_night.png" },
+  1: { day: "01d_clear_sky", night: "01n_clear_night" },
   // 2: Partly cloudy
-  2: { day: "02d_few_clouds.png", night: "02n_few_clouds_night.png" },
-  // 3: Overcast (Proper dark cloud, NOT the sunny illustration)
-  3: { day: "04d_overcast.png", night: "04n_broken_night.png" },
+  2: { day: "02d_few_clouds", night: "02n_few_clouds_night" },
+  // 3: Overcast
+  3: { day: "04d_overcast", night: "04n_overcast_night" },
 
-  // 45, 48: Fog & depositing rime fog
-  45: { day: "04d_broken.png", night: "50d_wind.png" },
-  48: { day: "04d_broken.png", night: "50d_wind.png" },
+  // 45, 48: Fog & depositing rime fog - FIXED: use fog/mist icons
+  45: { day: "50d_fog", night: "50d_mist" },
+  48: { day: "50d_fog", night: "50d_mist" },
 
-  // 51, 53, 55: Drizzle (light, moderate, dense)
-  51: { day: "01d_clear_sky.png", night: "04n_broken_night.png" },
-  53: { day: "01d_clear_sky.png", night: "04n_broken_night.png" },
-  55: { day: "01d_clear_sky.png", night: "04n_broken_night.png" },
+  // 51, 53, 55: Drizzle (light, moderate, dense) - FIXED: use drizzle icon
+  51: { day: "09d_drizzle", night: "09n_shower_night" },
+  53: { day: "09d_drizzle", night: "09n_shower_night" },
+  55: { day: "09d_drizzle", night: "09n_shower_night" },
 
-  // 56, 57: Freezing drizzle
-  56: { day: "01d_clear_sky.png", night: "04n_broken_night.png" },
-  57: { day: "01d_clear_sky.png", night: "04n_broken_night.png" },
+  // 56, 57: Freezing drizzle - FIXED: use drizzle icon
+  56: { day: "09d_drizzle", night: "09n_shower_night" },
+  57: { day: "09d_drizzle", night: "09n_shower_night" },
 
-  // 61, 63: Rain (slight, moderate) — fixed: heavy rain not snow
-  61: { day: "10d_heavy_rain.png", night: "03n_scattered_night.png" },
-  63: { day: "10d_heavy_rain.png", night: "03n_scattered_night.png" },
-  // 65: Rain (heavy)
-  65: { day: "10d_heavy_rain.png", night: "03n_scattered_night.png" },
+  // 61, 63: Rain (slight, moderate) - FIXED: use light rain icon
+  61: { day: "10d_light_rain", night: "10n_rain_night" },
+  63: { day: "10d_light_rain", night: "10n_rain_night" },
+  // 65: Rain (heavy) - FIXED: night uses rain night icon
+  65: { day: "10d_heavy_rain", night: "10n_rain_night" },
 
-  // 66, 67: Freezing rain
-  66: { day: "13d_snow.png", night: "03n_scattered_night.png" },
-  67: { day: "10d_heavy_rain.png", night: "03n_scattered_night.png" },
+  // 66, 67: Freezing rain - FIXED: use rain icons (not snow)
+  66: { day: "10d_light_rain", night: "10n_rain_night" },
+  67: { day: "10d_heavy_rain", night: "10n_rain_night" },
 
-  // 71, 73, 75, 77: Snow fall — fixed: proper snow day/night icons
-  71: { day: "13d_snow.png", night: "13n_snow_night.png" },
-  73: { day: "13d_snow.png", night: "13n_snow_night.png" },
-  75: { day: "13d_snow.png", night: "13n_snow_night.png" },
-  77: { day: "13d_snow.png", night: "13n_snow_night.png" },
+  // 71, 73, 75, 77: Snow fall
+  71: { day: "13d_snow", night: "13n_snow_night" },
+  73: { day: "13d_snow", night: "13n_snow_night" },
+  75: { day: "13d_snow", night: "13n_snow_night" },
+  77: { day: "13d_snow", night: "13n_snow_night" },
 
-  // 80, 81: Rain showers (slight, moderate) — fixed: proper shower icons
-  80: { day: "09d_shower_rain.png", night: "09n_shower_night.png" },
-  81: { day: "09d_shower_rain.png", night: "09n_shower_night.png" },
-  // 82: Violent rain showers
-  82: { day: "10d_heavy_rain.png", night: "03n_scattered_night.png" },
+  // 80, 81: Rain showers (slight, moderate)
+  80: { day: "09d_shower_rain", night: "09n_shower_night" },
+  81: { day: "09d_shower_rain", night: "09n_shower_night" },
+  // 82: Violent rain showers - FIXED: night uses rain night icon
+  82: { day: "10d_heavy_rain", night: "10n_rain_night" },
 
   // 85, 86: Snow showers
-  85: { day: "13d_snow.png", night: "13n_snow_night.png" },
-  86: { day: "13d_snow.png", night: "13n_snow_night.png" },
+  85: { day: "13d_snow", night: "13n_snow_night" },
+  86: { day: "13d_snow", night: "13n_snow_night" },
 
-  // 95, 96, 99: Thunderstorms (slight, moderate, severe with hail)
-  95: { day: "10d_light_rain.png", night: "11n_thunderstorm_night.png" },
-  96: { day: "10d_light_rain.png", night: "11n_thunderstorm_night.png" },
-  99: { day: "10d_light_rain.png", night: "11n_thunderstorm_night.png" },
+  // 95, 96, 99: Thunderstorms - FIXED: day uses thunderstorm icon
+  95: { day: "11d_thunderstorm", night: "11n_thunderstorm_night" },
+  96: { day: "11d_thunderstorm", night: "11n_thunderstorm_night" },
+  99: { day: "11d_thunderstorm", night: "11n_thunderstorm_night" },
 };
 
-const DEFAULT_FALLBACK_ICON = "04d_overcast.png"; // Smiling sun fallback
+const DEFAULT_FALLBACK_ICON = "04d_overcast"; // base name without extension
 
 export function getWmoIconPath(wmoCode: number, isDay: number | boolean = 1): string {
   const day = typeof isDay === "boolean" ? isDay : isDay === 1;
   const match = WMO_TO_ICON_FILE[wmoCode] || {
-    day: "04d_overcast.png",
-    night: "03d_scattered.png",
+    day: "04d_overcast",
+    night: "03d_scattered",
   };
   const fileName = day ? match.day : match.night;
   return `/icons/watercolor/${fileName}`;
 }
 
+/**
+ * OpenWeatherMap icon code → watercolor icon mapping
+ * This is a SEPARATE system from WMO codes (used by Open-Meteo)
+ * OWM codes: 01d, 01n, 02d, 02n, 03d, 03n, 04d, 04n, 09d, 09n, 10d, 10n, 11d, 11n, 13d, 13n, 50d, 50n
+ *
+ * FIXED MAPPINGS (Issue 4):
+ * - Thunderstorm (11d/11n): Now uses thunderstorm icons
+ * - Snow (13d/13n): Night now uses snow night icon
+ * - Rain (10d/10n): Properly mapped
+ * - Drizzle (09d/09n): Properly mapped
+ * - Fog/Mist/Haze (50d/50n): Now uses fog/mist icons
+ * - Overcast (04d/04n): Night uses overcast night icon
+ * - Cloudy (02d/02n, 03d/03n): Properly mapped
+ */
 export function getWeatherIcon(iconCode: string, description?: string): string {
   const code = (iconCode || "01d").toLowerCase().trim();
   const desc = (description || "").toLowerCase();
   const isNight = code.endsWith("n");
 
+  // Description-based overrides (more reliable than code alone)
   if (desc.includes("thunder") || desc.includes("storm")) {
-    return `/icons/watercolor/${isNight ? "02n_few_clouds_night.png" : "10d_light_rain.png"}`;
+    return `/icons/watercolor/${isNight ? "11n_thunderstorm_night" : "11d_thunderstorm"}`;
   }
   if (
     desc.includes("snow") ||
@@ -95,41 +120,43 @@ export function getWeatherIcon(iconCode: string, description?: string): string {
     desc.includes("ice") ||
     desc.includes("blizzard")
   ) {
-    return `/icons/watercolor/${isNight ? "13n_snow_night.png" : "01n_clear_night.png"}`;
+    return `/icons/watercolor/${isNight ? "13n_snow_night" : "13d_snow"}`;
   }
   if (desc.includes("heavy rain") || desc.includes("downpour") || desc.includes("violent")) {
-    return `/icons/watercolor/${isNight ? "03n_scattered_night.png" : "10d_heavy_rain.png"}`;
+    return `/icons/watercolor/${isNight ? "10n_rain_night" : "10d_heavy_rain"}`;
   }
   if (desc.includes("rain") || desc.includes("drizzle") || desc.includes("shower")) {
-    return `/icons/watercolor/${isNight ? "04n_broken_night.png" : "01d_clear_sky.png"}`;
+    return `/icons/watercolor/${isNight ? "09n_shower_night" : "09d_shower_rain"}`;
   }
   if (desc.includes("fog") || desc.includes("mist") || desc.includes("haze")) {
-    return `/icons/watercolor/${isNight ? "50d_wind.png" : "04d_broken.png"}`;
+    return `/icons/watercolor/${isNight ? "50d_mist" : "50d_fog"}`;
   }
   if (desc.includes("overcast")) {
-    return `/icons/watercolor/${isNight ? "09n_shower_night.png" : "02d_few_clouds.png"}`;
+    return `/icons/watercolor/${isNight ? "04n_overcast_night" : "04d_overcast"}`;
   }
   if (desc.includes("cloud") || desc.includes("partly")) {
-    return `/icons/watercolor/${isNight ? "10n_rain_night.png" : "09d_shower_rain.png"}`;
+    return `/icons/watercolor/${isNight ? "02n_few_clouds_night" : "02d_few_clouds"}`;
   }
 
   // Fallbacks by OpenWeather code pattern
   if (code.startsWith("11"))
-    return `/icons/watercolor/${isNight ? "02n_few_clouds_night.png" : "10d_light_rain.png"}`;
+    return `/icons/watercolor/${isNight ? "11n_thunderstorm_night" : "11d_thunderstorm"}`;
   if (code.startsWith("13"))
-    return `/icons/watercolor/${isNight ? "13n_snow_night.png" : "01n_clear_night.png"}`;
+    return `/icons/watercolor/${isNight ? "13n_snow_night" : "13d_snow"}`;
   if (code.startsWith("10"))
-    return `/icons/watercolor/${isNight ? "03n_scattered_night.png" : "10d_heavy_rain.png"}`;
+    return `/icons/watercolor/${isNight ? "10n_rain_night" : "10d_light_rain"}`;
   if (code.startsWith("09"))
-    return `/icons/watercolor/${isNight ? "04n_broken_night.png" : "01d_clear_sky.png"}`;
+    return `/icons/watercolor/${isNight ? "09n_shower_night" : "09d_shower_rain"}`;
   if (code.startsWith("50"))
-    return `/icons/watercolor/${isNight ? "50d_wind.png" : "04d_broken.png"}`;
+    return `/icons/watercolor/${isNight ? "50d_mist" : "50d_fog"}`;
   if (code.startsWith("04"))
-    return `/icons/watercolor/${isNight ? "09n_shower_night.png" : "02d_few_clouds.png"}`;
+    return `/icons/watercolor/${isNight ? "04n_overcast_night" : "04d_overcast"}`;
   if (code.startsWith("02") || code.startsWith("03"))
-    return `/icons/watercolor/${isNight ? "10n_rain_night.png" : "09d_shower_rain.png"}`;
+    return `/icons/watercolor/${isNight ? "03n_scattered_night" : "02d_few_clouds"}`;
+  if (code.startsWith("01"))
+    return `/icons/watercolor/${isNight ? "01n_clear_night" : "01d_clear_sky"}`;
 
-  return `/icons/watercolor/${isNight ? "03d_scattered.png" : "04d_overcast.png"}`;
+  return `/icons/watercolor/${isNight ? "03d_scattered" : "04d_overcast"}`;
 }
 
 export const WeatherIcon: React.FC<WeatherIconProps> = ({
@@ -144,20 +171,25 @@ export const WeatherIcon: React.FC<WeatherIconProps> = ({
 
   // Use a fallback that avoids infinite loop
   const displayPath = imageError ? `/icons/watercolor/${DEFAULT_FALLBACK_ICON}` : iconPath;
+  const basePath = displayPath.replace(/\.[^.]+$/, ''); // Remove extension
 
   return (
-    <img
-      src={displayPath}
-      alt="Weather condition"
-      className={`inline-block object-contain pointer-events-none select-none ${className}`}
-      style={sizeStyle}
-      loading="lazy"
-      onError={() => {
-        if (!imageError) {
-          setImageError(true);
-        }
-      }}
-    />
+    <picture>
+      <source type="image/avif" srcSet={`${basePath}.avif`} />
+      <source type="image/webp" srcSet={`${basePath}.webp`} />
+      <img
+        src={`${basePath}`}
+        alt="Weather condition"
+        className={`inline-block object-contain pointer-events-none select-none ${className}`}
+        style={sizeStyle}
+        loading="lazy"
+        onError={() => {
+          if (!imageError) {
+            setImageError(true);
+          }
+        }}
+      />
+    </picture>
   );
 };
 

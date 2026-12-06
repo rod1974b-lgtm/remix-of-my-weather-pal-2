@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
+import { getCanonicalUrl } from "@/lib/constants";
 
 // Read the user's saved language at head() time (runs on server + client) so the
 // static meta tags are not permanently English for non-English users. The Privacy
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/privacy")({
     let title = "Privacy Policy — My Weather Pal";
     let desc =
       "Privacy Policy for My Weather Pal: private local weather, AI watercolor generation, on-device IndexedDB storage, and Google Play Data Safety.";
+    const canonicalUrl = getCanonicalUrl("/privacy");
     try {
       // i18n is initialized synchronously at import time in src/lib/i18n.ts.
       if (i18nSingleton && typeof i18nSingleton.t === "function") {
@@ -32,14 +34,48 @@ export const Route = createFileRoute("/privacy")({
       }
     } catch {}
     void lang;
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+      publisher: {
+        "@type": "Organization",
+        name: "My Weather Pal",
+        url: getCanonicalUrl("/"),
+      },
+      mainEntity: {
+        "@type": "CreativeWork",
+        name: "My Weather Pal Privacy Policy",
+        description: desc,
+      },
+    };
     return {
+      title,
       meta: [
         { title },
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:site_name", content: "My Weather Pal" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc },
+        { name: "robots", content: "index, follow" },
+        { name: "theme-color", content: "#0284c7" },
+      ],
+      links: [
+        { rel: "canonical", href: canonicalUrl },
+        { rel: "alternate", hrefLang: "en", href: canonicalUrl },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify(jsonLd),
+        },
       ],
     };
   },

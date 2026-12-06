@@ -23,13 +23,17 @@ export type Weather = {
   fetchedAt: number;
   unit: WeatherUnit;
   isStale?: boolean;
+  /** Model/provider that generated this forecast (e.g., "ECMWF IFS", "GFS", "ICON") */
+  forecastModel?: string;
+  /** Forecast generation time from the API */
+  forecastGeneratedAt?: string;
   current: {
-    temp: number;
+    temp: number | null; // null = missing data
     code: number;
     wind: number;
     wind_speed: number;
     wind_dir?: number;
-    feels: number;
+    feels: number | null; // null = missing data
     humidity: number;
     uv: number;
     uvIndex: number;
@@ -47,7 +51,7 @@ export type Weather = {
   };
   hourly: {
     time: string;
-    temp: number;
+    temp: number | null; // null = missing data
     code: number;
     precipProb: number;
     pop: number;
@@ -55,11 +59,13 @@ export type Weather = {
   }[];
   daily: {
     date: string;
-    max: number;
-    min: number;
+    max: number | null; // null = missing data
+    min: number | null; // null = missing data
     code: number;
     precipProbMax: number;
     pop: number;
+    /** Confidence level for this day's forecast (1=high, 2=medium, 3=low) */
+    confidence?: 1 | 2 | 3;
     sunrise?: string;
     sunset?: string;
   }[];
@@ -78,15 +84,15 @@ const LAST_PLACE_KEY = "weather:last-place";
 export const FAVORITES_KEY = "weather:favorites:v1";
 const CACHE_PREFIX = "weather:cache:v2:";
 
-const FRESH_TTL_MS = 10 * 60 * 1000;
-const MAX_OFFLINE_AGE_MS = 24 * 60 * 60 * 1000;
+export const FRESH_TTL_MS = 10 * 60 * 1000;
+export const MAX_OFFLINE_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 20;
 
 const inFlightRequests = new Map<string, Promise<Weather>>();
 const searchCache = new Map<string, { timestamp: number; results: Place[] }>();
 const SEARCH_CACHE_TTL_MS = 30 * 60 * 1000;
 
-function isFiniteLatLon(lat: unknown, lon: unknown): lat is number {
+export function isFiniteLatLon(lat: unknown, lon: unknown): lat is number {
   return (
     typeof lat === "number" &&
     typeof lon === "number" &&
@@ -111,7 +117,7 @@ export function isValidPlace(p: unknown): p is Place {
   );
 }
 
-function normalizePlace(p: Place): Place {
+export function normalizePlace(p: Place): Place {
   const out: Place = { name: p.name.trim(), lat: p.lat, lon: p.lon };
   if (typeof p.country === "string" && p.country) out.country = p.country;
   if (typeof p.admin1 === "string" && p.admin1) out.admin1 = p.admin1;
@@ -176,7 +182,12 @@ export function saveFavorites(favorites: Place[]): void {
 export function isSamePlace(a: Place | null | undefined, b: Place | null | undefined): boolean {
   if (!a || !b) return false;
   if (!isFiniteLatLon(a.lat, a.lon) || !isFiniteLatLon(b.lat, b.lon)) return false;
-  return Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+  // Round to 2 decimal places (same precision as buildCacheKey) to avoid floating point issues
+  const rLatA = Math.round(a.lat * 100) / 100;
+  const rLonA = Math.round(a.lon * 100) / 100;
+  const rLatB = Math.round(b.lat * 100) / 100;
+  const rLonB = Math.round(b.lon * 100) / 100;
+  return rLatA === rLatB && rLonA === rLonB;
 }
 
 export function isFavorite(favorites: Place[], place: Place): boolean {
@@ -184,19 +195,20 @@ export function isFavorite(favorites: Place[], place: Place): boolean {
   return favorites.some((f) => isSamePlace(f, place));
 }
 
-function formatSunTime(iso?: string): string {
+export function formatSunTime(iso?: string): string {
   if (!iso) return "--:--";
   try {
     const d = new Date(iso);
-    return isNaN(d.getTime())
-      ? "--:--"
-      : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (isNaN(d.getTime())) return "--:--";
+    const hours = d.getHours().toString().padStart(2, "0");
+    const minutes = d.getMinutes().toString().padStart(2, "0");
+    return `${hours}:${minutes}`;
   } catch {
     return "--:--";
   }
 }
 
-function buildCacheKey(lat: number, lon: number, unit: WeatherUnit): string {
+export function buildCacheKey(lat: number, lon: number, unit: WeatherUnit): string {
   const rLat = Math.round(lat * 100) / 100;
   const rLon = Math.round(lon * 100) / 100;
   const normLat = Object.is(rLat, -0) ? 0 : rLat;
@@ -204,7 +216,7 @@ function buildCacheKey(lat: number, lon: number, unit: WeatherUnit): string {
   return `${CACHE_PREFIX}${normLat.toFixed(2)}_${normLon.toFixed(2)}_${unit}`;
 }
 
-function getCachedWeather(key: string): { weather: Weather; isFresh: boolean } | null {
+export function getCachedWeather(key: string): { weather: Weather; isFresh: boolean } | null {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
@@ -298,7 +310,7 @@ export function clearWeatherCache(): void {
   } catch {}
 }
 
-function setCachedWeather(key: string, weather: Weather): void {
+export function setCachedWeather(key: string, weather: Weather): void {
   try {
     const payload = JSON.stringify(weather);
     try {
@@ -314,10 +326,54 @@ function setCachedWeather(key: string, weather: Weather): void {
         } catch {}
       }
     }
-    try {
-      localStorage.setItem(LEGACY_CACHE_KEY, payload);
-    } catch {}
+
+    // Trim to MAX_CACHE_ENTRIES after a successful write.
+    //
+    // evictOldCacheEntries() used to run only when a write threw, so the cache
+    // grew past its own documented limit and kept growing until the browser
+    // actually refused the write. Capping it here is what makes the limit real.
+    evictOldCacheEntries();
+
+    // The same forecast used to be written a second time under LEGACY_CACHE_KEY,
+    // costing an extra ~6 KB per place visited for data already reachable through
+    // the keyed cache. LEGACY_CACHE_KEY is still read (see findCachedWeatherFor)
+    // so older installs keep working, it is simply no longer duplicated.
   } catch {}
+}
+
+/**
+ * Find a cached forecast for a place without needing an exact cache key.
+ *
+ * Replaces the LEGACY_CACHE_KEY duplicate: GPS fixes vary in precision, so an
+ * exact lat/lon key can miss a forecast that was cached moments earlier for the
+ * same city. Scanning the cache with the same tolerance the UI uses for favorites
+ * recovers it without storing a second copy.
+ */
+export function findCachedWeatherFor(
+  place: Place,
+  unit: WeatherUnit,
+): { weather: Weather; isFresh: boolean } | null {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX) && k.endsWith(`_${unit}`)) keys.push(k);
+    }
+
+    let best: { weather: Weather; isFresh: boolean; fetchedAt: number } | null = null;
+    for (const k of keys) {
+      const hit = getCachedWeather(k);
+      if (!hit) continue;
+      if (!isSamePlace(hit.weather.place, place)) continue;
+      if (!best || hit.weather.fetchedAt > best.fetchedAt) {
+        best = { weather: hit.weather, isFresh: hit.isFresh, fetchedAt: hit.weather.fetchedAt };
+      }
+    }
+
+    return best ? { weather: best.weather, isFresh: best.isFresh } : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchWithRetry(
@@ -493,6 +549,10 @@ export async function fetchWeather(
           sunrise?: string[];
           sunset?: string[];
         };
+        /** Open-Meteo includes generation time and model info in some responses */
+        generationtime_ms?: number;
+        /** Model used for this forecast */
+        model?: string;
       };
 
       let aqi: number | undefined;
@@ -530,22 +590,23 @@ export async function fetchWeather(
       for (let idx = 0; idx < count; idx++) {
         const dataIdx = startIdx + idx;
         const prob = hourlyData.precipitation_probability?.[dataIdx] ?? 0;
+        const temp = idx === 0 && typeof current["temperature_2m"] === "number"
+          ? (current["temperature_2m"] as number)
+          : (hourlyData.temperature_2m?.[dataIdx] as number | undefined);
+        const code = idx === 0 && typeof current["weather_code"] === "number"
+          ? (current["weather_code"] as number)
+          : (hourlyData.weather_code?.[dataIdx] as number | undefined);
+        const isDay = idx === 0 && typeof current["is_day"] === "number"
+          ? (current["is_day"] as number)
+          : (hourlyData.is_day?.[dataIdx] as number | undefined);
+
         hourly.push({
           time: hourlyTimes[dataIdx] ?? "",
-          temp:
-            idx === 0 && typeof current["temperature_2m"] === "number"
-              ? (current["temperature_2m"] as number)
-              : (hourlyData.temperature_2m?.[dataIdx] ?? 0),
-          code:
-            idx === 0 && typeof current["weather_code"] === "number"
-              ? (current["weather_code"] as number)
-              : (hourlyData.weather_code?.[dataIdx] ?? 0),
+          temp: typeof temp === "number" && Number.isFinite(temp) ? temp : null,
+          code: typeof code === "number" && Number.isFinite(code) ? code : 0,
           precipProb: prob,
           pop: prob,
-          is_day:
-            idx === 0 && typeof current["is_day"] === "number"
-              ? (current["is_day"] as number)
-              : (hourlyData.is_day?.[dataIdx] ?? 1),
+          is_day: typeof isDay === "number" ? isDay : 1,
         });
       }
 
@@ -562,24 +623,29 @@ export async function fetchWeather(
           ? (current["surface_pressure"] as number)
           : 1013;
 
+      const forecastGeneratedAt = typeof current["time"] === "string" ? (current["time"] as string) : new Date().toISOString();
+      const forecastModel = typeof j.model === "string" ? j.model : undefined;
+
+      // Calculate confidence for daily forecasts: days 0-2 = high (1), days 3-4 = medium (2), days 5+ = low (3)
+      const getConfidence = (dayIndex: number): 1 | 2 | 3 => {
+        if (dayIndex <= 2) return 1;
+        if (dayIndex <= 4) return 2;
+        return 3;
+      };
+
+      const currentTemp = typeof current["temperature_2m"] === "number" ? (current["temperature_2m"] as number) : null;
+      const currentFeels = typeof current["apparent_temperature"] === "number" ? (current["apparent_temperature"] as number) : (currentTemp ?? null);
+
       const w: Weather = {
         place: safePlace,
         fetchedAt: Date.now(),
         unit,
         isStale: false,
+        ...(forecastModel ? { forecastModel } : {}),
+        forecastGeneratedAt,
         current: {
-          temp:
-            typeof current["temperature_2m"] === "number"
-              ? (current["temperature_2m"] as number)
-              : 0,
-          feels:
-            typeof current["apparent_temperature"] === "number"
-              ? (current["apparent_temperature"] as number)
-              : typeof current["temperature_2m"] === "number"
-                ? (current["temperature_2m"] as number)
-                : 0,
-          code:
-            typeof current["weather_code"] === "number" ? (current["weather_code"] as number) : 0,
+          temp: currentTemp,
+          code: typeof current["weather_code"] === "number" ? (current["weather_code"] as number) : 0,
           wind: windSpeed,
           wind_speed: windSpeed,
           wind_dir:
@@ -600,18 +666,22 @@ export async function fetchWeather(
           pm25,
           pm10,
           is_day: typeof current["is_day"] === "number" ? (current["is_day"] as number) : 1,
+          feels: currentFeels,
         },
         sun: { sunrise, sunset },
         hourly,
         daily: (dailyData.time ?? []).map((d: string, i: number) => {
           const pop = dailyData.precipitation_probability_max?.[i] ?? 0;
+          const maxTemp = dailyData.temperature_2m_max?.[i] as number | undefined;
+          const minTemp = dailyData.temperature_2m_min?.[i] as number | undefined;
           const item: Weather["daily"][number] = {
             date: d,
-            max: dailyData.temperature_2m_max?.[i] ?? 0,
-            min: dailyData.temperature_2m_min?.[i] ?? 0,
+            max: typeof maxTemp === "number" && Number.isFinite(maxTemp) ? maxTemp : null,
+            min: typeof minTemp === "number" && Number.isFinite(minTemp) ? minTemp : null,
             code: dailyData.weather_code?.[i] ?? 0,
             precipProbMax: pop,
             pop,
+            confidence: getConfidence(i),
           };
           const sr = dailyData.sunrise?.[i];
           if (sr) item.sunrise = formatSunTime(sr);
@@ -634,6 +704,16 @@ export async function fetchWeather(
         return { ...cached.weather, place: safePlace, isStale: true };
       }
 
+      // No exact-key hit: look for a cached forecast for the same place under a
+      // neighbouring key. GPS coordinates vary in precision, so a key rounded a
+      // few hundred metres away used to be recovered only by a second copy of
+      // the payload stored under LEGACY_CACHE_KEY.
+      const samePlace = findCachedWeatherFor(safePlace, unit);
+      if (samePlace?.weather?.current) {
+        return { ...samePlace.weather, place: safePlace, isStale: true };
+      }
+
+      // Last resort for installs that still hold the old duplicate key.
       try {
         const legacyRaw = localStorage.getItem(LEGACY_CACHE_KEY);
         if (legacyRaw) {

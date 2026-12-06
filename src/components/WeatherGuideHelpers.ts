@@ -311,7 +311,7 @@ export const iconCatalog: IconGuideItem[] = [
     code: "09",
     wmoCodes: [51, 53, 55, 56, 57],
     dayIcon: "/icons/watercolor/09d_drizzle.png",
-    nightIcon: "/icons/watercolor/09n_drizzle_night.png",
+    nightIcon: "/icons/watercolor/09n_shower_night.png",
     emoji: "🌧️",
     nameKey: "cond_drizzle",
     names: {
@@ -366,7 +366,7 @@ export const iconCatalog: IconGuideItem[] = [
   {
     code: "10",
     wmoCodes: [80, 81, 82],
-    dayIcon: "/icons/watercolor/10d_rain.png",
+    dayIcon: "/icons/watercolor/10d_light_rain.png",
     nightIcon: "/icons/watercolor/10n_rain_night.png",
     emoji: "🌦️",
     nameKey: "cond_rain_showers",
@@ -423,7 +423,7 @@ export const iconCatalog: IconGuideItem[] = [
     code: "10_heavy",
     wmoCodes: [61, 63],
     dayIcon: "/icons/watercolor/10d_heavy_rain.png",
-    nightIcon: "/icons/watercolor/10n_heavy_rain_night.png",
+    nightIcon: "/icons/watercolor/10n_rain_night.png",
     emoji: "🌧️",
     nameKey: "cond_rain",
     names: {
@@ -479,7 +479,7 @@ export const iconCatalog: IconGuideItem[] = [
     code: "10_torrential",
     wmoCodes: [65],
     dayIcon: "/icons/watercolor/10d_heavy_rain.png",
-    nightIcon: "/icons/watercolor/10n_heavy_rain_night.png",
+    nightIcon: "/icons/watercolor/10n_rain_night.png",
     emoji: "🌊",
     nameKey: "cond_heavy_rain",
     names: {
@@ -647,7 +647,7 @@ export const iconCatalog: IconGuideItem[] = [
     code: "50",
     wmoCodes: [45, 48],
     dayIcon: "/icons/watercolor/50d_mist.png",
-    nightIcon: "/icons/watercolor/50n_mist_night.png",
+    nightIcon: "/icons/watercolor/50d_mist.png",
     emoji: "🌫️",
     nameKey: "cond_foggy",
     names: {
@@ -703,7 +703,7 @@ export const iconCatalog: IconGuideItem[] = [
     code: "wind_gale",
     wmoCodes: [],
     dayIcon: "/icons/watercolor/50d_mist.png",
-    nightIcon: "/icons/watercolor/50n_mist_night.png",
+    nightIcon: "/icons/watercolor/50d_mist.png",
     emoji: "💨",
     names: {
       en: "High Winds & Gale",
@@ -758,7 +758,7 @@ export const iconCatalog: IconGuideItem[] = [
     code: "haze_smoke",
     wmoCodes: [],
     dayIcon: "/icons/watercolor/50d_mist.png",
-    nightIcon: "/icons/watercolor/50n_mist_night.png",
+    nightIcon: "/icons/watercolor/50d_mist.png",
     emoji: "🌫️",
     names: {
       en: "Haze & Smoke Plume",

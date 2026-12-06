@@ -1,5 +1,5 @@
 // src/components/WeatherGuideModal.tsx
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FocusTrap } from "./FocusTrap";
 import { getLang, tDict, iconCatalog } from "./WeatherGuideHelpers";
@@ -16,6 +16,8 @@ import { GuideWindSection } from "./GuideWindSection";
 
 import type { WeatherGuideModalProps, IconGuideItem } from "./WeatherGuideTypes";
 
+import { useGuideTopic, useMatchedIcon } from "./guide-hooks";
+
 export function WeatherGuideModal({
   isOpen,
   onClose,
@@ -23,20 +25,10 @@ export function WeatherGuideModal({
   selectedWeatherCode,
 }: WeatherGuideModalProps) {
   const { t, i18n } = useTranslation();
-  const [topic, setTopic] = useState<
-    "all" | "icons" | "astronomy" | "uv" | "aqi" | "pressure" | "humidity" | "wind" | "conditions"
-  >(initialTopic);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      if (selectedWeatherCode !== undefined) {
-        setTopic("icons");
-      } else {
-        setTopic(initialTopic);
-      }
-    }
-  }, [isOpen, initialTopic, selectedWeatherCode]);
+  const { topic, setTopic, lang } = useGuideTopic(isOpen, initialTopic || "all", selectedWeatherCode);
+  const matchedItem = useMatchedIcon(selectedWeatherCode, lang);
 
   // Focus close button on open
   useEffect(() => {
@@ -46,13 +38,6 @@ export function WeatherGuideModal({
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const lang = getLang(i18n.language);
-
-  const matchedItem =
-    selectedWeatherCode !== undefined
-      ? iconCatalog.find((item) => item.wmoCodes?.includes(selectedWeatherCode))
-      : undefined;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
@@ -139,7 +124,7 @@ export function WeatherGuideModal({
           <div className="flex-1 overflow-y-auto p-5 space-y-6" role="tabpanel">
             {/* Spotlight card when user clicks on a weather code */}
             <GuideSpotlightCard
-              matchedItem={matchedItem}
+              matchedItem={matchedItem ?? undefined}
               selectedWeatherCode={selectedWeatherCode}
               i18nLanguage={i18n.language}
             />

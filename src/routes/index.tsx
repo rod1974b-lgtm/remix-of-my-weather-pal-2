@@ -26,6 +26,7 @@ import storage, { safeSetItem, safeRemoveItem, safeGetItem } from "@/lib/storage
 import { logError } from "@/lib/errorHandling";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import { processPaymentReturnParams } from "@/lib/monetization";
+import { getCanonicalUrl } from "@/lib/constants";
 import { getWallpaperItem } from "@/lib/wallpaperStorage";
 import { searchPlaces, reverseGeocode } from "@/lib/geocoding";
 
@@ -40,29 +41,73 @@ export const Route = createFileRoute("/")({
   component: WeatherHomePage,
   head: () => {
     const { t } = i18nSingleton;
+    const title = "My Weather Pal — Private Atmospheric Weather & Art";
+    const desc = t(
+      "meta_description",
+      "Private local weather with fluid watercolor art, severe weather alerts, rain radar, and outfit advice. No ads, no trackers.",
+    );
+    const ogDesc = t(
+      "og_description",
+      "Live weather forecasts, watercolor wallpapers, outdoor activity planner, and sun/moon tracker.",
+    );
+    const canonicalUrl = getCanonicalUrl("/");
+    const ogImageUrl = `${getCanonicalUrl("")}/backgrounds/vibrant/bangkok_sunny.jpg`;
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "My Weather Pal",
+      description: desc,
+      url: canonicalUrl,
+      applicationCategory: "WeatherApplication",
+      operatingSystem: "Web",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "My Weather Pal",
+        url: canonicalUrl,
+      },
+      featureList: [
+        "Private local weather forecasts",
+        "Fluid watercolor art backgrounds",
+        "Severe weather alerts",
+        "Rain radar overlays",
+        "Outdoor activity planner",
+        "Sun and moon tracker",
+        "No accounts required",
+        "No trackers or ads",
+      ],
+    };
     return {
       meta: [
-        { title: "My Weather Pal — Private Atmospheric Weather & Art" },
-        {
-          name: "description",
-          content: t(
-            "meta_description",
-            "Private local weather with fluid watercolor art, severe weather alerts, rain radar, and outfit advice. No ads, no trackers.",
-          ),
-        },
-        {
-          property: "og:title",
-          content: "My Weather Pal — Private Atmospheric Weather & Art",
-        },
-        {
-          property: "og:description",
-          content: t(
-            "og_description",
-            "Live weather forecasts, watercolor wallpapers, outdoor activity planner, and sun/moon tracker.",
-          ),
-        },
+        { title },
+        { name: "description", content: desc },
+        { property: "og:title", content: title },
+        { property: "og:description", content: ogDesc },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:image", content: ogImageUrl },
+        { property: "og:site_name", content: "My Weather Pal" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: ogDesc },
+        { name: "twitter:image", content: ogImageUrl },
+        { name: "robots", content: "index, follow" },
+        { name: "theme-color", content: "#0284c7" },
+      ],
+      links: [
+        { rel: "canonical", href: canonicalUrl },
+        { rel: "alternate", hrefLang: "en", href: canonicalUrl },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify(jsonLd),
+        },
       ],
     };
   },
@@ -544,7 +589,7 @@ function WeatherHomePage() {
           onClose={() => setIsGalleryModalOpen(false)}
           cityName={place.name}
           currentWeather={{
-            temp: weather.current.temp,
+            temp: weather.current.temp ?? undefined,
             weatherCode: weather.current.code,
             description: describe(weather.current.code, t).label,
             windSpeed: weather.current.wind,

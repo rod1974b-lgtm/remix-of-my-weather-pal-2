@@ -2,6 +2,10 @@
 // Storage quota and persistence utility for My Weather Pal.
 
 import { useState, useEffect } from "react";
+// The wallpaper store lives in a separate IndexedDB database owned by
+// wallpaperStorage.ts; clearCache() below must empty both. There is no import
+// cycle: wallpaperStorage only imports saveWallpaper, which imports nothing.
+import { clearWallpaperStore } from "@/lib/wallpaperStorage";
 
 // Known storage keys and their approximate sizes
 type StorageKeyInfo = {
@@ -78,17 +82,162 @@ function safeAtob(str: string): string {
 function estimateCurrentUsage(): number {
   if (typeof window === "undefined") return 0;
 
+  // Measure every key that is actually present.
+  //
+  // This previously summed STORAGE_KEY_INFO (ten hand-picked keys) plus a flat
+  // 500000 buffer, which accounted for only ~23% of the 5 MB mobile Safari
+  // budget: it ignored the 20 weather cache entries, saved wallpapers, per-city
+  // custom artwork and the monetization flags entirely. A quota decision made
+  // from those numbers was made on a guess.
   let total = 0;
-  for (const info of STORAGE_KEY_INFO) {
-    try {
-      const item = window.localStorage.getItem(info.key);
-      if (item) {
-        total += item.length * 2;
-      }
-    } catch {}
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key) continue;
+      try {
+        // An empty-string value still occupies the key, so count it.
+        const value = window.localStorage.getItem(key);
+        total += (key.length + (value?.length ?? 0)) * 2; // UTF-16
+      } catch {}
+    }
+  } catch {
+    return 0;
   }
-  total += 500000;
+
   return total;
+}
+
+/** Per-key usage, largest first - lets the UI show what is actually big. */
+export function getStorageUsageBreakdown(): Array<{
+  key: string;
+  bytes: number;
+  category: "cache" | "artwork" | "user" | "other";
+}> {
+  if (typeof window === "undefined") return [];
+
+  const entries: Array<{ key: string; bytes: number; category: "cache" | "artwork" | "user" | "other" }> = [];
+
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key) continue;
+      try {
+        const value = window.localStorage.getItem(key);
+        if (!value) continue;
+        entries.push({
+          key,
+          bytes: (key.length + value.length) * 2,
+          category: categorizeKey(key),
+        });
+      } catch {}
+    }
+  } catch {
+    return [];
+  }
+
+  return entries.sort((a, b) => b.bytes - a.bytes);
+}
+
+function categorizeKey(key: string): "cache" | "artwork" | "user" | "other" {
+  if (key.startsWith("weather:cache:")) return "cache";
+  if (
+    key.startsWith("weather:custom-bg:") ||
+    key.startsWith("weather:custom-art:") ||
+    key === "weather:custom_bg" ||
+    key === "weather:custom-hero-art" ||
+    key === "weather:custom-bg:current" ||
+    key === "weather:saved_wallpapers" ||
+    key === "weather:custom-art-saved" ||
+    key === "weather:wallpaper_cache"
+  ) {
+    return "artwork";
+  }
+  if (key === "weather:favorites" || key.startsWith("weather:alert_watcher")) return "user";
+  return "other";
+}
+
+/**
+ * Free space, cheapest and least valuable first.
+ *
+ * Order matters: the previous version deleted `weather:favorites` (genuine user
+ * data, only a few KB) while leaving the multi-hundred-KB artwork duplicates and
+ * stale forecast caches in place - it evicted the wrong thing.
+ */
+function evictNonEssential(): string | null {
+  const remove = (key: string): boolean => {
+    try {
+      if (window.localStorage.getItem(key) === null) return false;
+      window.localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const sizeOf = (key: string): number => {
+    try {
+      const v = window.localStorage.getItem(key);
+      return v ? (key.length + v.length) * 2 : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  // 1. A legacy mirror of the current forecast - pure duplicate, safe to drop.
+  if (remove("weather:last")) return "weather:last";
+
+  // 2. Stale forecast cache entries, oldest first, but never the newest one.
+  try {
+    const cacheKeys: Array<{ key: string; fetchedAt: number }> = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith("weather:cache:")) continue;
+      let fetchedAt = 0;
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (raw) fetchedAt = (JSON.parse(raw) as { fetchedAt?: number }).fetchedAt ?? 0;
+      } catch {}
+      cacheKeys.push({ key, fetchedAt });
+    }
+    if (cacheKeys.length > 1) {
+      // Oldest first; unparseable entries sort to 0 and go first, which is
+      // correct because they cannot be validated as fresh.
+      cacheKeys.sort((a, b) => a.fetchedAt - b.fetchedAt);
+      const oldest = cacheKeys[0];
+      if (oldest && remove(oldest.key)) return oldest.key;
+    }
+  } catch {}
+
+  // 3. Artwork mirrors that duplicate a payload already held in IndexedDB.
+  for (const key of [
+    "weather:saved_wallpapers",
+    "weather:custom-hero-art",
+    "weather:custom_bg",
+    "weather:wallpaper_cache",
+  ]) {
+    if (remove(key)) return key;
+  }
+
+  // 4. Per-city artwork mirrors, biggest first.
+  try {
+    const cityArt: Array<{ key: string; bytes: number }> = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key) continue;
+      if (key.startsWith("weather:custom-bg:") && key !== "weather:custom-bg:current") {
+        cityArt.push({ key, bytes: sizeOf(key) });
+      }
+      if (key.startsWith("weather:custom-art:")) cityArt.push({ key, bytes: sizeOf(key) });
+    }
+    cityArt.sort((a, b) => b.bytes - a.bytes);
+    const biggest = cityArt[0];
+    if (biggest && remove(biggest.key)) return biggest.key;
+  } catch {}
+
+  // 5. Last resort, and only the app's own transient bonus marker - never favorites.
+  if (remove("weather:gallery-ad-bonus-time")) return "weather:gallery-ad-bonus-time";
+
+  return null;
 }
 
 function checkQuotaStatus(): {
@@ -113,73 +262,60 @@ function checkQuotaStatus(): {
   return { currentUsage, usagePercent, available, status };
 }
 
-function evictNonEssential(): string | null {
-  try {
-    const adTime = window.localStorage.getItem("weather:gallery-ad-bonus-time");
-    if (adTime) {
-      window.localStorage.removeItem("weather:gallery-ad-bonus-time");
-      return "weather:gallery-ad-bonus-time";
-    }
-  } catch {}
-
-  try {
-    const favorites = window.localStorage.getItem("weather:favorites");
-    if (favorites && favorites.length > 2000) {
-      window.localStorage.removeItem("weather:favorites");
-      return "weather:favorites";
-    }
-  } catch {}
-
-  return null;
-}
-
-export function safeSetItem(
-  key: string,
-  value: string,
-): {
+export interface SafeSetResult {
   success: boolean;
+  /** Key freed to make room. Kept as a single value for existing callers. */
   evicted?: string;
+  /** Every key freed during this write, in the order they were dropped. */
+  evictedKeys?: string[];
   quotaWarning?: {
     currentUsage: number;
     usagePercent: number;
     available: number;
   };
-} {
+}
+
+export function safeSetItem(key: string, value: string): SafeSetResult {
   if (typeof window === "undefined") return { success: false };
 
-  const quotaCheck = checkQuotaStatus();
+  const write = (): boolean => {
+    try {
+      window.localStorage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
-  if (quotaCheck.status === "critical") {
-    return {
-      success: false,
-      quotaWarning: {
-        currentUsage: quotaCheck.currentUsage,
-        usagePercent: quotaCheck.usagePercent,
-        available: quotaCheck.available,
-      },
-    };
+  // Try first. A write that fits needs no eviction at all, and measuring before
+  // every write is the expensive part of the old version.
+  if (write()) return { success: true };
+
+  // The write failed: free space, then retry. The previous version refused the
+  // write outright when its estimate said "critical" - so a wrong estimate meant
+  // caching silently stopped even when there was room.
+  const evictedKeys: string[] = [];
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const freed = evictNonEssential();
+    if (!freed) break;
+    evictedKeys.push(freed);
+    if (write()) {
+      return { success: true, evicted: freed, evictedKeys };
+    }
   }
 
-  if (quotaCheck.status === "warning") {
-    const evicted = evictNonEssential();
-    if (evicted) return safeSetItem(key, value);
-  }
+  const status = checkQuotaStatus();
+  const firstEvicted = evictedKeys[0];
 
-  try {
-    window.localStorage.setItem(key, value);
-    return { success: true };
-  } catch {
-    const evicted = evictNonEssential();
-    if (evicted) return safeSetItem(key, value);
-    return {
-      success: false,
-      quotaWarning: {
-        currentUsage: checkQuotaStatus().currentUsage,
-        usagePercent: checkQuotaStatus().usagePercent,
-        available: checkQuotaStatus().available,
-      },
-    };
-  }
+  return {
+    success: false,
+    ...(firstEvicted !== undefined ? { evicted: firstEvicted, evictedKeys } : {}),
+    quotaWarning: {
+      currentUsage: status.currentUsage,
+      usagePercent: status.usagePercent,
+      available: status.available,
+    },
+  };
 }
 
 export function safeRemoveItem(key: string): { success: boolean } {
@@ -260,6 +396,12 @@ export function useStorageQuota(options: UseStorageQuotaOptions = {}) {
 
     try {
       await clearIndexedDBExceptEssential();
+
+      // Wallpapers live in a second IndexedDB database ("MyWeatherPalDB") that
+      // openDatabase() above cannot see.
+      try {
+        await clearWallpaperStore();
+      } catch {}
 
       for (const info of STORAGE_KEY_INFO) {
         if (info.prefersIndexedDB) {
@@ -492,4 +634,5 @@ export default {
   clearIndexedDBExceptEssential,
   checkQuotaStatus,
   estimateCurrentUsage,
+  getStorageUsageBreakdown,
 };
