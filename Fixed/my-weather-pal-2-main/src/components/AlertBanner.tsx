@@ -8,6 +8,14 @@ export function AlertBanner({ item, onDismiss, onOpenDetail, onOpenSettings }: A
   const isDanger = item.severity === "danger";
   const bannerId = `alert-banner-${item.id}`;
 
+  // For alerts sourced from an external feed the *Text fields hold copy that
+  // already came from the alerting authority in the reader's language. Running
+  // those through t() is the re-translation bug this guards against, so prefer
+  // explicit text and only translate the verified locale keys.
+  const title = item.titleText ?? t(item.titleKey);
+  const description = item.descText ?? t(item.descKey);
+  const advice = item.adviceText ?? t(item.adviceKey);
+
   return (
     <div
       role="alert"

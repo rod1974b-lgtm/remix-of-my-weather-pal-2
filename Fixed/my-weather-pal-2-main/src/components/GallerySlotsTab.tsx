@@ -3,6 +3,7 @@ import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { SavedItem } from "@/lib/wallpaperStorage";
 import type { UserSlotLimits } from "./AiGalleryModal";
+import { resolveAssetUrl, getPictureSources } from "@/lib/cdn";
 
 const LOCAL_FALLBACK_IMAGE = "/backgrounds/vibrant/ratchaburi_haze.jpg";
 
@@ -76,17 +77,22 @@ export function GallerySlotsTab({
             >
               {item ? (
                 <>
-                  <img
-                    src={item.url}
-                    alt={`${item.title} - Slot ${slotNumber}`}
-                    className="absolute inset-0 w-full h-full object-cover"
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      if (!target.src.includes("/backgrounds/vibrant/")) {
-                        target.src = LOCAL_FALLBACK_IMAGE;
-                      }
-                    }}
-                  />
+                  <picture>
+                    {getPictureSources(item.url).map((source, si) => (
+                      <source key={si} srcSet={source.srcSet} type={source.type} />
+                    ))}
+                    <img
+                      src={resolveAssetUrl(item.url)}
+                      alt={`${item.title} - Slot ${slotNumber}`}
+                      className="absolute inset-0 w-full h-full object-cover"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.src.includes("/backgrounds/vibrant/")) {
+                          target.src = resolveAssetUrl(LOCAL_FALLBACK_IMAGE);
+                        }
+                      }}
+                    />
+                  </picture>
                   <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors" />
                   <div
                     className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/60 text-[10px] font-bold"

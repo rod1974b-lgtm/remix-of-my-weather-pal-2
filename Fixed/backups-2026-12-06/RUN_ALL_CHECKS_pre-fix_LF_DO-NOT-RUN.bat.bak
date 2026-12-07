@@ -1,0 +1,137 @@
+REM -----------------------------------------------------------------
+REM  DO NOT RUN THIS FILE - it is the pre-fix version, reconstructed.
+REM  Saved 2026-12-06 only so the defects stay visible for comparison.
+REM  Defects it reproduces, all confirmed by execution:
+REM    1. LF-only line endings -> cmd.exe chops the body into fragments
+REM       (the 'IFICATION' is not recognized errors).
+REM    2. non-ASCII em dashes in echo text (24 bytes).
+REM    3. stage 6 used: eslint src --no-warn --quiet
+REM       -> eslint 9 exits with: Invalid option '--warn'
+REM    4. stage 4 sent tsc errors to nul, so a failure gave no diagnosis.
+REM    5. stage 5 passed an absolute Windows path as a vitest filter.
+REM    6. stage 3 passed relative src/out paths to scan.test.mjs.
+REM  The working version is Fixed\my-weather-pal-2-main\RUN_ALL_CHECKS.bat
+REM -----------------------------------------------------------------
+@echo off
+setlocal enabledelayedexpansion
+chcp 65001 >nul
+
+rem ============================================================
+rem  My Weather Pal â FULL VERIFICATION SUITE
+rem ============================================================
+
+set "HERE=%~dp0"
+set "PROJECT=%HERE%"
+set "SELFCHECK=%PROJECT%verification\selfcheck"
+set "LOGFILE=%SELFCHECK%\.last-run.log"
+set "FAIL=0"
+
+if not exist "%PROJECT%\package.json" (
+  echo [ERROR] Could not find project at "%PROJECT%"
+  exit /b 1
+)
+
+cd /d "%PROJECT%"
+
+where node >nul 2>&1
+if errorlevel 1 (
+  echo [FAIL] node not found on PATH. Install Node.js first.
+  exit /b 1
+)
+
+> "%LOGFILE%" echo My Weather Pal verification â %date% %time%
+
+echo.
+echo [1/8] Scanner self-test (pure logic, no deps)...
+node "%SELFCHECK%\selftest.mjs"
+if errorlevel 1 (
+  echo [FAIL] selftest failed â scanner cannot be trusted. Stopping.
+  set "FAIL=1"
+  goto :report
+) else (
+  echo [PASS] selftest
+  >> "%LOGFILE%" echo PASS  selftest
+)
+
+echo.
+echo [2/8] Compiling src -^> runnable .mjs (tsc)...
+node "%SELFCHECK%\build.mjs"
+if errorlevel 1 (
+  echo [FAIL] compile failed â no self-check can run.
+  set "FAIL=1"
+  goto :report
+) else (
+  echo [PASS] compile
+  >> "%LOGFILE%" echo PASS  compile
+)
+
+echo.
+echo [3/8] Static i18n scan...
+node "%SELFCHECK%\scan.test.mjs" "%PROJECT%\src" "%PROJECT%\verification\out"
+if errorlevel 1 (
+  echo [FAIL] static scan found unguarded missing keys.
+  set "FAIL=1"
+) else (
+  echo [PASS] static scan
+  >> "%LOGFILE%" echo PASS  static-scan
+)
+
+echo.
+echo [4/8] Type-check (tsc --noEmit)...
+call node "%PROJECT%\node_modules\typescript\bin\tsc" --noEmit -p "%PROJECT%\tsconfig.json" 2>nul
+if errorlevel 1 (
+  echo [FAIL] type-check reported errors.
+  set "FAIL=1"
+) else (
+  echo [PASS] type-check
+  >> "%LOGFILE%" echo PASS  type-check
+)
+
+echo.
+echo [5/8] Render + axe suite (vitest run, jsdom)...
+call node "%PROJECT%\node_modules\vitest\vitest.mjs" run "%SELFCHECK%\render.test.ts" --config "%SELFCHECK%\vitest.config.ts"
+if errorlevel 1 (
+  echo [FAIL] render/axe suite failed.
+  set "FAIL=1"
+) else (
+  echo [PASS] render+axe
+  >> "%LOGFILE%" echo PASS  render-axe
+)
+
+echo.
+echo [6/8] Lint report (advisory)...
+node "%PROJECT%\node_modules\eslint\bin\eslint.js" "%PROJECT%\src" --no-warn --quiet > "%TEMP%\mwp-eslint.txt" 2>&1
+set "LINTEXIT=!errorlevel!"
+if "!LINTEXIT!"=="0" (
+  >> "%LOGFILE%" echo PASS  lint
+) else (
+  echo   lint reported errors (advisory â see %TEMP%\mwp-eslint.txt)
+  >> "%LOGFILE%" echo SKIP  lint-report (errors present â advisory)
+)
+
+echo.
+echo [7/8] Build (vite build)...
+call node "%PROJECT%\node_modules\vite\bin\vite.js" build --config "%PROJECT%\vite.config.ts" > "%TEMP%\mwp-build.txt" 2>&1
+if errorlevel 1 (
+  echo [FAIL] build failed â see %TEMP%\mwp-build.txt
+  set "FAIL=1"
+) else (
+  echo [PASS] build
+  >> "%LOGFILE%" echo PASS  build
+)
+
+:report
+echo.
+echo ============================================================
+echo  SUMMARY
+echo ============================================================
+type "%LOGFILE%"
+echo.
+if "%FAIL%"=="1" (
+  echo RESULT: FAILURES PRESENT â review the FAIL lines above.
+) else (
+  echo RESULT: ALL HARD CHECKS PASSED.
+)
+echo.
+pause
+endlocal & exit /b %FAIL%

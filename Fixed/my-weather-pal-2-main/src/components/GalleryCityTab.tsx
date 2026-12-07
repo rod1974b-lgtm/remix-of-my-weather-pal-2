@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { getAllAvailableArtworks, LANDMARK_TITLES } from "@/lib/aiWatercolorGenerator";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import type { Place } from "@/lib/weather";
+import { resolveAssetUrl, getPictureSources } from "@/lib/cdn";
 
 const LOCAL_FALLBACK_IMAGE = "/backgrounds/vibrant/ratchaburi_haze.jpg";
 
@@ -45,6 +46,9 @@ export function GalleryCityTab({
         {cityArtworks.map((url, idx) => {
           const title =
             LANDMARK_TITLES[url] || `${getLocalizedCity(activeCity, i18nLanguage)} #${idx + 1}`;
+          const cdnUrl = resolveAssetUrl(url);
+          const pictureSources = getPictureSources(url);
+          const fallbackUrl = resolveAssetUrl(LOCAL_FALLBACK_IMAGE);
           return (
             <div
               key={`${url}-${idx}`}
@@ -52,18 +56,23 @@ export function GalleryCityTab({
               className="group relative rounded-2xl overflow-hidden bg-black/40 border border-white/10 hover:border-white/30 transition shadow-lg flex flex-col"
             >
               <div className="relative aspect-video w-full overflow-hidden bg-zinc-800">
-                <img
-                  src={url}
-                  alt={title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.src.includes("/backgrounds/vibrant/")) {
-                      target.src = LOCAL_FALLBACK_IMAGE;
-                    }
-                  }}
-                />
+                <picture>
+                  {pictureSources.map((source, si) => (
+                    <source key={si} srcSet={source.srcSet} type={source.type} />
+                  ))}
+                  <img
+                    src={cdnUrl}
+                    alt={title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (!target.src.includes("/backgrounds/vibrant/")) {
+                        target.src = fallbackUrl;
+                      }
+                    }}
+                  />
+                </picture>
                 <div
                   className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80"
                   aria-hidden="true"

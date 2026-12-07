@@ -389,8 +389,9 @@ export function getMascotSpeech(
     return MASCOT_QUOTES_BY_LANG[mascot.id]?.[normLang] || mascot.quote;
   }
 
+  const currentTemp = weather.current.temp ?? 0;
   const tempC =
-    weather.unit === "imperial" ? ((weather.current.temp - 32) * 5) / 9 : weather.current.temp;
+    weather.unit === "imperial" ? ((currentTemp - 32) * 5) / 9 : currentTemp;
 
   const code = weather.current.code;
   const isNight = weather.current.is_day === 0;

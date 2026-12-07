@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "strict": false,
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": false,
+    "outDir": "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\verification\\out",
+    "rootDir": "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src",
+    "baseUrl": "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src",
+    "paths": {
+      "@/*": [
+        "*"
+      ]
+    }
+  },
+  "include": [
+    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.ts",
+    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.tsx"
+  ],
+  "exclude": [
+    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.test.ts",
+    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.test.tsx"
+  ]
+}

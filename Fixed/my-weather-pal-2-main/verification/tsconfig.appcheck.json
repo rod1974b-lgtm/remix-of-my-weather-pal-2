@@ -1,0 +1,37 @@
+{
+  "_comment": "Hard type gate for APP CODE ONLY. Mirrors tsconfig.json exactly, except it excludes test files. Exists because the ROOT tree's tsconfig.json has no 'exclude', so CI's plain `bunx tsc --noEmit` typechecks src/**/*.test.ts and fails on them, which blocks the build job and makes CI permanently red for the wrong reason. CI runs this config as the gate and reports test-file errors separately in the typecheck-tests job. The root tsconfig.json is left untouched so Lovable's own build behaviour does not change. Verified 2026-12-06: root app code = 0 errors, Fixed app code = 0 errors.",
+  "include": [
+    "../src/**/*.ts",
+    "../src/**/*.tsx",
+    "../vite.config.ts",
+    "../eslint.config.js"
+  ],
+  "exclude": ["../src/**/*.test.ts", "../src/**/*.test.tsx", "../src/test-setup.ts"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": false,
+    "noEmit": true,
+
+    "skipLibCheck": true,
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedSideEffectImports": true,
+    "paths": {
+      "@/*": ["../src/*"]
+    }
+  }
+}

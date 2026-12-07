@@ -117,7 +117,7 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
             setModalOpen(true);
           }}
           className="absolute -bottom-1 -right-1 bg-amber-500 hover:bg-amber-600 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center text-[10px] sm:text-[11px] font-bold shadow-md transition hover:scale-110 cursor-pointer border-2 border-white/80"
-          title={t("change_mascot", "Choose Companion Mascot")}
+          aria-label={t("change_mascot", "Choose Companion Mascot")}
         >
           🐾
         </button>
@@ -136,6 +136,7 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
             <p className="leading-snug">{speechBubble}</p>
             <button
               className="text-muted-foreground hover:text-foreground text-[10px] p-0.5 cursor-pointer"
+              aria-label={t("close", "Close")}
               onClick={(e) => {
                 e.stopPropagation();
                 setSpeechBubble(null);

@@ -24,6 +24,14 @@ import { HourlyForecastStrip } from "./HourlyForecastStrip";
 import { OutfitRecommendation } from "./OutfitRecommendation";
 import { CurrentMetricsGrid } from "./CurrentMetricsGrid";
 import { DailyForecast } from "./DailyForecast";
+import {
+  CARD_STYLE_KEY,
+  getCardClasses,
+  isCardStyleKey,
+  readCardStyle,
+  cardVariants,
+  type CardStyleKey,
+} from "@/lib/cardUtils";
 
 export interface TickerAlertItem {
   id: string;
@@ -63,20 +71,19 @@ export function WeatherView({
 }: WeatherViewProps) {
   const { t } = useTranslation();
 
-  // Card Appearance state synced from AppMenu
-  const [cardStyle, setCardStyle] = useState<string>(() => {
-    if (typeof window === "undefined") return "glass-dark";
-    try {
-      return localStorage.getItem("weather:card-style") || "glass-dark";
-    } catch {
-      return "glass-dark";
-    }
-  });
+  // Card Appearance state synced from AppMenu.
+  // Same key, same validator as AppMenu (lib/cardUtils.readCardStyle) so the two
+  // components can never disagree about what a stored style means. The event
+  // listener validates too: a CustomEvent dispatched by any other script on the
+  // page is not trusted input.
+  const [cardStyle, setCardStyle] = useState<CardStyleKey>(() =>
+    readCardStyle(CARD_STYLE_KEY, "WeatherView:cardStyle"),
+  );
 
   useEffect(() => {
     const handleCardStyleChange = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      if (customEvent.detail) {
+      const customEvent = e as CustomEvent<unknown>;
+      if (isCardStyleKey(customEvent.detail)) {
         setCardStyle(customEvent.detail);
       }
     };
@@ -117,37 +124,15 @@ export function WeatherView({
     return () => clearInterval(interval);
   }, [fetchTmdAlerts]);
 
-  // Compute CSS styling based on selected cardStyle
+  // Compute CSS styling based on selected cardStyle using centralized cardUtils
   const { cardClasses, buttonClasses } = useMemo(() => {
-    switch (cardStyle) {
-      case "glass-deep":
-        return {
-          cardClasses: "bg-black/60 border border-white/10 backdrop-blur-xl shadow-2xl",
-          buttonClasses: "bg-black/50 hover:bg-black/70 border-white/15 text-white",
-        };
-      case "glass-light":
-        return {
-          cardClasses: "bg-white/20 border border-white/30 backdrop-blur-lg shadow-xl text-white",
-          buttonClasses: "bg-white/20 hover:bg-white/30 border-white/30 text-white",
-        };
-      case "glass-vibrant":
-        return {
-          cardClasses:
-            "bg-gradient-to-br from-amber-500/20 via-sky-500/20 to-purple-500/20 border border-white/25 backdrop-blur-md shadow-2xl",
-          buttonClasses: "bg-white/15 hover:bg-white/25 border-white/25 text-white",
-        };
-      case "glass-clear":
-        return {
-          cardClasses: "bg-transparent border border-white/20 backdrop-blur-xs shadow-md",
-          buttonClasses: "bg-white/10 hover:bg-white/20 border-white/20 text-white",
-        };
-      case "glass-dark":
-      default:
-        return {
-          cardClasses: "bg-black/35 border border-white/15 backdrop-blur-md shadow-xl",
-          buttonClasses: "bg-white/10 hover:bg-white/20 border-white/15 text-white",
-        };
-    }
+    // cardStyle is already a CardStyleKey (validated at read and at the event),
+    // so the old `as keyof typeof import(...)` cast is gone.
+    const cardStyleClasses = getCardClasses(cardStyle);
+    return {
+      cardClasses: cardStyleClasses.card,
+      buttonClasses: cardStyleClasses.button,
+    };
   }, [cardStyle]);
 
   // Modals state
@@ -182,7 +167,8 @@ export function WeatherView({
   const curr = w.current;
   const isRaining = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(curr.code);
   const conditionLabel = describe(curr.code, t).label;
-  const tempC = unit === "imperial" ? ((curr.temp - 32) * 5) / 9 : curr.temp;
+  const currentTemp = curr.temp ?? 0;
+  const tempC = unit === "imperial" ? ((currentTemp - 32) * 5) / 9 : currentTemp;
 
   const handleOpenGuide = (topic: GuideTopic) => {
     setGuideTopic(topic);
@@ -206,19 +192,42 @@ export function WeatherView({
       {/* 1. Header Card: City Name & Favorite Star */}
       <WeatherHeader
         place={place}
-        weather={w}
+        weather={{
+          current: {
+            temp: curr.temp ?? 0,
+            code: curr.code,
+          },
+          unit,
+        }}
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
         conditionLabel={conditionLabel}
       />
 
       {/* 2. Hero Weather Card: Conditions & Details */}
-      <WeatherHero weather={w} conditionLabel={conditionLabel} isRaining={isRaining} />
+      <WeatherHero
+        weather={{
+          current: {
+            temp: curr.temp ?? 0,
+            feels: curr.feels ?? curr.temp ?? 0,
+            humidity: curr.humidity,
+            wind: curr.wind,
+            code: curr.code,
+          },
+          unit,
+        }}
+        conditionLabel={conditionLabel}
+        isRaining={isRaining}
+      />
 
       {/* 3. Hero Atmospheric Wallpaper Card with AI Gallery tap */}
       <WeatherWallpaper
         place={place}
-        weather={w}
+        weather={{
+          current: {
+            code: curr.code,
+          },
+        }}
         conditionLabel={conditionLabel}
         customBgUrl={customBgUrl}
         onOpenGallery={() => setGalleryOpen(true)}
@@ -241,7 +250,7 @@ export function WeatherView({
       <OutfitRecommendation tempC={tempC} weatherCode={curr.code} isRaining={isRaining} />
 
       {/* 7. Current Metrics Grid */}
-      <CurrentMetricsGrid weather={w as { current: { uv: number; aqi?: number | undefined } }} onOpenGuide={handleOpenGuide} />
+      <CurrentMetricsGrid weather={w} onOpenGuide={handleOpenGuide} />
 
       {/* 8. 7-Day Forecast */}
       <DailyForecast weather={w} onOpenDetail={handleOpenDaily} />
@@ -273,7 +282,7 @@ export function WeatherView({
           onClose={() => setGalleryOpen(false)}
           cityName={place.name}
           currentWeather={{
-            temp: w.current.temp,
+            temp: w.current.temp ?? 0,
             weatherCode: w.current.code,
             description: describe(w.current.code, t).label,
             windSpeed: w.current.wind,

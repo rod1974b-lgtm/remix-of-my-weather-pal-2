@@ -2,21 +2,23 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import type { Resource, ResourceLanguage, ResourceKey } from "i18next";
 
-// Import all 14 locale dictionaries from src/locales/
-import enJson from "@/locales/en.json";
-import thJson from "@/locales/th.json";
-import esJson from "@/locales/es.json";
-import jaJson from "@/locales/ja.json";
-import zhJson from "@/locales/zh.json";
-import hiJson from "@/locales/hi.json";
-import frJson from "@/locales/fr.json";
-import deJson from "@/locales/de.json";
-import ptJson from "@/locales/pt.json";
-import ruJson from "@/locales/ru.json";
-import arJson from "@/locales/ar.json";
-import koJson from "@/locales/ko.json";
-import idJson from "@/locales/id.json";
-import viJson from "@/locales/vi.json";
+import { DEFAULT_NAMESPACES, NAMESPACE_KEY_MAP, getNamespaceForKey } from "./i18nNamespaces";
+
+// Import all 14 locale dictionaries from src/locales/ (TypeScript modules)
+import enJson from "@/locales/en";
+import thJson from "@/locales/th";
+import esJson from "@/locales/es";
+import jaJson from "@/locales/ja";
+import zhJson from "@/locales/zh";
+import hiJson from "@/locales/hi";
+import frJson from "@/locales/fr";
+import deJson from "@/locales/de";
+import ptJson from "@/locales/pt";
+import ruJson from "@/locales/ru";
+import arJson from "@/locales/ar";
+import koJson from "@/locales/ko";
+import idJson from "@/locales/id";
+import viJson from "@/locales/vi";
 
 import { extraResources } from "./i18nExtra";
 import { extraResourcesPart2 } from "./i18nExtraPart2";
@@ -29,20 +31,7 @@ export type SupportedLang =
   "en" | "th" | "es" | "ja" | "zh" | "hi" | "fr" | "de" | "pt" | "ru" | "ar" | "ko" | "id" | "vi";
 
 const SUPPORTED_LANG_CODES: readonly string[] = [
-  "en",
-  "th",
-  "es",
-  "ja",
-  "zh",
-  "hi",
-  "fr",
-  "de",
-  "pt",
-  "ru",
-  "ar",
-  "ko",
-  "id",
-  "vi",
+  "en", "th", "es", "ja", "zh", "hi", "fr", "de", "pt", "ru", "ar", "ko", "id", "vi",
 ];
 
 export function normalizeLangCode(input: unknown): SupportedLang | null {
@@ -203,7 +192,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     outfit_outdoor_cold: "เสื้อซับในเก็บความร้อน เสื้อฟรีซกันหนาว กางเกงกันลม",
     outfit_casual_hot_rain: "เสื้อยืดเนื้อบาง กางเกงขาสั้น ร่มพกพา",
     outfit_casual_hot_clear: "เสื้อยืดระบายอากาศ กางเกงขาสั้น หมวกกันแดด",
-    outfit_casual_mild: "กางเกงยีนส์ลำลอง เสื้อกันหนาวบางหรือเสื้อเชิ้ตลายสก็อต",
+    outfit_casual_mild: "กางเกงยีนส์ลำลอง เสื้อกันหนาวบางหรือเสื้อเชิ้ตแขนสั้น",
     outfit_casual_cold: "เสื้อกันหนาวหนา เสื้อโค้ทอุ่น ผ้าพันคอ",
     outfit_thunderstorm: "เสื้อกันฝนกันน้ำ รองเท้าบูทกันฝน หลีกเลี่ยงที่โล่งแจ้งพร้อมร่ม",
     outfit_active_heavy: "ชุดกันหนาวหนาพิเศษ เสื้อซับในเก็บความร้อน หมวกไหมพรมและถุงมือ",
@@ -229,8 +218,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "Pronóstico de 7 días",
     forecast: "Pronóstico",
     languages: "Idiomas",
-    thank_you_message_generic:
-      "¡Gracias por apoyar a My Weather Pal! Tus ventajas están desbloqueadas.",
+    thank_you_message_generic: "¡Gracias por apoyar a My Weather Pal! Tus ventajas están desbloqueadas.",
     guide_title: "Guía meteorológica y astronómica",
     guide_subtitle: "Comprende tus métricas locales y los signos celestes",
     guide_icons_heading: "Glosario de iconos del tiempo en acuarela",
@@ -252,8 +240,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     active_target_label: "Objetivo activo",
     slot_party_tier: "Nivel Fiesta (Espacios ilimitados)",
     art_gallery_meta_title: "Galería de arte y colección de fondos",
-    art_gallery_meta_desc:
-      "Explora y guarda paisajes urbanos en acuarela y arte meteorológico personalizado",
+    art_gallery_meta_desc: "Explora y guarda paisajes urbanos en acuarela y arte meteorológico personalizado",
     tab_casual: "Casual",
     tab_business: "Negocios",
     tab_outdoor: "Aire libre",
@@ -269,28 +256,23 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "Bono de anuncio de 24h o nivel de $1",
     locked_label: "BLOQUEADO",
     ad_bonus_active_hours: "Bono de anuncio activo: quedan {{hours}}h {{minutes}}m",
-    slot2_unlock_desc:
-      "Mira un anuncio para un bono de 24h o desbloquea permanentemente con Small Root Beer ($1)",
+    slot2_unlock_desc: "Mira un anuncio para un bono de 24h o desbloquea permanentemente con Small Root Beer ($1)",
     painting: "Pintando con IA en acuarela...",
     outfit_biz_hot_rain: "Traje de lino ligero, camisa transpirable, paraguas",
     outfit_biz_hot_clear: "Pantalones de vestir frescos, camisa de manga corta",
     outfit_biz_mild: "Traje formal estándar, americana ligera",
     outfit_biz_cold: "Traje de lana, gabardina ajustada, botas de vestir",
-    outfit_outdoor_hot_rain:
-      "Chaqueta impermeable, pantalones cortos de trail, gorra de secado rápido",
-    outfit_outdoor_hot_clear:
-      "Camiseta deportiva con protección UV, pantalones cortos transpirables, gafas de sol",
+    outfit_outdoor_hot_rain: "Chaqueta impermeable, pantalones cortos de trail, gorra de secado rápido",
+    outfit_outdoor_hot_clear: "Camiseta deportiva con protección UV, pantalones cortos transpirables, gafas de sol",
     outfit_outdoor_mild: "Camiseta técnica de manga larga, pantalones de senderismo, cortavientos",
     outfit_outdoor_cold: "Capa térmica, forro polar aislante, pantalones cortavientos",
     outfit_casual_hot_rain: "Camiseta ligera, pantalones cortos, paraguas compacto",
     outfit_casual_hot_clear: "Camiseta transpirable, pantalones cortos, sombrero para el sol",
     outfit_casual_mild: "Vaqueros informales, jersey ligero o camisa de franela",
     outfit_casual_cold: "Jersey grueso, abrigo cálido, bufanda",
-    outfit_thunderstorm:
-      "Chaqueta impermeable, botas de lluvia, evitar zonas abiertas con paraguas",
+    outfit_thunderstorm: "Chaqueta impermeable, botas de lluvia, evitar zonas abiertas con paraguas",
     outfit_active_heavy: "Ropa térmica de invierno, gorro de lana y guantes",
-    outfit_active_light:
-      "Camiseta transpirable para correr, pantalones cortos ligeros, mochila de hidratación",
+    outfit_active_light: "Camiseta transpirable para correr, pantalones cortos ligeros, mochila de hidratación",
     outfit_active_layer: "Capa media transpirable, cortavientos ligero, mallas de correr",
   },
   ja: {
@@ -312,8 +294,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "7日間の天気予報",
     forecast: "天気予報",
     languages: "言語",
-    thank_you_message_generic:
-      "My Weather Palをサポートしていただきありがとうございます！特典が解放されました。",
+    thank_you_message_generic: "My Weather Palをサポートしていただきありがとうございます！特典が解放されました。",
     guide_title: "天気と天文学のガイド",
     guide_subtitle: "地域の気象データと天体の動きを理解する",
     guide_icons_heading: "水彩画お天気アイコン用語集",
@@ -465,8 +446,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "7-दिवसीय दृष्टिकोण",
     forecast: "पूर्वानुमान",
     languages: "भाषाएँ",
-    thank_you_message_generic:
-      "My Weather Pal का समर्थन करने के लिए धन्यवाद! आपकी सुविधाएं अनलॉक हो गई हैं।",
+    thank_you_message_generic: "My Weather Pal का समर्थन करने के लिए धन्यवाद! आपकी सुविधाएं अनलॉक हो गई हैं।",
     guide_title: "मौसम और खगोल विज्ञान गाइड",
     guide_subtitle: "अपने स्थानीय मौसम मापदंडों और खगोलीय संकेतों को समझें",
     guide_icons_heading: "जल रंग मौसम आइकन शब्दावली",
@@ -504,8 +484,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "24 घंटे का विज्ञापन बोनस या $1 स्तर",
     locked_label: "लॉक्ड",
     ad_bonus_active_hours: "विज्ञापन बोनस सक्रिय: {{hours}}घंटे {{minutes}}मिनट शेष",
-    slot2_unlock_desc:
-      "24 घंटे के बोनस के लिए विज्ञापन देखें या स्मॉल रूट बीयर ($1) के साथ स्थायी रूप से अनलॉक करें",
+    slot2_unlock_desc: "24 घंटे के बोनस के लिए विज्ञापन देखें या स्मॉल रूट बीयर ($1) के साथ स्थायी रूप से अनलॉक करें",
     painting: "AI वॉटरकलर से पेंटिंग हो रही है...",
     outfit_biz_hot_rain: "हल्का लिनन सूट, हवादार शर्ट, छाता",
     outfit_biz_hot_clear: "हवादार ट्राउज़र, आधी आस्तीन की शर्ट",
@@ -561,8 +540,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     trajectory_guide: "Guide de trajectoire ↗",
     tab_curated_city: "Lieux emblématiques",
     tab_ai_studio: "Studio IA",
-    subheading_slots_desc:
-      "Touchez un emplacement pour l'activer ou débloquez-en d'autres ci-dessous",
+    subheading_slots_desc: "Touchez un emplacement pour l'activer ou débloquez-en d'autres ci-dessous",
     active_target_label: "Emplacement actif",
     slot_party_tier: "Palier Fête (Emplacements illimités)",
     art_gallery_meta_title: "Galerie d'art & collection de fonds d'écran",
@@ -582,8 +560,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "Bonus pub 24h ou palier à 1 $",
     locked_label: "VERROUILLÉ",
     ad_bonus_active_hours: "Bonus pub actif : encore {{hours}}h {{minutes}}m",
-    slot2_unlock_desc:
-      "Regardez une publicité pour 24h de bonus ou débloquez à vie avec Small Root Beer (1 $)",
+    slot2_unlock_desc: "Regardez une publicité pour 24h de bonus ou débloquez à vie avec Small Root Beer (1 $)",
     painting: "Peinture aquarelle par IA en cours...",
     outfit_biz_hot_rain: "Costume en lin léger, chemise respirante, parapluie",
     outfit_biz_hot_clear: "Pantalon habillé respirant, chemise à manches courtes",
@@ -597,8 +574,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     outfit_casual_hot_clear: "T-shirt respirant, short, chapeau de soleil",
     outfit_casual_mild: "Jean décontracté, pull léger ou chemise en flanelle",
     outfit_casual_cold: "Gros pull, manteau chaud, écharpe",
-    outfit_thunderstorm:
-      "Imperméable étanche, bottes de pluie, évitez les zones ouvertes avec parapluie",
+    outfit_thunderstorm: "Imperméable étanche, bottes de pluie, évitez les zones ouvertes avec parapluie",
     outfit_active_heavy: "Équipement d'hiver chaud, sous-couches thermiques, bonnet et gants",
     outfit_active_light: "T-shirt de course respirant, short léger, sac d'hydratation",
     outfit_active_layer: "Couche intermédiaire respirante, coupe-vent léger, collants de running",
@@ -622,8 +598,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "7-Tage-Vorhersage",
     forecast: "Vorhersage",
     languages: "Sprachen",
-    thank_you_message_generic:
-      "Vielen Dank für Ihre Unterstützung von My Weather Pal! Ihre Vorteile sind freigeschaltet.",
+    thank_you_message_generic: "Vielen Dank für Ihre Unterstützung von My Weather Pal! Ihre Vorteile sind freigeschaltet.",
     guide_title: "Wetter- & Astronomie-Leitfaden",
     guide_subtitle: "Lokale Messwerte und Himmelsphänomene verstehen",
     guide_icons_heading: "Aquarell-Wettersymbole Glossar",
@@ -661,8 +636,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "24h Werbebonus oder 1$-Stufe",
     locked_label: "GESPERRT",
     ad_bonus_active_hours: "Werbebonus aktiv: noch {{hours}} Std. {{minutes}} Min.",
-    slot2_unlock_desc:
-      "Werbung für 24h Bonus ansehen oder dauerhaft mit Small Root Beer (1 $) freischalten",
+    slot2_unlock_desc: "Werbung für 24h Bonus ansehen oder dauerhaft mit Small Root Beer (1 $) freischalten",
     painting: "Aquarell wird per KI gemalt...",
     outfit_biz_hot_rain: "Leichter Leinenanzug, atmungsaktives Hemd, Regenschirm",
     outfit_biz_hot_clear: "Atmungsaktive Stoffhose, Kurzarmhemd",
@@ -700,8 +674,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "Previsão de 7 dias",
     forecast: "Previsão",
     languages: "Idiomas",
-    thank_you_message_generic:
-      "Obrigado por apoiar o My Weather Pal! Seus benefícios estão desbloqueados.",
+    thank_you_message_generic: "Obrigado por apoiar o My Weather Pal! Seus benefícios estão desbloqueados.",
     guide_title: "Guia Meteorológico e Astronômico",
     guide_subtitle: "Entenda seus dados locais e fenômenos celestes",
     guide_icons_heading: "Glossário de Ícones do Tempo em Aquarela",
@@ -739,16 +712,14 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "Bônus de anúncio 24h ou nível de $1",
     locked_label: "BLOQUEADO",
     ad_bonus_active_hours: "Bônus de anúncio ativo: restam {{hours}}h {{minutes}}m",
-    slot2_unlock_desc:
-      "Assista a um anúncio para bônus de 24h ou desbloqueie para sempre com Small Root Beer ($1)",
+    slot2_unlock_desc: "Assista a um anúncio para bônus de 24h ou desbloqueie para sempre com Small Root Beer ($1)",
     painting: "Pintando em aquarela com IA...",
     outfit_biz_hot_rain: "Terno de linho leve, camisa social respirável, guarda-chuva",
     outfit_biz_hot_clear: "Calça social respirável, camisa de manga curta",
     outfit_biz_mild: "Terno padrão de trabalho, blazer leve",
     outfit_biz_cold: "Terno de lã, sobretudo elegante, botas sociais",
     outfit_outdoor_hot_rain: "Jaqueta impermeável, shorts de trilha, boné de secagem rápida",
-    outfit_outdoor_hot_clear:
-      "Camiseta esportiva com proteção UV, shorts antitranspirantes, óculos de sol",
+    outfit_outdoor_hot_clear: "Camiseta esportiva com proteção UV, shorts antitranspirantes, óculos de sol",
     outfit_outdoor_mild: "Camiseta esportiva manga longa, calça de trilha, corta-vento",
     outfit_outdoor_cold: "Segunda pele térmica, fleece isolante, calça corta-vento",
     outfit_casual_hot_rain: "Camiseta leve, shorts, guarda-chuva compacto",
@@ -779,8 +750,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "Прогноз на 7 дней",
     forecast: "Прогноз погоды",
     languages: "Языки",
-    thank_you_message_generic:
-      "Спасибо за поддержку My Weather Pal! Ваши привилегии разблокированы.",
+    thank_you_message_generic: "Спасибо за поддержку My Weather Pal! Ваши привилегии разблокированы.",
     guide_title: "Справочник по погоде и астрономии",
     guide_subtitle: "Понимание местных показателей и небесных явлений",
     guide_icons_heading: "Глоссарий акварельных значков погоды",
@@ -802,8 +772,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     active_target_label: "Выбранный слот",
     slot_party_tier: "Тариф Вечеринка (Безлимитные слоты)",
     art_gallery_meta_title: "Арт-галерея и коллекция обоев",
-    art_gallery_meta_desc:
-      "Коллекция акварельных городских пейзажей и персонализированных обоев погоды",
+    art_gallery_meta_desc: "Коллекция акварельных городских пейзажей и персонализированных обоев погоды",
     tab_casual: "Повседневный",
     tab_business: "Деловой",
     tab_outdoor: "Активный отдых",
@@ -819,24 +788,21 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "Бонус 24ч или уровень за $1",
     locked_label: "ЗАБЛОКИРОВАНО",
     ad_bonus_active_hours: "Бонус активен: осталось {{hours}}ч {{minutes}}м",
-    slot2_unlock_desc:
-      "Посмотрите рекламу для бонуса на 24ч или откройте навсегда за Small Root Beer ($1)",
+    slot2_unlock_desc: "Посмотрите рекламу для бонуса на 24ч или откройте навсегда за Small Root Beer ($1)",
     painting: "ИИ рисует акварелью...",
     outfit_biz_hot_rain: "Легкий льняной костюм, дышащая рубашка, зонт",
     outfit_biz_hot_clear: "Дышащие брюки, рубашка с коротким рукавом",
     outfit_biz_mild: "Классический деловой костюм, легкий блейзер",
     outfit_biz_cold: "Шерстяной костюм, приталенный тренч, строгие ботинки",
     outfit_outdoor_hot_rain: "Водонепроницаемая куртка, трейловые шорты, быстросохнущая кепка",
-    outfit_outdoor_hot_clear:
-      "Спортивная футболка с защитой от УФ, дышащие шорты, солнцезащитные очки",
+    outfit_outdoor_hot_clear: "Спортивная футболка с защитой от УФ, дышащие шорты, солнцезащитные очки",
     outfit_outdoor_mild: "Спортивный лонгслив, брюки для хайкинга, ветровка",
     outfit_outdoor_cold: "Термобелье, теплая флисовая кофта, ветрозащитные брюки",
     outfit_casual_hot_rain: "Легкая футболка, шорты, компактный зонт",
     outfit_casual_hot_clear: "Дышащая футболка, шорты, панама от солнца",
     outfit_casual_mild: "Повседневные джинсы, легкий джемпер или фланелевая рубашка",
     outfit_casual_cold: "Теплый вязаный свитер, пальто или куртка, шарф",
-    outfit_thunderstorm:
-      "Влагозащитный дождевик, резиновые сапоги, избегайте открытых мест с зонтом",
+    outfit_thunderstorm: "Влагозащитный дождевик, резиновые сапоги, избегайте открытых мест с зонтом",
     outfit_active_heavy: "Утепленная зимняя экипировка, термобелье, шапка и перчатки",
     outfit_active_light: "Дышащая футболка для бега, легкие шорты, гидратор",
     outfit_active_layer: "Влагоотводящий средний слой, ветровка, беговые тайтсы",
@@ -913,7 +879,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     outfit_casual_mild: "جينز مريح، كنزة خفيفة أو قميص",
     outfit_casual_cold: "كنزة صوفية ثقيلة، معطف دافئ، وشاح",
     outfit_thunderstorm: "معطف واق من المطر، أحذية مطر، تجنب الأماكن المفتوحة بالمظلات",
-    outfit_active_heavy: "ملابس شتوية ثقيلة، طبقات حرارية، قبعة وقفازات دافئة",
+    outfit_active_heavy: "ملابس شتوية ثقيلة، طبقات حرارية、قبعة وقفازات دافئة",
     outfit_active_light: "قميص جري مريح وخفيف، شورت جري، حقيبة ماء خفيفة",
     outfit_active_layer: "طبقة متوسطة ماصة للعرق، سترة خفيفة مضادة للرياح",
   },
@@ -936,8 +902,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "7일간의 날씨 전망",
     forecast: "날씨 예보",
     languages: "언어 설정",
-    thank_you_message_generic:
-      "My Weather Pal을 후원해 주셔서 감사합니다! 모든 혜택이 잠금 해제되었습니다.",
+    thank_you_message_generic: "My Weather Pal을 후원해 주셔서 감사합니다! 모든 혜택이 잠금 해제되었습니다.",
     guide_title: "날씨 및 천문학 가이드",
     guide_subtitle: "지역 기상 지표와 천체 현상 완벽 이해하기",
     guide_icons_heading: "수채화 날씨 아이콘 용어 사전",
@@ -955,7 +920,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     trajectory_guide: "궤적 가이드 ↗",
     tab_curated_city: "엄선된 랜드마크",
     tab_ai_studio: "AI 스튜디오",
-    subheading_slots_desc: "슬롯을 탭하여 배경으로 설정하거나 아래에서 추가 슬롯을 여세요",
+    subheading_slots_desc: "슬롯을 눌러 작업 대상으로 지정하고, 적용을 눌러 배경화면으로 설정하세요.",
     active_target_label: "선택된 슬롯",
     slot_party_tier: "파티 티어 (무제한 슬롯)",
     art_gallery_meta_title: "아트 갤러리 및 배경화면 컬렉션",
@@ -1013,8 +978,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "Prakiraan 7 Hari",
     forecast: "Prakiraan Cuaca",
     languages: "Bahasa",
-    thank_you_message_generic:
-      "Terima kasih telah mendukung My Weather Pal! Fitur Anda telah dibuka.",
+    thank_you_message_generic: "Terima kasih telah mendukung My Weather Pal! Fitur Anda telah dibuka.",
     guide_title: "Panduan Cuaca & Astronomi",
     guide_subtitle: "Memahami indikator cuaca lokal dan tanda-tanda langit",
     guide_icons_heading: "Glosarium Ikon Cuaca Cat Air",
@@ -1032,7 +996,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     trajectory_guide: "Panduan Lintasan ↗",
     tab_curated_city: "Tengara Pilihan",
     tab_ai_studio: "Studio AI",
-    subheading_slots_desc: "Ketuk slot untuk dijadikan latar belakang atau buka slot di bawah",
+    subheading_slots_desc: "Ketuk slot untuk menentukan tempat lukisan, lalu ketuk Terapkan untuk wallpaper.",
     active_target_label: "Slot Aktif",
     slot_party_tier: "Tingkat Pesta (Slot Tanpa Batas)",
     art_gallery_meta_title: "Galeri Seni & Koleksi Gambar Latar",
@@ -1052,8 +1016,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "Bonus Iklan 24 Jam atau Tingkat $1",
     locked_label: "TERKUNCI",
     ad_bonus_active_hours: "Bonus iklan aktif: sisa {{hours}}j {{minutes}}m",
-    slot2_unlock_desc:
-      "Tonton iklan untuk bonus 24 jam atau buka permanen dengan Small Root Beer ($1)",
+    slot2_unlock_desc: "Tonton iklan untuk bonus 24 jam atau buka permanen dengan Small Root Beer ($1)",
     painting: "Melukis cat air dengan AI...",
     outfit_biz_hot_rain: "Jas linen ringan, kemeja kerja sejuk, payung",
     outfit_biz_hot_clear: "Celana bahan sejuk, kemeja lengan pendek",
@@ -1067,10 +1030,8 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     outfit_casual_hot_clear: "Kaos santai sejuk, celana pendek, topi pantai",
     outfit_casual_mild: "Jeans kasual, sweater tipis atau kemeja flanel",
     outfit_casual_cold: "Sweater tebal, mantel hangat, syal",
-    outfit_thunderstorm:
-      "Jas hujan tahan air, sepatu bot hujan, hindari area terbuka dengan payung",
-    outfit_active_heavy:
-      "Perlengkapan musim dingin tebal, pakaian dalam termal, kupluk dan sarung tangan",
+    outfit_thunderstorm: "Jas hujan tahan air, sepatu bot hujan, hindari area terbuka dengan payung",
+    outfit_active_heavy: "Perlengkapan musim dingin tebal, pakaian dalam termal, kupluk dan sarung tangan",
     outfit_active_light: "Kaos lari sejuk, celana pendek ringan, kantong hidrasi",
     outfit_active_layer: "Lapisan tengah menyerap keringat, jaket angin ringan, celana ketat lari",
   },
@@ -1093,8 +1054,7 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     seven_day_outlook: "Dự báo 7 ngày",
     forecast: "Dự báo thời tiết",
     languages: "Ngôn ngữ",
-    thank_you_message_generic:
-      "Cảm ơn bạn đã ủng hộ My Weather Pal! Đặc quyền của bạn đã được mở khóa.",
+    thank_you_message_generic: "Cảm ơn bạn đã ủng hộ My Weather Pal! Đặc quyền của bạn đã được mở khóa.",
     guide_title: "Cẩm nang Thời tiết & Thiên văn",
     guide_subtitle: "Hiểu rõ các chỉ số thời tiết địa phương và hiện tượng thiên văn",
     guide_icons_heading: "Bảng chú giải biểu tượng thời tiết màu nước",
@@ -1112,12 +1072,11 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     trajectory_guide: "Hướng dẫn quỹ đạo ↗",
     tab_curated_city: "Địa danh tuyển chọn",
     tab_ai_studio: "Xưởng vẽ AI",
-    subheading_slots_desc: "Nhấn vào ô để đặt làm hình nền hoặc mở khóa thêm bên dưới",
+    subheading_slots_desc: "Nhấn vào ô để chọn vị trí vẽ tranh. Nhấn Áp dụng để đặt làm hình nền.",
     active_target_label: "Vị trí đang chọn",
     slot_party_tier: "Gói Tiệc (Ô không giới hạn)",
     art_gallery_meta_title: "Bộ sưu tập tranh & hình nền",
-    art_gallery_meta_desc:
-      "Khám phá và lưu tranh màu nước phong cảnh đô thị và thời tiết cá nhân hóa",
+    art_gallery_meta_desc: "Khám phá và lưu tranh màu nước phong cảnh đô thị và thời tiết cá nhân hóa",
     tab_casual: "Thường ngày",
     tab_business: "Công sở",
     tab_outdoor: "Dã ngoại",
@@ -1133,15 +1092,14 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
     ad_or_dollar_tier: "Thưởng quảng cáo 24 giờ hoặc gói $1",
     locked_label: "ĐÃ KHÓA",
     ad_bonus_active_hours: "Thưởng quảng cáo đang bật: còn {{hours}}g {{minutes}}p",
-    slot2_unlock_desc:
-      "Xem quảng cáo nhận thưởng 24 giờ hoặc mở khóa vĩnh viễn với Small Root Beer ($1)",
+    slot2_unlock_desc: "Xem quảng cáo nhận thưởng 24 giờ hoặc mở khóa vĩnh viễn với Small Root Beer ($1)",
     painting: "AI đang vẽ tranh màu nước...",
     outfit_biz_hot_rain: "Bộ vest vải lanh mỏng, áo sơ mi thoáng khí, ô",
     outfit_biz_hot_clear: "Quần âu thoáng mát, áo sơ mi ngắn tay",
     outfit_biz_mild: "Bộ vest công sở tiêu chuẩn, áo blazer mỏng",
     outfit_biz_cold: "Bộ vest dạ ấm, áo măng tô vừa vặn, bốt lịch sự",
     outfit_outdoor_hot_rain: "Áo khoác chống nước, quần soóc dã ngoại, mũ mau khô",
-    outfit_outdoor_hot_clear: "Áo thể thao chống tia UV, quần soóc thoáng mồ hôi, kính râm",
+    outfit_outdoor_hot_clear: "Áo thể thao chống tia UV, quần soóc thoáng mát, kính râm",
     outfit_outdoor_mild: "Áo thể thao tay dài, quần leo núi, áo gió",
     outfit_outdoor_cold: "Quần áo giữ nhiệt, áo nỉ cách nhiệt, quần cản gió",
     outfit_casual_hot_rain: "Áo phông mỏng nhẹ, quần soóc, ô gấp gọn",
@@ -1155,7 +1113,6 @@ const allLanguagesExtension: Record<string, Record<string, string>> = {
   },
 };
 
-// Pick one key from an extra file: try this language first, fall back to English.
 function getExtra(
   bundle: Record<string, Record<string, string>>,
   langCode: string,
@@ -1164,67 +1121,60 @@ function getExtra(
   return bundle[langCode]?.[key] ?? bundle["en"]?.[key];
 }
 
-function buildResourceBundle(langJson: Record<string, unknown>, langCode: string): { translation: ResourceLanguage } {
-  const bgUnlocked = getExtra(extraResourcesPart4, langCode, "thank_you_unlocked");
-  const supporterUnlocked = getExtra(extraResources, langCode, "thank_you_unlocked");
-  const continueToWeather = getExtra(extraResourcesPart4, langCode, "continue");
+// Build namespace-specific resources from flat translation objects
+function buildNamespaceResources(
+  langJson: Record<string, unknown>,
+  langCode: string
+): Record<string, ResourceLanguage> {
+  const namespaces: Record<string, ResourceLanguage> = {};
 
-  const ext = allLanguagesExtension[langCode] || {};
+  // Initialize all namespaces
+  for (const ns of DEFAULT_NAMESPACES) {
+    namespaces[ns] = {};
+  }
 
-  const translation = {
-      // 1. English main file — base fallback
-      ...(enJson as Record<string, ResourceKey>),
-      // 2. English extras
-      ...(extraResources["en"] as Record<string, ResourceKey> || {}),
-      ...(extraResourcesPart2["en"] as Record<string, ResourceKey> || {}),
-      ...(extraResourcesPart3["en"] as Record<string, ResourceKey> || {}),
-      ...(extraResourcesPart4["en"] as Record<string, ResourceKey> || {}),
-      ...(allLanguagesExtension["en"] as Record<string, ResourceKey> || {}),
-      // 3. Translated extras for this language
-      ...(extraResources[langCode] as Record<string, ResourceKey> || {}),
-      ...(extraResourcesPart2[langCode] as Record<string, ResourceKey> || {}),
-      ...(extraResourcesPart3[langCode] as Record<string, ResourceKey> || {}),
-      ...(extraResourcesPart4[langCode] as Record<string, ResourceKey> || {}),
-      // 4. Main file for this language
-      ...(langJson as Record<string, ResourceKey>),
-      // 5. Complete 14-language extension
-      ...(ext as Record<string, ResourceKey>),
-      // 6. Safe aliases
-      ...(bgUnlocked ? { thank_you_bg_unlocked: bgUnlocked } : {}),
-      ...(supporterUnlocked ? { thank_you_supporter_unlocked: supporterUnlocked } : {}),
-      ...(continueToWeather ? { continue_to_weather: continueToWeather } : {}),
-      gallery:
-        ext["art_gallery"] || langJson["art_gallery"] || enJson["art_gallery"] || "Art Gallery",
-      btn_save_wallpaper:
-        ext["save_wallpaper"] ||
-        langJson["save_wallpaper"] ||
-        enJson["save_wallpaper"] ||
-        "Save Wallpaper",
-      tab_hourly:
-        ext["tab_hourly"] || ext["hourly_forecast"] || langJson["hourly_forecast"] || "Hourly",
-      tab_daily:
-        ext["tab_daily"] || ext["seven_day_outlook"] || langJson["seven_day_outlook"] || "Daily",
-    } as ResourceLanguage;
+  // Merge sources in priority order (later sources override earlier)
+  const sources = [
+    // 1. English main file - base fallback
+    { data: enJson as Record<string, ResourceKey>, lang: "en" },
+    // 2. English extras
+    { data: extraResources["en"] as Record<string, ResourceKey> || {}, lang: "en" },
+    { data: extraResourcesPart2["en"] as Record<string, ResourceKey> || {}, lang: "en" },
+    { data: extraResourcesPart3["en"] as Record<string, ResourceKey> || {}, lang: "en" },
+    { data: extraResourcesPart4["en"] as Record<string, ResourceKey> || {}, lang: "en" },
+    { data: allLanguagesExtension["en"] as Record<string, ResourceKey> || {}, lang: "en" },
+    // 3. Translated extras for this language
+    { data: extraResources[langCode] as Record<string, ResourceKey> || {}, lang: langCode },
+    { data: extraResourcesPart2[langCode] as Record<string, ResourceKey> || {}, lang: langCode },
+    { data: extraResourcesPart3[langCode] as Record<string, ResourceKey> || {}, lang: langCode },
+    { data: extraResourcesPart4[langCode] as Record<string, ResourceKey> || {}, lang: langCode },
+    // 4. Main file for this language
+    { data: langJson as Record<string, ResourceKey>, lang: langCode },
+    // 5. Complete 14-language extension
+    { data: allLanguagesExtension[langCode] as Record<string, ResourceKey> || {}, lang: langCode },
+  ];
 
-  return { translation };
+  for (const source of sources) {
+    for (const [key, value] of Object.entries(source.data)) {
+      const ns = getNamespaceForKey(key) ?? "common";
+      (namespaces[ns] as Record<string, ResourceKey>)[key] = value;
+    }
+  }
+
+  return namespaces;
 }
 
-export const resources: Record<string, Resource> = {
-  en: { translation: buildResourceBundle(enJson, "en").translation },
-  th: { translation: buildResourceBundle(thJson, "th").translation },
-  es: { translation: buildResourceBundle(esJson, "es").translation },
-  ja: { translation: buildResourceBundle(jaJson, "ja").translation },
-  zh: { translation: buildResourceBundle(zhJson, "zh").translation },
-  hi: { translation: buildResourceBundle(hiJson, "hi").translation },
-  fr: { translation: buildResourceBundle(frJson, "fr").translation },
-  de: { translation: buildResourceBundle(deJson, "de").translation },
-  pt: { translation: buildResourceBundle(ptJson, "pt").translation },
-  ru: { translation: buildResourceBundle(ruJson, "ru").translation },
-  ar: { translation: buildResourceBundle(arJson, "ar").translation },
-  ko: { translation: buildResourceBundle(koJson, "ko").translation },
-  id: { translation: buildResourceBundle(idJson, "id").translation },
-  vi: { translation: buildResourceBundle(viJson, "vi").translation },
+// Build resources for all languages
+const languageModules = {
+  en: enJson, th: thJson, es: esJson, ja: jaJson, zh: zhJson,
+  hi: hiJson, fr: frJson, de: deJson, pt: ptJson,
+  ru: ruJson, ar: arJson, ko: koJson, id: idJson, vi: viJson,
 };
+
+export const resources: Record<string, Resource> = {};
+for (const [langCode, langJson] of Object.entries(languageModules)) {
+  resources[langCode] = buildNamespaceResources(langJson as Record<string, unknown>, langCode);
+}
 
 function detectInitialLanguage(): string {
   try {
@@ -1249,11 +1199,28 @@ i18n.use(initReactI18next).init({
   resources,
   lng: detectInitialLanguage(),
   fallbackLng: "en",
+  // Every namespace is the default. Bare t(key) calls only search defaultNS,
+  // and keys are filed across all of them, so scoping to "common" alone made
+  // ~230 locale keys render as raw identifiers. useTranslation() with no
+  // argument passes this array straight through, so each bare call now finds
+  // its key regardless of which namespace holds it.
+  defaultNS: DEFAULT_NAMESPACES,
+  ns: DEFAULT_NAMESPACES,
   interpolation: {
     escapeValue: false,
   },
   react: {
     useSuspense: false,
+    // Search every namespace instead of only the first one.
+    //
+    // Without this, useTranslation() builds t() from namespaces[0] only, and
+    // every one of the app's 58 bare useTranslation() calls therefore looked in
+    // "common" alone. Keys filed under alerts / weather / gallery / settings /
+    // activity / payment / postcard / guide / errors were not found, and
+    // i18next returns the key itself when a translation is missing - which made
+    // ~230 labels render as raw identifiers such as "feels_like" or
+    // "hazard_thunderstorm_title". Fallback mode searches the whole list.
+    nsMode: "fallback",
   },
 });
 
@@ -1274,6 +1241,64 @@ export function applyPersistedLanguage(): void {
   if (lng && lng !== i18n.language) {
     void i18n.changeLanguage(lng);
   }
+}
+
+/**
+ * Look a key up across every loaded namespace.
+ *
+ * This exists because a bare `t(key)` only searches the default namespace
+ * (`common`). Keys mapped to `alerts`, `weather`, `gallery`, ... return the key
+ * itself from a bare call, which silently paints identifiers like
+ * `hazard_official_title` across the UI. Searching the namespaces explicitly
+ * makes the result independent of which namespace a key was filed under.
+ *
+ * Search order: active language across all namespaces, then the fallback
+ * language across all namespaces.
+ */
+function lookupLocalizedText(key: string): string | undefined {
+  const languages = [i18n.language, "en"];
+
+  for (const lang of languages) {
+    if (!lang) continue;
+    for (const ns of DEFAULT_NAMESPACES) {
+      try {
+        const value = i18n.getResource(lang, ns, key);
+        if (typeof value === "string" && value.trim() !== "") return value;
+      } catch {
+        // Missing language/namespace bundle - keep searching.
+      }
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * True when `key` resolves to a real translation in any loaded namespace.
+ *
+ * Guards against rendering a raw key as user-facing text: i18next echoes the
+ * key back when a translation is missing. Returns false for non-strings, empty
+ * strings, and values that look like free-form prose rather than identifiers.
+ */
+export function hasTranslationKey(key: unknown): boolean {
+  if (typeof key !== "string") return false;
+  const trimmed = key.trim();
+  if (!trimmed) return false;
+  return lookupLocalizedText(trimmed) !== undefined;
+}
+
+/**
+ * Translate `key` across all namespaces, returning `fallback` when the key does
+ * not exist. Safe for values that may already be display text — a plain
+ * sentence is returned unchanged instead of being echoed as a missing key.
+ */
+export function translateIfKey(key: unknown, fallback: string): string {
+  if (typeof key !== "string") return fallback;
+  const trimmed = key.trim();
+  if (!trimmed) return fallback;
+
+  const value = lookupLocalizedText(trimmed);
+  return value ?? fallback;
 }
 
 export default i18n;

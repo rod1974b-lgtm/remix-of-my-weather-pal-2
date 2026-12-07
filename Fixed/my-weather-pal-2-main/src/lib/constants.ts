@@ -347,13 +347,67 @@ export const APP_META = {
   BACKGROUND_COLOR: "#ffffff",
 } as const;
 
+/**
+ * Returns the application origin URL from environment variable or falls back to production URL
+ * Uses VITE_APP_URL env var (set in .env.local or hosting platform)
+ * Falls back to window.location.origin in browser, then hardcoded production URL
+ */
+export function getAppOrigin(): string {
+  if (typeof import.meta !== "undefined" && import.meta.env?.["VITE_APP_URL"]) {
+    return String(import.meta.env["VITE_APP_URL"]);
+  }
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin;
+  }
+  return "https://myweatherpal.app";
+}
+
+/**
+ * Returns the canonical URL for a given path
+ */
+export function getCanonicalUrl(path: string = "/"): string {
+  const origin = getAppOrigin();
+  return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 // =============================================================================
 // Feature Flags (can be overridden via env)
 // =============================================================================
 
+/**
+ * PWA / installability (P1 fix).
+ *
+ * These two flags used to be opt-IN (`env === "true"`). Because no hosting
+ * platform — including Lovable — was setting VITE_ENABLE_PWA, the app shipped
+ * with the feature flag permanently false: the service worker in public/sw.js
+ * was never registered, and src/routes/__root.tsx actively *unregistered* any
+ * SW a device already had and deleted its caches. That is why "Not installable
+ * as PWA" stayed only partially fixed.
+ *
+ * They are now opt-OUT: on unless someone explicitly sets the env var to
+ * "false". Every other value (unset, empty, "1", "on", a typo) means ON, so a
+ * missing or mistyped variable can never silently disable installability again.
+ * Set VITE_ENABLE_PWA=false to disable the SW (and get the old cache-purge
+ * behaviour back); set VITE_ENABLE_OFFLINE=false to keep the SW but drop the
+ * offline/last-known-data layer.
+ */
+function envFlagOn(key: string): boolean {
+  // Dotted access, not import.meta["env"]: Vite's define step only rewrites the
+  // dotted form, so bracket access would survive into the bundle and be read at
+  // runtime where no env object exists. The ?? {} keeps a bare ESM import (a
+  // Node/vitest harness with no Vite injection) from throwing on undefined —
+  // missing env means "not explicitly disabled", which is ON.
+  const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
+  const raw = env[key];
+  // Only an explicit "false" (any casing, surrounding spaces allowed) turns
+  // the flag off. Unset / empty / anything else = on.
+  if (typeof raw !== "string") return true;
+  return raw.trim().toLowerCase() !== "false";
+}
+
 export const FEATURE_FLAGS = {
-  ENABLE_PWA: import.meta.env["VITE_ENABLE_PWA"] === "true",
-  ENABLE_OFFLINE: import.meta.env["VITE_ENABLE_OFFLINE"] === "true",
+  ENABLE_PWA: envFlagOn("VITE_ENABLE_PWA"),
+  ENABLE_OFFLINE: envFlagOn("VITE_ENABLE_OFFLINE"),
 } as const;
 
 // =============================================================================

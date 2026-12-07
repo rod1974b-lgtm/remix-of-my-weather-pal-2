@@ -1,0 +1,216 @@
+/**
+ * sim_bat_selftest.mjs — validates sim_bat.mjs against cmd.exe semantics with known answers.
+ * Test batch bodies use the block-per-line form (the same form RUN_ALL_CHECKS.bat uses);
+ * one case deliberately uses the inline form to prove the harness REFUSES what it cannot
+ * model, rather than silently doing nothing. A harness that cannot fail cannot pass.
+ */
+import { writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+
+const dir = resolve(process.argv[2] || "/tmp/simtest");
+const SIM = resolve(process.argv[3] || "sim_bat.mjs");
+
+function makeBat(name, body) {
+  const p = `${dir}/${name}.bat`;
+  writeFileSync(p, body.replace(/\n/g, "\r\n"));
+  return p;
+}
+function run(p, env = {}) {
+  const r = spawnSync("node", [SIM, p], { encoding: "latin1", env: { ...process.env, ...env }, maxBuffer: 192 * 1024 * 1024 });
+  return { code: r.status, out: ((r.stdout || "") + (r.stderr || "")).replace(/\r\n/g, "\n") };
+}
+
+let pass = 0, fail = 0;
+function t(name, bat, expect, env) {
+  const r = run(makeBat(name, bat), env);
+  const okExit = expect.code === undefined || r.code === expect.code;
+  const okOut = expect.contains.every((c) => r.out.includes(c));
+  const outLines = r.out.split("\n").map((l) => l.trim());
+  const okNot = (expect.absent || []).every((c) => !r.out.includes(c));
+  const okAbsentLines = (expect.absentLines || []).every((c) => !outLines.includes(c));
+  const ok = okExit && okOut && okNot && okAbsentLines;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
+  if (!ok) {
+    console.log(`      exit want=${expect.code} got=${r.code}`);
+    expect.contains.forEach((c) => console.log(`      ${r.out.includes(c) ? "have" : "MISSING"}: ${c}`));
+    (expect.absent || []).forEach((c) => r.out.includes(c) && console.log(`      SHOULD NOT HAVE: ${c}`));
+    console.log("      got:");
+    r.out.split("\n").forEach((l) => console.log("        " + l));
+  }
+  ok ? pass++ : fail++;
+}
+
+// 1. %VAR% is expanded when the block is parsed; !VAR! when it executes. THE classic bug.
+t("delayed_vs_percent", `@echo off
+setlocal enabledelayedexpansion
+set "X=before"
+(
+set "X=after"
+echo percent=[%X%]
+echo delayed=[!X!]
+)
+echo outer=[%X%]
+exit /b 0
+`, { code: 0, contains: ["percent=[before]", "delayed=[after]", "outer=[after]"] });
+
+// 2. if exist / if not exist on a path built from a var ending in a separator
+t("if_exist", `@echo off
+set "D=%~dp0"
+if exist "%D%known.txt" (
+echo YES
+) else (
+echo NO
+)
+if not exist "%D%absent.txt" (
+echo ABSENT-CORRECT
+) else (
+echo WRONG
+)
+exit /b 0
+`, { code: 0, contains: ["YES", "ABSENT-CORRECT"], absent: ["NO", "WRONG"] });
+
+// 3. if errorlevel 1 means errorlevel >= 1
+t("errorlevel_ge", `@echo off
+if errorlevel 1 (
+echo BAD
+) else (
+echo GOOD
+)
+exit /b 0
+`, { code: 0, contains: ["GOOD"], absent: ["BAD"] });
+
+// 4. a failing node must set errorlevel and take the FAIL branch (and goto must work)
+t("node_fails_takes_fail_branch", `@echo off
+setlocal enabledelayedexpansion
+node -e "process.exit(3)" > "%TEMP%\\simx.txt" 2>&1
+set "RC=!errorlevel!"
+if not "!RC!"=="0" (
+echo FAIL-BRANCH rc=!RC!
+goto :report
+)
+echo THIS-MUST-BE-SKIPPED
+:report
+exit /b !RC!
+`, { code: 3, contains: ["FAIL-BRANCH rc=3"], absent: ["PASS-BRANCH", "THIS-MUST-BE-SKIPPED"] });
+
+// 5. node success takes the PASS branch; 2>&1 is a redirection, not a command separator
+t("node_ok_and_redir", `@echo off
+setlocal enabledelayedexpansion
+node -e "console.log('hello from node')" > "%TEMP%\\simy.txt" 2>&1
+set "RC=!errorlevel!"
+if not "!RC!"=="0" (
+echo FAIL-BRANCH
+) else (
+echo PASS-BRANCH
+)
+type "%TEMP%\\simy.txt"
+exit /b 0
+`, { code: 0, contains: ["PASS-BRANCH", "hello from node"], absent: ["FAIL-BRANCH"] });
+
+// 6. goto out of a nested block to a later label
+t("goto_from_block", `@echo off
+setlocal enabledelayedexpansion
+set "FAIL=0"
+if "1"=="1" (
+set "FAIL=1"
+echo entering-goto
+goto :report
+)
+echo THIS-MUST-BE-SKIPPED
+:report
+echo at-report fail=!FAIL!
+exit /b 0
+`, { code: 0, contains: ["entering-goto", "at-report fail=1"], absent: ["THIS-MUST-BE-SKIPPED"] });
+
+// 7. ") else (" chain, including an if nested inside the else block
+t("else_chain", `@echo off
+if "a"=="b" (
+echo THENBRANCH
+) else (
+echo ELSE-TAKEN
+if "c"=="c" (
+echo NESTED-ELSE-THEN
+) else (
+echo NESTED-ELSE-ELSE
+)
+)
+exit /b 0
+`, { code: 0, contains: ["ELSE-TAKEN", "NESTED-ELSE-THEN"], absent: ["THENBRANCH", "NESTED-ELSE-ELSE"] });
+
+// 8. > truncates then >> appends, in order
+t("redirect_append", `@echo off
+> "%TEMP%\\simlog.txt" echo first-line
+>> "%TEMP%\\simlog.txt" echo second-line
+type "%TEMP%\\simlog.txt"
+exit /b 0
+`, { code: 0, contains: ["first-line", "second-line"] });
+
+// 9. exit /b value propagates as the process exit code
+t("exit_code", `@echo off
+setlocal enabledelayedexpansion
+set "FAIL=1"
+exit /b %FAIL%
+`, { code: 1, contains: [] });
+
+// 10. single-line if forms
+t("single_line_if", `@echo off
+if exist "%~dp0known.txt" echo DIRECT-YES
+if not exist "%~dp0nope.txt" echo DIRECT-ABSENT-YES
+if "1"=="2" echo DIRECT-NO
+exit /b 0
+`, { code: 0, contains: ["DIRECT-YES", "DIRECT-ABSENT-YES"], absent: ["DIRECT-NO"] });
+
+// 11. set "NAME=VALUE" with spaces and a trailing backslash, then %NAME% concatenation
+t("set_quoted", `@echo off
+set "P=C:\\Users\\LENOVO\\My Projects\\x\\"
+set "SRC=%P%src"
+echo SRC=[%SRC%]
+exit /b 0
+`, { code: 0, contains: ["SRC=[C:\\Users\\LENOVO\\My Projects\\x\\src]"] });
+
+// 12. for /f capturing node --version
+t("for_f_version", `@echo off
+for /f "tokens=*" %%v in ('node --version 2^>nul') do set "NODE_VER=%%v"
+echo NODE=[%NODE_VER%]
+exit /b 0
+`, { code: 0, contains: ["NODE=[v"] });
+
+// 13. NEGATIVE CONTROL: an LF-only file must be refused
+writeFileSync(`${dir}/lf_only.bat`, "@echo off\r\necho hello\n");
+const lf = run(`${dir}/lf_only.bat`);
+const refused = lf.code === 9 && /REFUSING/i.test(lf.out);
+console.log(`${refused ? "PASS" : "FAIL"}  harness_refuses_lf_file (negative control)`);
+refused ? pass++ : fail++;
+
+// 14. NEGATIVE CONTROL: goto to an unknown label must error
+t("unknown_goto_errors", `@echo off
+goto :nowhere
+echo unreachable
+`, { code: 9, contains: ["goto to unknown label"] });
+
+// 15. NEGATIVE CONTROL: inline "( ... ) else ( ... )" must be REFUSED, not silently skipped
+t("harness_refuses_inline_blocks", `@echo off
+if "1"=="1" (echo ALPHA-RAN) else (echo BRAVO-RAN)
+`, { code: 9, contains: ["UNSUPPORTED inline-block form"], absentLines: ["ALPHA-RAN", "BRAVO-RAN"] });
+
+// 16. a PASS must be reachable, not vacuous: with the real target-style structure the
+//     summary lines actually get written to the log file
+t("log_lines_are_written", `@echo off
+setlocal enabledelayedexpansion
+set "LOG=%TEMP%\\simsum.txt"
+> "%LOG%" echo header
+node -e "console.log('ran')" > "%TEMP%\\s1.txt" 2>&1
+type "%TEMP%\\s1.txt"
+set "RC=!errorlevel!"
+if not "!RC!"=="0" (
+>> "%LOG%" echo FAIL  stage
+) else (
+>> "%LOG%" echo PASS  stage
+)
+type "%LOG%"
+exit /b 0
+`, { code: 0, contains: ["header", "ran", "PASS  stage"], absent: ["FAIL  stage"] });
+
+console.log(`\nsim harness self-test: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

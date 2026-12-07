@@ -14,7 +14,7 @@ export interface GenerateWatercolorResult {
 }
 
 export const generateWatercolorFn = createServerFn({ method: "POST" })
-  .inputValidator((input: GenerateWatercolorInput) => input)
+  .validator((input: GenerateWatercolorInput) => input)
   .handler(async ({ data }): Promise<GenerateWatercolorResult> => {
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) {

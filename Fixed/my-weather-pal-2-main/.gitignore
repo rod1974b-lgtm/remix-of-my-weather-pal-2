@@ -20,6 +20,9 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Generated output from verification/build.sh (local test harness; safe to delete anytime)
+verification/out/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

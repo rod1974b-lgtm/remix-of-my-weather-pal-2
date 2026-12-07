@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
+import { getCanonicalUrl } from "@/lib/constants";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Read the user's saved language at head() time (runs on server + client) so the
 // static meta tags are not permanently English for non-English users. The Privacy
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/privacy")({
     let title = "Privacy Policy — My Weather Pal";
     let desc =
       "Privacy Policy for My Weather Pal: private local weather, AI watercolor generation, on-device IndexedDB storage, and Google Play Data Safety.";
+    const canonicalUrl = getCanonicalUrl("/privacy");
     try {
       // i18n is initialized synchronously at import time in src/lib/i18n.ts.
       if (i18nSingleton && typeof i18nSingleton.t === "function") {
@@ -32,14 +35,48 @@ export const Route = createFileRoute("/privacy")({
       }
     } catch {}
     void lang;
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+      publisher: {
+        "@type": "Organization",
+        name: "My Weather Pal",
+        url: canonicalUrl,
+      },
+      mainEntity: {
+        "@type": "CreativeWork",
+        name: "My Weather Pal Privacy Policy",
+        description: desc,
+      },
+    };
     return {
+      title,
       meta: [
         { title },
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:site_name", content: "My Weather Pal" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc },
+        { name: "robots", content: "index, follow" },
+        { name: "theme-color", content: "#0284c7" },
+      ],
+      links: [
+        { rel: "canonical", href: canonicalUrl },
+        { rel: "alternate", hrefLang: "en", href: canonicalUrl },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify(jsonLd),
+        },
       ],
     };
   },
@@ -71,13 +108,14 @@ function Privacy() {
   }, [t, i18n.language]);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 text-foreground">
-      <Link
-        to="/"
-        className="inline-flex items-center text-sm text-muted-foreground hover:underline"
-      >
-        {t("privacy_back", "← Back to weather")}
-      </Link>
+    <ErrorBoundary section="Privacy Policy">
+      <main className="mx-auto max-w-2xl px-4 py-8 text-foreground">
+        <Link
+          to="/"
+          className="inline-flex items-center text-sm text-muted-foreground hover:underline"
+        >
+          {t("privacy_back", "← Back to weather")}
+        </Link>
 
       <h1 className="mt-4 text-3xl font-bold tracking-tight">
         {t("privacy_title", "Privacy Policy")}
@@ -354,5 +392,6 @@ function Privacy() {
         </section>
       </div>
     </main>
+    </ErrorBoundary>
   );
 }

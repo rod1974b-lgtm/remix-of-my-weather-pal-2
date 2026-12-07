@@ -89,10 +89,11 @@ export async function getWallpaperItem(key: string): Promise<string | null> {
 
 export const getWallpaper = getWallpaperItem;
 
-export async function setWallpaperItem(key: string, value: string): Promise<void> {
+/** Returns true when the value was persisted in IndexedDB. */
+export async function setWallpaperItem(key: string, value: string): Promise<boolean> {
   memoryCache.set(key, value);
 
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return false;
 
   try {
     const db = await openDB();
@@ -103,10 +104,12 @@ export async function setWallpaperItem(key: string, value: string): Promise<void
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
+    return true;
   } catch {
     try {
       localStorage.setItem(key, value);
     } catch {}
+    return false;
   }
 }
 
@@ -165,16 +168,118 @@ export const loadSavedArtworks = getSavedArtworks;
 
 export async function saveSavedArtworks(items: SavedItem[]): Promise<void> {
   const json = JSON.stringify(items);
-  await setWallpaperItem("weather:custom-art-saved", json);
-  try {
-    localStorage.setItem("weather:custom-art-saved", json);
-    localStorage.setItem("weather:saved_wallpapers", json);
-  } catch {}
+  const storedInIndexedDB = await setWallpaperItem("weather:custom-art-saved", json);
+  // IndexedDB holds the saved artwork, so localStorage keeps at most one small
+  // mirror for the synchronous getSavedArtworks fallback. Writing it under two
+  // names duplicated the entire saved-artwork list in the quota-limited store.
+  mirrorLocally("weather:custom-art-saved", json, storedInIndexedDB);
 }
 
 export async function clearAllArtworksFromDB(): Promise<void> {
   memoryCache.delete("weather:custom-art-saved");
   await deleteWallpaperItem("weather:custom-art-saved");
+}
+
+/**
+ * Free the applied-wallpaper payloads from the wallpaper store.
+ *
+ * The app opens two IndexedDB databases: "my-weather-pal-db" (storage.ts, stores
+ * wallpapers / ai-art / custom-bg) and "MyWeatherPalDB" (this file, store
+ * "wallpapers"). Every "Clear Cache" path previously called only
+ * clearIndexedDBExceptEssential(), which empties the first - so the payloads
+ * actually written here by setWallpaperItem were never cleared and the button
+ * freed almost nothing.
+ *
+ * Saved artwork slots (weather:custom-art-saved) are deliberately KEPT: the
+ * clear-cache control promises to preserve preferences, and those slots are data
+ * the user created rather than a cache that can be refetched.
+ */
+export async function clearWallpaperStore(): Promise<void> {
+  if (typeof window === "undefined" || !window.indexedDB) {
+    memoryCache.clear();
+    return;
+  }
+
+  const KEEP = "weather:custom-art-saved";
+
+  try {
+    const db = await openDB();
+    if (!db.objectStoreNames.contains(STORE_NAME)) {
+      db.close();
+      return;
+    }
+
+    const keysToDelete: string[] = [];
+    const cursorReq = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).openKeyCursor();
+
+    await new Promise<void>((resolve) => {
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (cursor) {
+          if (cursor.key !== KEEP) keysToDelete.push(String(cursor.key));
+          cursor.continue();
+        } else {
+          resolve();
+        }
+      };
+      cursorReq.onerror = () => resolve();
+    });
+
+    if (keysToDelete.length > 0) {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      for (const key of keysToDelete) store.delete(key);
+      await new Promise<void>((resolve) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    db.close();
+  } catch {}
+
+  for (const key of Array.from(memoryCache.keys())) {
+    if (key !== KEEP) memoryCache.delete(key);
+  }
+}
+
+/**
+ * localStorage mirror limit, in characters.
+ *
+ * A saved wallpaper is either a short asset path ("/backgrounds/vibrant/storm.jpg")
+ * or a base64 data: URL from an upload or AI generation. A 150-350 KB image becomes
+ * 200-470 KB of base64 characters, and this function used to copy that payload into
+ * five separate localStorage keys - 2-4.7 MB of the ~5 MB mobile Safari quota from a
+ * single save, with only one copy actually needed.
+ *
+ * Large payloads therefore live in IndexedDB only, and the synchronous localStorage
+ * read paths deliberately return null so callers fall through to getWallpaperItem().
+ */
+const LOCAL_MIRROR_LIMIT_CHARS = 32 * 1024;
+
+function mirrorLocally(key: string, value: string, storedInIndexedDB: boolean): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    if (value.length <= LOCAL_MIRROR_LIMIT_CHARS) {
+      localStorage.setItem(key, value);
+      return;
+    }
+
+    if (storedInIndexedDB) {
+      // Drop any older mirror for this key. Leaving a stale copy behind would
+      // both waste quota and let a synchronous reader return a superseded
+      // wallpaper.
+      localStorage.removeItem(key);
+      return;
+    }
+
+    // IndexedDB was unavailable, so localStorage is the only available copy.
+    // Keep it even though it is oversized rather than lose the wallpaper.
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  } catch {}
 }
 
 export async function applyCustomWallpaper(
@@ -197,24 +302,30 @@ export async function applyCustomWallpaper(
     ? `weather:custom-bg:${currentCity.toLowerCase().trim()}`
     : null;
 
-  const promises: Promise<void>[] = [
-    setWallpaperItem("weather:custom-bg:current", targetUrl),
-    setWallpaperItem("weather:custom_bg", targetUrl),
-    setWallpaperItem("weather:custom-hero-art", targetUrl),
+  // IndexedDB is the source of truth for the payload.
+  const writes: Array<{ key: string; value: string; promise: Promise<boolean> }> = [
+    { key: "weather:custom-bg:current", value: targetUrl, promise: setWallpaperItem("weather:custom-bg:current", targetUrl) },
+    { key: "weather:custom_bg", value: targetUrl, promise: setWallpaperItem("weather:custom_bg", targetUrl) },
+    { key: "weather:custom-hero-art", value: targetUrl, promise: setWallpaperItem("weather:custom-hero-art", targetUrl) },
   ];
-  if (cityKey) promises.push(setWallpaperItem(cityKey, targetUrl));
-  if (currentCityKey) promises.push(setWallpaperItem(currentCityKey, targetUrl));
+  if (cityKey) writes.push({ key: cityKey, value: targetUrl, promise: setWallpaperItem(cityKey, targetUrl) });
+  if (currentCityKey && currentCityKey !== cityKey) {
+    writes.push({
+      key: currentCityKey,
+      value: targetUrl,
+      promise: setWallpaperItem(currentCityKey, targetUrl),
+    });
+  }
 
-  await Promise.all(promises);
+  const storedFlags = await Promise.all(writes.map((w) => w.promise));
 
   if (typeof window !== "undefined") {
-    try {
-      localStorage.setItem("weather:custom_bg", targetUrl);
-      localStorage.setItem("weather:custom-hero-art", targetUrl);
-      localStorage.setItem("weather:custom-bg:current", targetUrl);
-      if (cityKey) localStorage.setItem(cityKey, targetUrl);
-      if (currentCityKey) localStorage.setItem(currentCityKey, targetUrl);
-    } catch {}
+    // Mirror only the keys IndexedDB actually holds, and only when the payload is
+    // small enough to be worth the quota. When setWallpaperItem() already fell
+    // back to localStorage, the copy exists and mirroring it again is pointless.
+    writes.forEach((w, index) => {
+      if (storedFlags[index]) mirrorLocally(w.key, w.value, true);
+    });
 
     window.dispatchEvent(
       new CustomEvent("weather:custom-bg-change", {

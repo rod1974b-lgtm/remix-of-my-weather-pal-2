@@ -7,6 +7,21 @@ import { saveUnitPref, estimateStorageUsage, checkStorageQuota, clearWeatherCach
 import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE, isValidTierId } from "@/lib/monetization";
 import { PaymentModal } from "./PaymentModal";
 import { clearIndexedDBExceptEssential } from "@/lib/storage";
+import { clearWallpaperStore } from "@/lib/wallpaperStorage";
+import {
+  ALLOWED_CARD_STYLES,
+  CARD_STYLE_KEY,
+  readCardStyle,
+  type CardStyleKey,
+} from "@/lib/cardUtils";
+import { FONT_SIZE_VALUES, readFontSize } from "@/lib/storageSchema";
+import {
+  LEGACY_SKY_PREF_KEY,
+  SKY_PREF_KEY,
+  normalizeSkyPref,
+  readSkyPref,
+  type SkyValue,
+} from "@/lib/skyTheme";
 
 interface AppMenuProps {
   unit: WeatherUnit;
@@ -14,44 +29,17 @@ interface AppMenuProps {
   onToggleUnit?: () => void;
 }
 
-const SKY_PREF_KEY = "weather:sky-theme";
-const LEGACY_SKY_PREF_KEY = "weather:sky-pref";
+// Key names moved to lib/skyTheme.ts: routes/index.tsx reads the same keys and
+// must accept the same set. FONT_SIZE_KEY stays local but its allow-list is
+// shared (storageSchema.FONT_SIZE_VALUES) with routes/__root.tsx.
 const FONT_SIZE_KEY = "weather:font-size";
-export const CARD_STYLE_KEY = "weather:card-style";
 
-export type CardStyleOption =
-  "glass-dark" | "glass-deep" | "glass-light" | "glass-vibrant" | "glass-clear";
+// The key and its allow-list now live next to the styles themselves
+// (lib/cardUtils.ts), because WeatherView reads the same key and the two must
+// accept exactly the same set. Re-exported so existing imports keep working.
+export { CARD_STYLE_KEY } from "@/lib/cardUtils";
 
-const SKY_VALUES = new Set([
-  "auto",
-  "clear-day",
-  "clear-night",
-  "cloudy-day",
-  "cloudy-night",
-  "rain-day",
-  "rain-night",
-  "thunderstorm",
-  "snow-day",
-  "snow-night",
-  "mist-day",
-  "mist-night",
-]);
-
-function normalizeSkyPref(val: unknown): string {
-  if (typeof val !== "string") return "auto";
-  const trimmed = val.trim();
-  const legacyMap: Record<string, string> = {
-    cloudy: "cloudy-day",
-    rain: "rain-day",
-    snow: "snow-day",
-    fog: "mist-day",
-    mist: "mist-day",
-    clear: "clear-day",
-    night: "clear-night",
-  };
-  const remapped = legacyMap[trimmed] || trimmed;
-  return SKY_VALUES.has(remapped) ? remapped : "auto";
-}
+export type CardStyleOption = CardStyleKey;
 
 function resolveTierIdFromEventDetail(detail: unknown): string | null {
   if (!detail) return null;
@@ -75,34 +63,21 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
   const [cacheMessage, setCacheMessage] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const [skyPref, setSkyPref] = useState<string>(() => {
-    if (typeof window === "undefined") return "auto";
-    try {
-      const saved = localStorage.getItem(SKY_PREF_KEY) || localStorage.getItem(LEGACY_SKY_PREF_KEY);
-      return normalizeSkyPref(saved);
-    } catch {
-      return "auto";
-    }
-  });
+  // Same three keys and the same allow-list as routes/index.tsx, so the menu's
+  // <select> cannot show a value the gradient does not recognise.
+  const [skyPref, setSkyPref] = useState<SkyValue>(() => readSkyPref("AppMenu:skyPref"));
 
-  const [cardStyle, setCardStyle] = useState<CardStyleOption>(() => {
-    if (typeof window === "undefined") return "glass-dark";
-    try {
-      const saved = localStorage.getItem(CARD_STYLE_KEY);
-      return (saved as CardStyleOption) || "glass-dark";
-    } catch {
-      return "glass-dark";
-    }
-  });
+  // readCardStyle / readFontSize are the shared validators. The previous code did
+  // `getItem(...) as CardStyleOption` and `getItem(FONT_SIZE_KEY)` with no check,
+  // then wrote the font value into document.documentElement.style.fontSize - see
+  // lib/storageSchema.ts for why that pair was the riskiest read in the app.
+  const [cardStyle, setCardStyle] = useState<CardStyleOption>(() =>
+    readCardStyle(CARD_STYLE_KEY, "AppMenu:cardStyle"),
+  );
 
-  const [fontSize, setFontSize] = useState<string>(() => {
-    if (typeof window === "undefined") return "16px";
-    try {
-      return localStorage.getItem(FONT_SIZE_KEY) || "16px";
-    } catch {
-      return "16px";
-    }
-  });
+  const [fontSize, setFontSize] = useState<string>(() =>
+    readFontSize(FONT_SIZE_KEY, "AppMenu:fontSize"),
+  );
 
   const [storageUsage, setStorageUsage] = useState<{ used: number; available: number; percentage: number }>({ used: 0, available: 0, percentage: 0 });
 
@@ -176,16 +151,21 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
       window.dispatchEvent(new CustomEvent("weather:sky-theme-change", { detail: normalized }));
     } catch {}
   };
-
-  const handleCardStyleChange = (style: CardStyleOption) => {
-    setCardStyle(style);
+  // Takes a raw string (the <select> gives `e.target.value as CardStyleOption`
+  // today) and validates it instead of trusting the cast. An unknown value keeps
+  // the current style rather than storing junk.
+  const handleCardStyleChange = (style: string) => {
+    if (!(ALLOWED_CARD_STYLES as string[]).includes(style)) return;
+    const validated = style as CardStyleOption;
+    setCardStyle(validated);
     try {
-      localStorage.setItem(CARD_STYLE_KEY, style);
-      window.dispatchEvent(new CustomEvent("weather:card-style-change", { detail: style }));
+      localStorage.setItem(CARD_STYLE_KEY, validated);
+      window.dispatchEvent(new CustomEvent("weather:card-style-change", { detail: validated }));
     } catch {}
   };
 
   const handleFontChange = (val: string) => {
+    if (!(FONT_SIZE_VALUES as readonly string[]).includes(val)) return;
     setFontSize(val);
     try {
       localStorage.setItem(FONT_SIZE_KEY, val);
@@ -202,13 +182,34 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
     setClearingCache(true);
     setCacheMessage(null);
     try {
+      // Clear IndexedDB completely
       await clearIndexedDBExceptEssential();
-      try {
-        localStorage.removeItem("weather:wallpaper_cache");
-        localStorage.removeItem("weather:custom_bg");
-      } catch {}
+
+      // Wallpapers live in a SECOND IndexedDB database ("MyWeatherPalDB") that
+      // the call above cannot see; without this the button cleared the wrong
+      // store and freed almost nothing.
+      await clearWallpaperStore();
+
+      // Force clear all weather cache keys
+      clearWeatherCache();
+
+      // Clear all related localStorage items
+      const keysToRemove = [
+        "weather:wallpaper_cache",
+        "weather:custom_bg",
+        "weather:custom-hero-art",
+        "weather:gallery-ad-bonus-time",
+        "weather:favorites:v1",
+      ];
+      keysToRemove.forEach(k => {
+        try { localStorage.removeItem(k); } catch {}
+      });
+
       setCacheMessage(t("cache_cleared_success", "Cache cleared successfully!"));
-      setTimeout(() => setCacheMessage(null), 3000);
+      setTimeout(() => {
+        setCacheMessage(null);
+        window.location.reload(); // Hard reload to reset application state
+      }, 1500);
     } catch {
       setCacheMessage(t("cache_clear_error", "Error clearing cache"));
       setTimeout(() => setCacheMessage(null), 3000);

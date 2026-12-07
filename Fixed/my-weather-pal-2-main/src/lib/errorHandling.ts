@@ -6,6 +6,8 @@ export interface AppError extends Error {
   status?: number;
   cause?: unknown;
   userMessage?: string;
+  /** Seconds from Retry-After header (delta-seconds or HTTP-date parsed), if present */
+  retryAfter?: number;
 }
 
 /**
@@ -18,6 +20,7 @@ export function createAppError(
     status?: number;
     cause?: unknown;
     userMessage?: string;
+    retryAfter?: number;
   } = {},
 ): AppError {
   const error = new Error(message) as AppError;
@@ -26,6 +29,7 @@ export function createAppError(
   if (options.status !== undefined) error.status = options.status;
   if (options.cause !== undefined) error.cause = options.cause;
   if (options.userMessage !== undefined) error.userMessage = options.userMessage;
+  if (options.retryAfter !== undefined) error.retryAfter = options.retryAfter;
   return error;
 }
 
@@ -165,12 +169,27 @@ export async function safeFetch(
   try {
     const response = await fetch(url, fetchOptions);
     if (!response.ok) {
+      // Parse Retry-After so callers (e.g. geocoding) can honour it without
+      // needing access to the Response object (which is discarded here).
+      let retryAfter: number | undefined;
+      const ra = response.headers.get("Retry-After");
+      if (ra) {
+        const secs = Number(ra);
+        if (Number.isFinite(secs) && secs >= 0) {
+          retryAfter = secs;
+        } else {
+          const date = Date.parse(ra);
+          if (!Number.isNaN(date)) retryAfter = Math.max(0, Math.ceil((date - Date.now()) / 1000));
+        }
+      }
+
       const error = createAppError(`HTTP ${response.status}`, {
         code: "HTTP_ERROR",
         status: response.status,
         userMessage: "Request failed. Please try again.",
+        ...(retryAfter !== undefined ? { retryAfter } : {}),
       });
-      logError(context, error, { url, status: response.status });
+      logError(context, error, { url, status: response.status, retryAfter });
       return [error, null];
     }
     return [null, response];

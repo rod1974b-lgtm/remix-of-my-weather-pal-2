@@ -47,7 +47,7 @@ export function HourlyForecastStrip({ weather, onOpenDetail }: HourlyForecastStr
               <span className="text-lg mb-1" title={hCond}>
                 {h.code >= 95 ? "⚡" : h.code >= 51 ? "🌧️" : h.code >= 1 ? "⛅" : "☀️"}
               </span>
-              <span className="text-xs font-bold">{Math.round(h.temp)}°</span>
+              <span className="text-xs font-bold">{Math.round(h.temp ?? 0)}°</span>
             </div>
           );
         })}

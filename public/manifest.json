@@ -13,6 +13,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/weather_pal_1_512.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ],
   "categories": ["weather", "utilities"],
@@ -36,10 +42,37 @@
       "icons": [{ "src": "/icons/weather_pal_1_512.png", "sizes": "512x512" }]
     }
   ],
-  "screenshots": [],
+  "screenshots": [
+    {
+      "src": "/phone_screenshot_1_1080x1920.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Current weather view with watercolor background"
+    },
+    {
+      "src": "/phone_screenshot_2_1080x1920.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "7-day forecast with activity planner"
+    },
+    {
+      "src": "/phone_screenshot_3_1080x1920.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "AI watercolor gallery with city landmarks"
+    }
+  ],
   "related_applications": [],
   "protocol_handlers": [],
   "edge_side_panel": {
     "preferred_width": 400
-  }
+  },
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "display_override": ["window-controls-overlay", "standalone"]
 }

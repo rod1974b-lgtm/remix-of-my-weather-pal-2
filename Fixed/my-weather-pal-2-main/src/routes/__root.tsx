@@ -9,10 +9,15 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
 import { logError } from "@/lib/errorHandling";
+import { resolveAssetUrl } from "@/lib/cdn";
+import { buildCspMeta } from "@/lib/securityHeaders";
+import { readFontSize } from "@/lib/storageSchema";
+import registerSW from "@/register-sw";
+import { FEATURE_FLAGS } from "@/lib/constants";
 
 import "@/styles.css";
 
@@ -27,62 +32,58 @@ function getDir(lang: string): "rtl" | "ltr" {
   return code === "ar" || code === "he" || code === "fa" || code === "ur" ? "rtl" : "ltr";
 }
 
-// FIXED BUG 5: Validate font size — same allow-list as AppMenu.fixed.tsx.
+// FIXED BUG 5: Validate the persisted font size.
+// The original comment claimed this was "the same allow-list as AppMenu" - it was
+// not. AppMenu's Size buttons write 14px / 16px / 18px, this function only
+// accepted 100% / 115% / 130%. Effects run child-first, so this one (root) ran
+// after AppMenu's and reset a user's chosen 18px back to 100% on every render.
+// readFontSize() is now the one allow-list both call sites share.
 function getPersistedFontSize(): string {
-  try {
-    if (typeof window === "undefined") return "100%";
-    const stored = window.localStorage.getItem("weather:font-size") || "100%";
-    if (stored === "100%" || stored === "115%" || stored === "130%") {
-      return stored;
-    }
-  } catch {}
-  return "100%";
+  return readFontSize("weather:font-size", "root:getPersistedFontSize");
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#0284c7" },
-      { name: "application-name", content: "My Weather Pal" },
-      { name: "apple-mobile-web-app-title", content: "Weather Pal" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { name: "format-detection", content: "telephone=no" },
-      { name: "mobile-web-app-capable", content: "yes" },
-      { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: light)" },
-      { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: dark)" },
-      // Content Security Policy
-      {
-        "http-equiv": "Content-Security-Policy",
-        content: [
-          "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
-          "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
-          "img-src 'self' data: blob: https:",
-          "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://pay.google.com https://www.paypal.com https://www.sandbox.paypal.com",
-          "frame-src 'self' https://pay.google.com https://www.paypal.com https://www.sandbox.paypal.com",
-          "worker-src 'self' blob:",
-          "manifest-src 'self'",
-        ].join("; "),
-      },
-      {
-        name: "description",
-        content: "Private local weather with atmospheric art. No accounts, no trackers.",
-      },
-      {
-        property: "og:site_name",
-        content: "My Weather Pal",
-      },
-    ],
-    links: [
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-      { rel: "manifest", href: "/manifest.json" },
-      { rel: "apple-touch-icon", href: "/icons/weather_pal_1_512.png" },
-    ],
-  }),
+  head: () => {
+    // The CSP is built in src/lib/securityHeaders.ts so the meta policy and the
+    // HTTP header delivered in src/start.ts cannot drift apart. Hosts come from
+    // what src/ actually loads; see the comments there for each one.
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { name: "theme-color", content: "#0284c7" },
+        { name: "application-name", content: "My Weather Pal" },
+        { name: "apple-mobile-web-app-title", content: "Weather Pal" },
+        { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+        { name: "format-detection", content: "telephone=no" },
+        { name: "mobile-web-app-capable", content: "yes" },
+        { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: light)" },
+        { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: dark)" },
+        // Content Security Policy - meta variant.
+        // `frame-ancestors` is intentionally omitted here: browsers ignore it in
+        // a meta tag, so it was dead weight in the previous policy. It is sent as
+        // a real header instead (see securityHeaders.ts + src/start.ts).
+        {
+          "http-equiv": "Content-Security-Policy",
+          content: buildCspMeta(),
+        },
+        {
+          name: "description",
+          content: "Private local weather with atmospheric art. No accounts, no trackers.",
+        },
+        {
+          property: "og:site_name",
+          content: "My Weather Pal",
+        },
+      ],
+      links: [
+        { rel: "icon", href: resolveAssetUrl("/favicon.ico"), type: "image/x-icon" },
+        { rel: "manifest", href: resolveAssetUrl("/manifest.json") },
+        { rel: "apple-touch-icon", href: resolveAssetUrl("/icons/weather_pal_1_512.png") },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -96,12 +97,26 @@ function RootShell({ children }: { children: ReactNode }) {
   // update on language change comes from the RootComponent effect below,
   // because shellComponent does not re-render on language change.
   const lang = i18n.language || "en";
+
+  // FIXED: Register service worker for PWA functionality and offline support
+  // We register the SW after the first render to ensure DOM is ready
+  useEffect(() => {
+    registerSW('/sw.js');
+  }, []);
+
   return (
     <html lang={lang} dir={getDir(lang)}>
       <head>
         <HeadContent />
       </head>
       <body>
+        {/* Skip to main content link for keyboard accessibility */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-semibold transition-colors"
+        >
+          Skip to main content
+        </a>
         {children}
         <Scripts />
       </body>
@@ -137,25 +152,29 @@ function RootComponent() {
   }, []);
 
   // Remove any offline copy left by older versions so devices never run a stale build.
-  // FIXED BUG 4: Always delete caches, not only when regs.length > 0.
+  // Only clear caches if PWA is NOT enabled - if PWA is enabled, we want the SW to manage caches
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((regs) => {
-        regs.forEach((r) => void r.unregister());
-        // Always clear caches — a previous run may have unregistered the SW
-        // but left its caches, and regs.length would be 0 on the next load.
-        if ("caches" in window) {
-          void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
-        }
-      })
-      .catch(() => {});
+    if (!FEATURE_FLAGS.ENABLE_PWA) {
+      if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => {
+          regs.forEach((r) => void r.unregister());
+          // Always clear caches — a previous run may have unregistered the SW
+          // but left its caches, and regs.length would be 0 on the next load.
+          if ("caches" in window) {
+            void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   return (
     <I18nextProvider i18n={i18n}>
-      <Outlet />
+      <div id="main-content" tabIndex={-1}>
+        <Outlet />
+      </div>
     </I18nextProvider>
   );
 }

@@ -6,6 +6,8 @@ import {
   fetchWeather,
   loadLastPlace,
   saveLastPlace,
+  loadFavorites,
+  saveFavorites,
   loadUnitPref,
   saveUnitPref,
   type Weather,
@@ -22,12 +24,15 @@ import AiGalleryModal from "@/components/AiGalleryModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { WeatherMascot } from "@/components/WeatherMascot";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
-import storage, { safeSetItem, safeRemoveItem, safeGetItem } from "@/lib/storage";
+import { isSafeImageRef, readImageRef } from "@/lib/storageSchema";
+import { normalizeSkyPref, readSkyPref } from "@/lib/skyTheme";
 import { logError } from "@/lib/errorHandling";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import { processPaymentReturnParams } from "@/lib/monetization";
 import { getWallpaperItem } from "@/lib/wallpaperStorage";
 import { searchPlaces, reverseGeocode } from "@/lib/geocoding";
+import { getCanonicalUrl, STORAGE_KEYS } from "@/lib/constants";
+import { resolveAssetUrl, getPictureSources, preloadCriticalAssets } from "@/lib/cdn";
 
 const BANGKOK_DEFAULT: Place = {
   name: "Bangkok",
@@ -40,29 +45,73 @@ export const Route = createFileRoute("/")({
   component: WeatherHomePage,
   head: () => {
     const { t } = i18nSingleton;
+    const title = "My Weather Pal — Private Atmospheric Weather & Art";
+    const desc = t(
+      "meta_description",
+      "Private local weather with fluid watercolor art, severe weather alerts, rain radar, and outfit advice. No ads, no trackers.",
+    );
+    const ogDesc = t(
+      "og_description",
+      "Live weather forecasts, watercolor wallpapers, outdoor activity planner, and sun/moon tracker.",
+    );
+    const canonicalUrl = getCanonicalUrl("/");
+    const ogImageUrl = `${getCanonicalUrl("")}/backgrounds/vibrant/bangkok_sunny.jpg`;
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "My Weather Pal",
+      description: desc,
+      url: canonicalUrl,
+      applicationCategory: "WeatherApplication",
+      operatingSystem: "Web",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "My Weather Pal",
+        url: canonicalUrl,
+      },
+      featureList: [
+        "Private local weather forecasts",
+        "Fluid watercolor art backgrounds",
+        "Severe weather alerts",
+        "Rain radar overlays",
+        "Outdoor activity planner",
+        "Sun and moon tracker",
+        "No accounts required",
+        "No trackers or ads",
+      ],
+    };
     return {
       meta: [
-        { title: "My Weather Pal — Private Atmospheric Weather & Art" },
-        {
-          name: "description",
-          content: t(
-            "meta_description",
-            "Private local weather with fluid watercolor art, severe weather alerts, rain radar, and outfit advice. No ads, no trackers.",
-          ),
-        },
-        {
-          property: "og:title",
-          content: "My Weather Pal — Private Atmospheric Weather & Art",
-        },
-        {
-          property: "og:description",
-          content: t(
-            "og_description",
-            "Live weather forecasts, watercolor wallpapers, outdoor activity planner, and sun/moon tracker.",
-          ),
-        },
+        { title },
+        { name: "description", content: desc },
+        { property: "og:title", content: title },
+        { property: "og:description", content: ogDesc },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:image", content: ogImageUrl },
+        { property: "og:site_name", content: "My Weather Pal" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: ogDesc },
+        { name: "twitter:image", content: ogImageUrl },
+        { name: "robots", content: "index, follow" },
+        { name: "theme-color", content: "#0284c7" },
+      ],
+      links: [
+        { rel: "canonical", href: canonicalUrl },
+        { rel: "alternate", hrefLang: "en", href: canonicalUrl },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify(jsonLd),
+        },
       ],
     };
   },
@@ -99,13 +148,28 @@ function WeatherHomePage() {
     const u = loadUnitPref();
     setUnit(u);
 
-    // Load saved favorites
-    try {
-      const favs = safeGetItem<Place[]>("weather:favorites");
-      if (Array.isArray(favs) && favs.length > 0) {
-        setFavorites(favs);
-      }
-    } catch {}
+    // Preload critical assets (vibrant backgrounds & key weather icons)
+    preloadCriticalAssets([
+      "/backgrounds/vibrant/bangkok_sunny.avif",
+      "/backgrounds/vibrant/kyoto_sunny.avif",
+      "/backgrounds/vibrant/ratchaburi_haze.avif",
+      "/icons/watercolor/01d_clear_sky.avif",
+      "/icons/watercolor/01n_clear_night.avif",
+      "/icons/watercolor/04d_overcast.avif",
+      "/icons/watercolor/04n_overcast_night.avif",
+      "/icons/watercolor/11d_thunderstorm.avif",
+      "/icons/watercolor/10d_light_rain.avif",
+      "/icons/watercolor/10n_rain_night.avif",
+      "/icons/watercolor/13d_snow.avif",
+      "/icons/watercolor/50d_fog.avif",
+    ]);
+
+    // Load saved favorites.
+    // Was: safeGetItem<Place[]>("weather:favorites") + Array.isArray, which put
+    // whatever elements were stored straight into state. loadFavorites() validates
+    // every entry with isValidPlace (name + finite lat/lon) and normalises it, and
+    // covers both the current and legacy key.
+    setFavorites(loadFavorites());
 
     // Load last viewed place
     const savedPlace = loadLastPlace();
@@ -117,33 +181,32 @@ function WeatherHomePage() {
       loadWeatherData(BANGKOK_DEFAULT, u);
     }
 
-    // Load custom applied wallpaper from LocalStorage or IndexedDB
+    // Load custom applied wallpaper from LocalStorage or IndexedDB.
+    // readImageRef is what makes this safe: the value ends up inside
+    // `background-image: linear-gradient(...), url(${customBgUrl})`, so it must be
+    // a relative path, blob:, data:image/* or https: - never javascript: or a
+    // value containing ")" that could close url(...) early. See lib/storageSchema.
     try {
-      const bg =
-        safeGetItem<string>("weather:custom_bg") || safeGetItem<string>("weather:custom-hero-art");
+      const bg = readImageRef(STORAGE_KEYS.CUSTOM_BG) ?? readImageRef(STORAGE_KEYS.CUSTOM_HERO_ART);
       if (bg) {
         setCustomBgUrl(bg);
       } else {
         getWallpaperItem("weather:custom-bg:current").then((val: string | null) => {
-          if (val) setCustomBgUrl(val);
+          // IndexedDB is the same trust level as localStorage here - anything on the
+          // device can write it - so it gets the same check.
+          if (val && isSafeImageRef(val)) setCustomBgUrl(val);
         });
       }
     } catch {}
 
-    // Load sky theme preference using safe storage
-    try {
-      const sp =
-        safeGetItem<string>("weather:sky-theme") ||
-        safeGetItem<string>("weather:sky-scheme") ||
-        safeGetItem<string>("weather:sky-pref") ||
-        "auto";
-      setSkyPref(sp);
-    } catch {}
+    // Load sky theme preference: same allow-list AppMenu uses (lib/skyTheme.ts).
+    setSkyPref(readSkyPref("index:skyPref"));
 
     const handleCustomBgChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ url?: string }>;
-      if (customEvent.detail?.url) {
-        setCustomBgUrl(customEvent.detail.url);
+      const url = customEvent.detail?.url;
+      if (url && isSafeImageRef(url)) {
+        setCustomBgUrl(url);
       }
     };
     window.addEventListener("weather:custom-bg-change", handleCustomBgChange as EventListener);
@@ -158,8 +221,10 @@ function WeatherHomePage() {
       const customEvent = e as CustomEvent<{ scheme?: string } | string>;
       const nextScheme =
         typeof customEvent.detail === "string" ? customEvent.detail : customEvent.detail?.scheme;
+      // normalizeSkyPref maps legacy spellings and rejects anything else to
+      // "auto", so the switch below can never be fed an unknown value.
       if (nextScheme) {
-        setSkyPref(nextScheme);
+        setSkyPref(normalizeSkyPref(nextScheme));
       }
     };
     window.addEventListener("weather:sky-theme-change", handleSkyChange as EventListener);
@@ -242,9 +307,11 @@ function WeatherHomePage() {
     }
 
     setFavorites(updated);
-    try {
-      safeSetItem("weather:favorites", JSON.stringify(updated));
-    } catch {}
+    // saveFavorites validates every entry (isValidPlace), writes both the current
+    // and legacy key, and uses the quota-aware writer internally - so no call site
+    // can bypass either. The old direct safeSetItem("weather:favorites", ...) here
+    // wrote unvalidated state and missed the :v1 key the rest of the app reads.
+    saveFavorites(updated);
   };
 
   const isFavorite = (targetPlace: Place): boolean => {
@@ -324,13 +391,16 @@ function WeatherHomePage() {
       }
     }
 
+    // P3 fix: no wallpaper here any more. A custom background used to be painted
+    // on this container with `background-attachment: fixed`, which iOS Safari
+    // does not support on normal elements (it silently degrades to `scroll`, and
+    // on older iOS it forced the layer to be repainted during scroll, which made
+    // this long page stutter). The wallpaper now lives in its own fixed-position
+    // layer rendered below, which every engine — iOS included — keeps pinned to
+    // the viewport. All this branch has to supply is a base colour that shows
+    // while the layer loads and a legible floor if the image fails.
     if (customBgUrl) {
-      return {
-        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.45)), url(${customBgUrl})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundAttachment: "fixed",
-      };
+      return { backgroundColor: "transparent" };
     }
 
     const hour = new Date().getHours();
@@ -390,8 +460,24 @@ function WeatherHomePage() {
   return (
     <div
       style={getSkyBackgroundStyle()}
-      className="min-h-screen text-white font-sans transition-all duration-700 relative overflow-x-hidden"
+      className="app-page min-h-screen text-white font-sans transition-all duration-700 relative overflow-x-hidden"
     >
+      {/* P3 fix — pinned wallpaper layer (iOS-safe replacement for
+          background-attachment: fixed).
+          `fixed` on an element positions it against the viewport, so it stays
+          put while the page scrolls without needing background-attachment, which
+          iOS Safari ignores (and which forced repaints on older iOS). The same
+          scrim gradient is kept here so text contrast is unchanged. */}
+      {customBgUrl ? (
+        <div
+          aria-hidden="true"
+          className="app-wallpaper"
+          style={{
+            backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.45)), url(${customBgUrl})`,
+          }}
+        />
+      ) : null}
+
       {/* Top Header Bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-black/20 backdrop-blur-md border-b border-white/10">
         <div className="flex items-center gap-2">
@@ -544,7 +630,7 @@ function WeatherHomePage() {
           onClose={() => setIsGalleryModalOpen(false)}
           cityName={place.name}
           currentWeather={{
-            temp: weather.current.temp,
+            temp: weather.current.temp ?? 0,
             weatherCode: weather.current.code,
             description: describe(weather.current.code, t).label,
             windSpeed: weather.current.wind,

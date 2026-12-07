@@ -10,10 +10,10 @@
 
 export function toNum(v: unknown): number | null {
   if (v === null || v === undefined || v === "") return null;
-  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "number") return Number.isFinite(v) ? (Object.is(v, -0) ? 0 : v) : null;
   if (typeof v === "string") {
     const n = parseFloat(v.replace(/[^0-9.\-+]/g, ""));
-    return Number.isFinite(n) ? n : null;
+    return Number.isFinite(n) ? (Object.is(n, -0) ? 0 : n) : null;
   }
   return null;
 }
@@ -26,19 +26,23 @@ export function pickNum(...vals: unknown[]): number | null {
   return null;
 }
 
+function roundHalfAwayFromZero(n: number): number {
+  return n >= 0 ? Math.floor(n + 0.5) : Math.ceil(n - 0.5);
+}
+
 export function fmtTemp(v: number | null | undefined): string {
   const n = toNum(v);
-  return n === null ? "--" : String(Math.round(n));
+  return n === null ? "--" : String(roundHalfAwayFromZero(n));
 }
 
 export function fmtInt(v: number | null | undefined): string {
   const n = toNum(v);
-  return n === null ? "--" : String(Math.round(n));
+  return n === null ? "--" : String(roundHalfAwayFromZero(n));
 }
 
 export function fmtHumidity(v: number | null | undefined): string {
   const n = toNum(v);
-  return n === null ? "--%" : `${Math.round(n)}%`;
+  return n === null ? "--%" : `${roundHalfAwayFromZero(n)}%`;
 }
 
 // Normalize one Weather object. Keeps all other fields, only fixes numbers.
@@ -53,13 +57,19 @@ export function normalizeWeather<T extends any>(data: T, unit: string): T {
     // Temp: try temp, temperature, temperature_2m, temp_c, temp_f
     let temp = pickNum(cur.temp, cur.temperature, cur.temperature_2m, cur.temp_c, cur.temp_f);
     // If only temp_c / temp_f exists and unit differs, convert
-    if (temp === null) {
-      const c = toNum(cur.temp_c ?? cur.temperature_c);
-      const f = toNum(cur.temp_f ?? cur.temperature_f);
-      if (c !== null && isImperial) temp = (c * 9) / 5 + 32;
-      else if (c !== null) temp = c;
-      else if (f !== null && !isImperial) temp = ((f - 32) * 5) / 9;
-      else if (f !== null) temp = f;
+    // Also check if temp was found from temp_c or temp_f specifically for conversion
+    const tempFromC = toNum(cur.temp_c ?? cur.temperature_c);
+    const tempFromF = toNum(cur.temp_f ?? cur.temperature_f);
+
+    // If we have temp_c and target is imperial, or temp_f and target is metric, convert
+    if (tempFromC !== null && isImperial) {
+      temp = (tempFromC * 9) / 5 + 32;
+    } else if (tempFromF !== null && !isImperial) {
+      temp = ((tempFromF - 32) * 5) / 9;
+    } else if (temp === null) {
+      // Fallback: if no conversion needed, use what we found
+      if (tempFromC !== null) temp = tempFromC;
+      else if (tempFromF !== null) temp = tempFromF;
     }
     // Feels: feels, feels_like, apparent_temperature, apparentTemperature
     let feels = pickNum(

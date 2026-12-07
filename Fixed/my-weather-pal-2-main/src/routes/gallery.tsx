@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
+import { getCanonicalUrl } from "@/lib/constants";
 import {
   type SavedItem,
   getSavedArtworks,
@@ -16,6 +17,7 @@ import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import { loadLastPlace } from "@/lib/weather";
 import { getPaidTier, hasActiveAdSlotBonus, TIER_PAYMENT_CONFIG } from "@/lib/monetization";
 import { useProStatus } from "@/lib/proStatus";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 interface SlotLimitInfo {
   baseSlots: number;
@@ -46,7 +48,9 @@ export const Route = createFileRoute("/gallery")({
   head: () => {
     let title = "Atmospheric Art Gallery | My Weather Pal";
     let desc =
-      "Explore curated watercolor landmarks, atmospheric landscapes, and custom AI artwork.";
+      "Explore curated watercolor landmarks, atmospheric landscapes, and custom AI artwork. Browse AI-generated watercolor scenes for cities worldwide.";
+    const canonicalUrl = getCanonicalUrl("/gallery");
+    const ogImageUrl = `${getCanonicalUrl("")}/backgrounds/vibrant/bangkok_sunny.jpg`;
     if (typeof window !== "undefined") {
       try {
         applyPersistedLanguage();
@@ -54,14 +58,54 @@ export const Route = createFileRoute("/gallery")({
         desc = i18nSingleton.t("art_gallery_meta_desc", desc);
       } catch {}
     }
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+      publisher: {
+        "@type": "Organization",
+        name: "My Weather Pal",
+        url: canonicalUrl,
+      },
+      potentialAction: {
+        "@type": "ViewAction",
+        target: canonicalUrl,
+      },
+      mainEntity: {
+        "@type": "CreativeWork",
+        name: title,
+        description: desc,
+      },
+    };
     return {
+      title,
       meta: [
         { title },
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:image", content: ogImageUrl },
+        { property: "og:site_name", content: "My Weather Pal" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc },
+        { name: "twitter:image", content: ogImageUrl },
+        { name: "robots", content: "index, follow" },
+        { name: "theme-color", content: "#0284c7" },
+      ],
+      links: [
+        { rel: "canonical", href: canonicalUrl },
+        { rel: "alternate", hrefLang: "en", href: canonicalUrl },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify(jsonLd),
+        },
       ],
     };
   },
@@ -215,9 +259,10 @@ function ArtGalleryPage() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
-        {activeTab === "curated" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {curatedList.map((art) => (
+        <ErrorBoundary section="Art Gallery">
+          {activeTab === "curated" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {curatedList.map((art) => (
               <div
                 key={art.id}
                 className="rounded-2xl border border-border/70 overflow-hidden bg-card shadow-xs flex flex-col"
@@ -264,8 +309,9 @@ function ArtGalleryPage() {
                 </div>
               </div>
             ))}
-          </div>
-        )}
+            </div>
+          )}
+        </ErrorBoundary>
       </main>
 
       {/* Pay Modal */}

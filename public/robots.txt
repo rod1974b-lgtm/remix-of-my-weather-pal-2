@@ -13,4 +13,20 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://myweather-pal.lovable.app/sitemap.xml
+Sitemap: https://myweatherpal.app/sitemap.xml
+
+# Allow all AI crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /

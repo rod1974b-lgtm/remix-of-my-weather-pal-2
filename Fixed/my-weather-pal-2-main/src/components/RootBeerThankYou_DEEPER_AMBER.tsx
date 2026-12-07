@@ -6,6 +6,7 @@ import {
   saveThankYouBackgroundForever,
   isThankYouBackgroundUnlocked,
 } from "@/lib/monetization";
+import { resolveAssetUrl } from "@/lib/cdn";
 
 interface ThankYouProps {
   tierId:
@@ -17,19 +18,38 @@ interface ThankYouProps {
 }
 
 const BASE = "/tier plans";
-const TIER_ASSETS: Record<ThankYouProps["tierId"], { image: string; video?: string }> = {
+
+/**
+ * Format base (no extension) rather than a single .png path. AVIF and WebP
+ * derivatives of every tier image already ship in public/, but the <img> tag was
+ * loading the PNG - 8.3 MB across the four tiers versus 0.5 MB for AVIF.
+ * <picture> lets the browser pick the smallest format it supports and falls back
+ * to PNG for browsers that support neither.
+ */
+const TIER_ASSETS: Record<
+  ThankYouProps["tierId"],
+  { imageBase: string; width: number; height: number; video?: string }
+> = {
   small_root_beer_tier: {
-    image: `${BASE}/static_transparent_deeper_amber/small_amber_transparent.png`,
+    imageBase: `${BASE}/static_transparent_deeper_amber/small_amber_transparent`,
+    width: 1920,
+    height: 1280,
   },
   medium_root_beer_tier: {
-    image: `${BASE}/static_transparent_deeper_amber/medium_amber_transparent.png`,
+    imageBase: `${BASE}/static_transparent_deeper_amber/medium_amber_transparent`,
+    width: 1920,
+    height: 1280,
   },
   large_root_beer_tier: {
-    image: `${BASE}/static_transparent_deeper_amber/large_amber_transparent.png`,
+    imageBase: `${BASE}/static_transparent_deeper_amber/large_amber_transparent`,
+    width: 1600,
+    height: 1600,
     video: `${BASE}/animated_videos_no_price/large_root_beer_tier_thank_you_no_price_deeper_amber.mp4`,
   },
   party_pack_root_beer_tier: {
-    image: `${BASE}/static_transparent_deeper_amber/party_amber_transparent.png`,
+    imageBase: `${BASE}/static_transparent_deeper_amber/party_amber_transparent`,
+    width: 1920,
+    height: 1280,
     video: `${BASE}/animated_videos_no_price/party_pack_root_beer_tier_thank_you_no_price_deeper_amber.mp4`,
   },
 };
@@ -49,34 +69,54 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
   const assets = TIER_ASSETS[tierId];
   const thankYouText = t(`thank_you_${tierId}`, `Thank you for the ${tier.name}! 🍺`);
 
-  // Strictly lazy load video only after component mount without cellular prefetching
+  // Strictly lazy load video only after component mount, and never on a
+  // metered connection: these MP4s are 4.9 MB and 8.0 MB, and the static tier
+  // image already carries the visual. navigator.connection is Chromium-only, so
+  // its absence is treated as "may load" rather than as a reason to block.
   useEffect(() => {
-    if (assets.video && videoRef.current) {
-      const video = videoRef.current;
-      video.preload = "none";
+    if (!assets.video || !videoRef.current) return;
 
-      const handleCanPlay = () => setVideoLoaded(true);
-      const handleError = () => setVideoError(true);
+    const connection = (
+      navigator as Navigator & {
+        connection?: { effectiveType?: string; saveData?: boolean };
+      }
+    ).connection;
+    const metered =
+      connection?.saveData === true ||
+      (connection?.effectiveType === "slow-2g" ||
+        connection?.effectiveType === "2g" ||
+        connection?.effectiveType === "3g");
 
-      video.addEventListener("canplay", handleCanPlay);
-      video.addEventListener("error", handleError);
-
-      // Trigger buffered fetch only after visible mount delay
-      const timer = setTimeout(() => {
-        video.preload = "metadata";
-        video.load();
-      }, 350);
-
-      return () => {
-        clearTimeout(timer);
-        video.removeEventListener("canplay", handleCanPlay);
-        video.removeEventListener("error", handleError);
-        video.pause();
-        video.src = "";
-      };
+    if (metered) {
+      // Keep the still image; skip the multi-megabyte animation entirely.
+      setVideoError(true);
+      return undefined;
     }
-    return undefined;
-  }, [assets.video, assets.image]);
+
+    const video = videoRef.current;
+    video.preload = "none";
+
+    const handleCanPlay = () => setVideoLoaded(true);
+    const handleError = () => setVideoError(true);
+
+    video.addEventListener("canplay", handleCanPlay);
+    video.addEventListener("error", handleError);
+
+    // Trigger buffered fetch only after visible mount delay
+    const timer = setTimeout(() => {
+      video.preload = "metadata";
+      video.load();
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      video.removeEventListener("canplay", handleCanPlay);
+      video.removeEventListener("error", handleError);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [assets.video]);
 
   const handleUnlock = () => {
     saveThankYouBackgroundForever(tierId);
@@ -101,19 +141,31 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
           }`}
           preload="none"
         >
-          <source src={assets.video} type="video/mp4" />
+          <source src={resolveAssetUrl(assets.video)} type="video/mp4" />
         </video>
       )}
 
-      {/* Mascot & Mug Graphic — Lazy loaded with async decoding */}
+      {/* Mascot & Mug Graphic — lazy, async-decoded, smallest supported format */}
       <div className="p-6 flex items-center justify-center min-h-[220px]">
-        <img
-          src={assets.image}
-          alt={thankYouText}
-          loading="lazy"
-          decoding="async"
-          className="max-h-56 w-auto object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
-        />
+        <picture>
+          <source
+            srcSet={resolveAssetUrl(`${assets.imageBase}.avif`)}
+            type="image/avif"
+          />
+          <source
+            srcSet={resolveAssetUrl(`${assets.imageBase}.webp`)}
+            type="image/webp"
+          />
+          <img
+            src={resolveAssetUrl(`${assets.imageBase}.png`)}
+            alt={thankYouText}
+            loading="lazy"
+            decoding="async"
+            width={assets.width}
+            height={assets.height}
+            className="max-h-56 w-auto object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
+          />
+        </picture>
       </div>
 
       {/* Floating Sparkles */}

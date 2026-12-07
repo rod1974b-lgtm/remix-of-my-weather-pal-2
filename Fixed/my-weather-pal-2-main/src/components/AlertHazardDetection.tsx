@@ -1,7 +1,7 @@
 // src/components/AlertHazardDetection.tsx
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { resolveAlertHeadline } from "@/lib/alertTranslations";
+import { resolveOfficialAlertCopy } from "@/lib/alertTranslations";
 import type { Weather, WeatherUnit } from "@/lib/weather";
 import type { TickerAlertItem } from "./WeatherView";
 import type { AlertWatcherConfig, DetectedHazard } from "./WeatherAlertTypes";
@@ -62,7 +62,7 @@ export function AlertHazardDetection({
     // 3. Extreme Heat (Feels-like >= 38°C / 100°F)
     const effectiveTemp = feels ?? temp;
     const heatThreshold = unit === "imperial" ? 100 : 38;
-    if (config.notifyHeat && effectiveTemp >= heatThreshold) {
+    if (config.notifyHeat && effectiveTemp != null && effectiveTemp >= heatThreshold) {
       list.push({
         id: "heat",
         type: "heat",
@@ -77,7 +77,7 @@ export function AlertHazardDetection({
 
     // 4. Freezing Cold (Temp <= 0°C / 32°F)
     const coldThreshold = unit === "imperial" ? 32 : 0;
-    if (config.notifyCold && temp <= coldThreshold) {
+    if (config.notifyCold && temp != null && temp <= coldThreshold) {
       list.push({
         id: "cold",
         type: "cold",
@@ -124,15 +124,21 @@ export function AlertHazardDetection({
     // 7. Official National Alerts passed via activeAlerts
     if (activeAlerts && activeAlerts.length > 0) {
       activeAlerts.slice(0, 3).forEach((alert, idx) => {
-        const resolvedHeadline = resolveAlertHeadline(alert, lang);
+        // tagKey/details arrive from an external feed and are not guaranteed to
+        // be locale keys. resolveOfficialAlertCopy verifies each one and returns
+        // the authority's headline as display text so it is never re-translated
+        // and a missing key can never render verbatim.
+        const copy = resolveOfficialAlertCopy(alert, lang);
         list.push({
           id: `official-${alert.id || idx}`,
           type: "official",
           severity: "danger",
           icon: "🚨",
-          titleKey: alert.tagKey || "official_alert_title",
-          descKey: resolvedHeadline,
-          adviceKey: alert.details || "hazard_official_advice",
+          titleKey: copy.titleKey,
+          descKey: copy.descKey,
+          adviceKey: copy.adviceKey,
+          ...(copy.descText !== undefined ? { descText: copy.descText } : {}),
+          ...(copy.adviceText !== undefined ? { adviceText: copy.adviceText } : {}),
           metricValue: alert.area || alert.source || t("official_alert_badge", "Official Alert"),
         });
       });

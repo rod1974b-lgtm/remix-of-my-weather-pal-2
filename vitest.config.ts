@@ -15,6 +15,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    setupFiles: ["./src/test-setup.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
@@ -25,6 +26,7 @@ export default defineConfig({
         // i18n dictionaries are data, not logic
         "src/lib/i18n*.ts",
         "src/lib/alertTranslations.ts",
+        "src/test-setup.ts",
       ],
       thresholds: {
         // Start low and ratchet up as coverage grows

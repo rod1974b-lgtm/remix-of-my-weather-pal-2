@@ -108,7 +108,7 @@ export function ForecastDetailModal({
     if (weather?.hourly && weather.hourly.length > 0) {
       return weather.hourly.slice(0, 24).map((h) => ({
         time: h.time,
-        temp: h.temp,
+        temp: h.temp ?? 0,
         code: h.code,
         pop: h.pop ?? h.precipProb ?? 0,
         is_day: h.is_day,
@@ -125,8 +125,8 @@ export function ForecastDetailModal({
         const extra = d as unknown as Partial<DailyDetailItem>;
         const item: DailyDetailItem = {
           date: d.date,
-          max: d.max,
-          min: d.min,
+          max: d.max ?? 0,
+          min: d.min ?? 0,
           code: d.code,
           pop: d.pop ?? d.precipProbMax ?? 0,
           sunrise: d.sunrise,

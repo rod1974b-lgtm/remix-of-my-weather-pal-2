@@ -5,6 +5,7 @@ import { FocusTrap } from "./FocusTrap";
 import type { Weather, WeatherUnit } from "@/lib/weather";
 import { getActiveMascot } from "@/lib/mascots";
 import { logError } from "@/lib/errorHandling";
+import { resolveAssetUrl } from "@/lib/cdn";
 
 interface WeatherPostcardModalProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
 
   const cityName = weather.place.name;
   const countryName = weather.place.country || "";
-  const tempVal = Math.round(weather.current.temp);
+  const tempVal = Math.round(weather.current.temp ?? 0);
   const tempUnitStr = unit === "imperial" ? "°F" : "°C";
   const humidity = weather.current.humidity ?? 65;
   const todayDate = new Date().toLocaleDateString(i18n.language || undefined, {
@@ -92,13 +93,14 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
     const artY = style === "polaroid" ? 60 : 70;
 
     // Load Wallpaper Image with fallback to watercolor gradient
+    const cdnBackgroundUrl = resolveAssetUrl(backgroundUrl);
     try {
       const img = new Image();
       img.crossOrigin = "anonymous";
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
         img.onerror = () => reject();
-        img.src = backgroundUrl;
+        img.src = cdnBackgroundUrl;
       });
       ctx.drawImage(img, artX, artY, artWidth, artHeight);
     } catch {
@@ -442,7 +444,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
                 <div className="relative rounded-xl overflow-hidden shadow-md aspect-4/3 border-4 border-white">
                   <div
                     className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url(${backgroundUrl})` }}
+                    style={{ backgroundImage: `url(${resolveAssetUrl(backgroundUrl)})` }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                   <div className="absolute bottom-2.5 left-3 text-white">

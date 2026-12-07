@@ -39,9 +39,21 @@ export interface DetectedHazard {
   type: string;
   severity: "warning" | "danger";
   icon: string;
+  /** Locale key, verified to exist. Render with t(). */
   titleKey: string;
+  /** Locale key, verified to exist. Render with t(). */
   descKey: string;
+  /** Locale key, verified to exist. Render with t(). */
   adviceKey: string;
+  /**
+   * Already-resolved display text for alerts sourced from an external feed
+   * (e.g. an authority headline). When one of these is present it takes
+   * precedence over the matching key, because the text came from the alerting
+   * authority and must not be run through the translator.
+   */
+  titleText?: string | undefined;
+  descText?: string | undefined;
+  adviceText?: string | undefined;
   metricValue?: string | undefined;
 }
 

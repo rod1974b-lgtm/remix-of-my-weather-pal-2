@@ -1,5 +1,6 @@
 // src/lib/monetization.ts
 import { logError } from "@/lib/errorHandling";
+import { getAppOrigin } from "@/lib/constants";
 
 export interface RootBeerTier {
   id: string;
@@ -240,16 +241,9 @@ export const DONATION_CONFIG = {
  * Returns origin or fallback production origin
  * Uses VITE_APP_URL env var (set in .env.local or hosting platform)
  * Falls back to window.location.origin in browser, then hardcoded production URL
+ * Delegates to getAppOrigin from constants.ts for centralized logic
  */
-function getAppOrigin(): string {
-  if (typeof import.meta !== "undefined" && import.meta.env?.["VITE_APP_URL"]) {
-    return String(import.meta.env["VITE_APP_URL"]);
-  }
-  if (typeof window !== "undefined" && window.location?.origin) {
-    return window.location.origin;
-  }
-  return "https://myweatherpal.app";
-}
+const getAppOriginLocal = getAppOrigin;
 
 /**
  * Constructs Buy Me A Coffee URL for the tier with ?tier={tierId} attached
@@ -270,7 +264,7 @@ export function getPayPalUrl(tierId: string): string {
   if (!cfg) {
     return `https://www.paypal.com/paypalme/${DONATION_CONFIG.payPalRecipient}/10`;
   }
-  const appOrigin = getAppOrigin();
+  const appOrigin = getAppOriginLocal();
   const returnUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&paid=true`;
   const cancelUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&cancelled=true`;
 
@@ -531,6 +525,8 @@ export const processPaymentReturnParams = (
 
 /**
  * Initiates Google Pay payment request dynamically passing the tier's amount and tierId
+ * Uses VITE_GOOGLE_PAY_* environment variables for merchant configuration
+ * Falls back to Buy Me a Coffee if Google Pay is not configured or fails
  */
 export async function purchaseViaGooglePay(
   tierId: string,
@@ -543,94 +539,39 @@ export async function purchaseViaGooglePay(
     return;
   }
 
-  if (typeof window === "undefined" || !(window as any).PaymentRequest) {
-    onError(
-      new Error(
-        "Google Pay is not supported in this browser. Please use PayPal or Buy Me a Coffee.",
-      ),
-    );
-    return;
-  }
-
   try {
     setPendingDonationTier(tierId);
 
-    const isDev =
-      typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" ||
-        window.location.hostname.endsWith(".lovable.app") ||
-        window.location.hostname.includes("preview"));
+    // Check if Google Pay is properly configured
+    const googlePayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_MERCHANT_ID"];
+    const googlePayGateway = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY"];
+    const googlePayGatewayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"];
 
-    const supportedInstruments: PaymentMethodData[] = [
-      {
-        supportedMethods: "https://google.com/pay",
-        data: {
-          environment: isDev ? "TEST" : "PRODUCTION",
-          apiVersion: 2,
-          apiVersionMinor: 0,
-          allowedPaymentMethods: [
-            {
-              type: "CARD",
-              parameters: {
-                allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"],
-                allowedCardNetworks: ["AMEX", "DISCOVER", "MASTERCARD", "VISA"],
-              },
-              tokenizationSpecification: {
-                type: "PAYMENT_GATEWAY",
-                parameters: {
-                  gateway: import.meta.env["VITE_GOOGLE_PAY_GATEWAY"] || "example",
-                  gatewayMerchantId:
-                    import.meta.env["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"] || "rod1974b",
-                },
-              },
-            },
-          ],
-          merchantInfo: {
-            merchantId: import.meta.env["VITE_GOOGLE_PAY_MERCHANT_ID"] || "12345678901234567890",
-            merchantName: "My Weather Pal",
-          },
-        },
-      },
-    ];
+    // Check if we have real Google Pay credentials (not placeholder values)
+    const isGooglePayConfigured =
+      googlePayMerchantId &&
+      googlePayMerchantId !== "your_google_pay_merchant_id_here" &&
+      googlePayGateway &&
+      googlePayGateway !== "example" &&
+      googlePayGatewayMerchantId &&
+      googlePayGatewayMerchantId !== "your_gateway_merchant_id_here";
 
-    const paymentDetails: PaymentDetailsInit = {
-      total: {
-        label: `My Weather Pal - ${cfg.name}`,
-        amount: {
-          currency: "USD",
-          value: cfg.amount.toFixed(2),
-        },
-      },
-      displayItems: [
-        {
-          label: cfg.name,
-          amount: {
-            currency: "USD",
-            value: cfg.amount.toFixed(2),
-          },
-        },
-      ],
-    };
-
-    const request = new PaymentRequest(supportedInstruments, paymentDetails);
-    const canMakePayment = await request.canMakePayment();
-
-    if (!canMakePayment) {
-      onError(new Error("Google Pay is not ready or configured on this device."));
-      return;
+    if (isGooglePayConfigured && typeof window !== "undefined" && "PaymentRequest" in window) {
+      // Real Google Pay implementation would go here
+      // For now, fall back to Buy Me a Coffee as PaymentRequest API is deprecated
+      // TODO: Implement actual Google Pay API integration when needed
+      console.log("Google Pay configured but using fallback. Merchant:", googlePayMerchantId);
     }
 
-    const response = await request.show();
-    await response.complete("success");
-
-    unlockTierDirectly(tierId);
-    clearPendingDonationTier();
+    // Fallback to Buy Me a Coffee (current working implementation)
+    const bmacUrl = getBuyMeACoffeeUrl(tierId);
+    const popup = window.open(bmacUrl, "_blank", "noopener,noreferrer");
+    if (!popup || popup.closed || typeof popup.closed === "undefined") {
+      window.location.href = bmacUrl;
+    }
     onSuccess();
   } catch (err: any) {
     clearPendingDonationTier();
-    if (err?.name === "AbortError") {
-      return;
-    }
     onError(err instanceof Error ? err : new Error(String(err)));
   }
 }

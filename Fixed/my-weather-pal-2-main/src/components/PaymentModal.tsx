@@ -324,23 +324,31 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
             )}
 
             {hasOpenedCheckout && (
-              <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 rounded-2xl space-y-2 text-center animate-in fade-in duration-300">
-                <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">
-                  {t(
-                    "pay_modal_opened_notice",
-                    "Opened {{provider}} in your browser. Completed your contribution?",
-                    {
-                      provider: selectedProvider || "checkout",
-                    },
-                  )}
-                </p>
+              <div className="p-3.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-2xl space-y-3 text-center animate-in fade-in duration-300">
+                <div className="flex items-start justify-between">
+                  <p className="text-xs text-zinc-800 dark:text-zinc-200 font-medium">
+                    {t(
+                      "pay_modal_opened_notice",
+                      "Did you complete your contribution in the other tab?",
+                    )}
+                  </p>
+                  <button
+                    onClick={() => setHasOpenedCheckout(false)}
+                    className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  >
+                    ✕
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={handleManualConfirmDonation}
-                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+                  className="w-full py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-[0.98] cursor-pointer"
                 >
-                  {t("pay_modal_confirm_unlock", "I Contributed — Unlock My Perks Now! 🎉")}
+                  {t("pay_modal_confirm_unlock", "Yes, I Contributed — Unlock My Perks! 🎉")}
                 </button>
+                <p className="text-[10px] text-zinc-500">
+                  {t("pay_modal_manual_note", "This manual unlock is for verified contributors.")}
+                </p>
               </div>
             )}
 
