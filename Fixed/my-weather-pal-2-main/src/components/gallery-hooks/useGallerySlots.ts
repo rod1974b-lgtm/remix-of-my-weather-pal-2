@@ -6,9 +6,11 @@ import type { SavedItem } from "@/lib/wallpaperStorage";
 import type { UserSlotLimits } from "@/components/AiGalleryModal";
 
 export function useGallerySlots(isOpen: boolean) {
-  const [slotLimits, setSlotLimits] = useState<UserSlotLimits>(() => getUserSlotLimits());
-  const [savedArtworks, setSavedArtworks] = useState<SavedItem[]>([]);
-
+  // Defined first: the useState initialiser below calls it. Declaring it after
+  // that initialiser is a temporal-dead-zone ReferenceError - React runs the
+  // lazy initialiser on the first render, `getUserSlotLimits` is a `const` that
+  // has not been initialised yet, and opening the Gallery throws.
+  // (backup: Fixed/backups-2026-12-07/useGallerySlots.ts.pre-tdz-fix.BROKEN-do-not-copy.bak)
   const getUserSlotLimits = useCallback((): UserSlotLimits => {
     if (typeof window === "undefined") {
       return {
@@ -77,6 +79,9 @@ export function useGallerySlots(isOpen: boolean) {
       isUnlimited: false
     };
   }, []);
+
+  const [slotLimits, setSlotLimits] = useState<UserSlotLimits>(() => getUserSlotLimits());
+  const [savedArtworks, setSavedArtworks] = useState<SavedItem[]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
