@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Application architecture
+- Set one CSP response header with hashes of the exact inline scripts emitted in each HTML response and disable HTML caching; this permits framework bootstrap without allowing arbitrary inline scripts or relying on request-option forwarding by hosting adapters.
 - Keep weather lookup client-side through Open-Meteo and cache only the latest forecast in browser storage, because the app is intentionally account-free and private.
 - Do not register a service worker; public/sw.js is a self-destructing stub and the root unregisters leftovers, because an old offline cache kept serving a crashing outdated build.
 - Sunrise/sunset values are stored as locale-formatted clock strings that may carry AM/PM; parse them with the AM/PM-aware helper in src/lib/astronomy.ts, never a bare HH:MM regex, because a 12-hour string shifts solar times by 12 hours and breaks daylight remaining.

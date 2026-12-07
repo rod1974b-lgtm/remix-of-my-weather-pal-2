@@ -1,8 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { axe, toHaveNoViolations } from "axe-core";
-
-// Extend Vitest's expect with axe matchers
-expect.extend(toHaveNoViolations);
+import axe from "axe-core";
 
 describe("Accessibility Audit", () => {
   // Mock DOM environment
@@ -95,7 +92,7 @@ describe("Accessibility Audit", () => {
         <div id="duplicate">First</div>
         <div id="duplicate">Second</div>
       `;
-      const results = await axe.run(container);
+      const results = await axe.run(container, { runOnly: { type: "rule", values: ["duplicate-id"] } });
       const violations = results.violations.filter(v => v.id === "duplicate-id");
       expect(violations.length).toBeGreaterThan(0);
     });
@@ -112,9 +109,9 @@ describe("Accessibility Audit", () => {
       container.innerHTML = `
         <button>Focusable button</button>
         <a href="#">Focusable link</a>
-        <input type="text" />
-        <select><option>Option</option></select>
-        <textarea></textarea>
+        <input type="text" aria-label="City" />
+        <select aria-label="Units"><option>Option</option></select>
+        <textarea aria-label="Notes"></textarea>
       `;
       const results = await axe.run(container);
       // All these elements should be keyboard accessible by default

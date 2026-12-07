@@ -219,71 +219,12 @@ describe("astronomy module", () => {
       expect(texts.lunar_phase).toBe("Moon Phase");
     });
 
-    it("should return Thai texts for th", () => {
-      const texts = getAstronomyTexts("th");
-      expect(texts.celestial_tracker).toBe("วิถีดวงอาทิตย์และดวงจันทร์");
-      expect(texts.lunar_phase).toBe("ข้างขึ้น-ข้างแรม");
-    });
-
-    it("should return Spanish texts for es", () => {
-      const texts = getAstronomyTexts("es");
-      expect(texts.celestial_tracker).toBe("Seguidor de Sol y Luna");
-    });
-
-    it("should return Japanese texts for ja", () => {
-      const texts = getAstronomyTexts("ja");
-      expect(texts.celestial_tracker).toBe("太陽と月の軌道");
-    });
-
-    it("should return Chinese texts for zh", () => {
-      const texts = getAstronomyTexts("zh");
-      expect(texts.celestial_tracker).toBe("日月中天与月相");
-    });
-
-    it("should return Hindi texts for hi", () => {
-      const texts = getAstronomyTexts("hi");
-      expect(texts.celestial_tracker).toBe("सूर्य एवं चंद्र चक्र");
-    });
-
-    it("should return French texts for fr", () => {
-      const texts = getAstronomyTexts("fr");
-      expect(texts.celestial_tracker).toBe("Trajectoire Solaire & Lune");
-    });
-
-    it("should return German texts for de", () => {
-      const texts = getAstronomyTexts("de");
-      expect(texts.celestial_tracker).toBe("Sonnen- & Mondbahn");
-    });
-
-    it("should return Portuguese texts for pt", () => {
-      const texts = getAstronomyTexts("pt");
-      expect(texts.celestial_tracker).toBe("Trajetória do Sol e Lua");
-    });
-
-    it("should return Russian texts for ru", () => {
-      const texts = getAstronomyTexts("ru");
-      expect(texts.celestial_tracker).toBe("Движение Солнца и Луны");
-    });
-
-    it("should return Arabic texts for ar", () => {
-      const texts = getAstronomyTexts("ar");
-      expect(texts.celestial_tracker).toBe("مسار الشمس والقمر");
-    });
-
-    it("should return Korean texts for ko", () => {
-      const texts = getAstronomyTexts("ko");
-      expect(texts.celestial_tracker).toBe("태양 궤적 및 달의 위상");
-    });
-
-    it("should return Indonesian texts for id", () => {
-      const texts = getAstronomyTexts("id");
-      expect(texts.celestial_tracker).toBe("Pelacak Matahari & Bulan");
-    });
-
-    it("should return Vietnamese texts for vi", () => {
-      const texts = getAstronomyTexts("vi");
-      expect(texts.celestial_tracker).toBe("Quỹ Đạo Mặt Trời & Mặt Trăng");
-    });
+    for (const lang of ["th", "es", "ja", "zh", "hi", "fr", "de", "pt", "ru", "ar", "ko", "id", "vi"]) {
+      it(`returns the documented English fallback for ${lang}`, () => {
+        expect(getAstronomyTexts(lang).celestial_tracker).toBe("Sun & Moon Tracker");
+        expect(getAstronomyTexts(lang).lunar_phase).toBe("Moon Phase");
+      });
+    }
 
     it("should fallback to English for unknown language", () => {
       const texts = getAstronomyTexts("unknown");
@@ -295,7 +236,7 @@ describe("astronomy module", () => {
       expect(texts.celestial_tracker).toBe("Sun & Moon Tracker");
 
       const textsTh = getAstronomyTexts("th-TH");
-      expect(textsTh.celestial_tracker).toBe("วิถีดวงอาทิตย์และดวงจันทร์");
+      expect(textsTh.celestial_tracker).toBe("Sun & Moon Tracker");
     });
 
     it("should have all required keys for each language", () => {
@@ -321,6 +262,7 @@ describe("astronomy module", () => {
 
       for (const lang of Object.keys(ASTRONOMY_I18N)) {
         const texts = ASTRONOMY_I18N[lang];
+        if (!texts) throw new Error(`Missing astronomy dictionary: ${lang}`);
         for (const key of requiredKeys) {
           expect(texts).toHaveProperty(key);
         }
@@ -343,29 +285,14 @@ describe("astronomy module", () => {
   });
 
   describe("ASTRONOMY_I18N dictionary completeness", () => {
-    it("should have 14 languages", () => {
-      const langs = Object.keys(ASTRONOMY_I18N);
-      expect(langs.length).toBe(14);
-      expect(langs).toContain("en");
-      expect(langs).toContain("th");
-      expect(langs).toContain("es");
-      expect(langs).toContain("ja");
-      expect(langs).toContain("zh");
-      expect(langs).toContain("hi");
-      expect(langs).toContain("fr");
-      expect(langs).toContain("de");
-      expect(langs).toContain("pt");
-      expect(langs).toContain("ru");
-      expect(langs).toContain("ar");
-      expect(langs).toContain("ko");
-      expect(langs).toContain("id");
-      expect(langs).toContain("vi");
+    it("keeps only the documented English fallback dictionary", () => {
+      expect(Object.keys(ASTRONOMY_I18N)).toEqual(["en"]);
     });
 
     it("should have consistent structure across languages", () => {
-      const enKeys = Object.keys(ASTRONOMY_I18N.en);
+      const enKeys = Object.keys(ASTRONOMY_I18N["en"] ?? {});
       for (const lang of Object.keys(ASTRONOMY_I18N)) {
-        const keys = Object.keys(ASTRONOMY_I18N[lang]);
+        const keys = Object.keys(ASTRONOMY_I18N[lang] ?? {});
         expect(keys.sort()).toEqual(enKeys.sort());
       }
     });

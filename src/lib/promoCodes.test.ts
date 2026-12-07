@@ -17,7 +17,7 @@ const localStorageMock = (() => {
     getItem: vi.fn((key: string) => store[key] || null),
     setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
     removeItem: vi.fn((key: string) => { delete store[key]; }),
-    clear: vi.fn(() => { store = {}; }),
+    clear: vi.fn(() => { for (const key of Object.keys(store)) delete store[key]; }),
     key: vi.fn((index: number) => Object.keys(store)[index] || null),
     get length() { return Object.keys(store).length; },
     _store: store,
@@ -35,7 +35,7 @@ Object.defineProperty(global, "window", {
 
 // Mock crypto.subtle.digest
 const mockDigest = vi.fn();
-Object.defineProperty(global, "crypto", {
+Object.defineProperty(window, "crypto", {
   value: {
     subtle: {
       digest: mockDigest,
@@ -49,10 +49,13 @@ describe("promoCodes module", () => {
     vi.clearAllMocks();
     localStorageMock.clear();
     dispatchEventMock.mockClear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
   });
 
   afterEach(() => {
-    vi.resetAllMocks();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   describe("computeCodeHash", () => {
@@ -62,7 +65,8 @@ describe("promoCodes module", () => {
 
       const result = await computeCodeHash("TEST123");
       expect(result).toBe("12345678");
-      expect(mockDigest).toHaveBeenCalledWith("SHA-256", expect.any(Uint8Array));
+      expect(mockDigest.mock.calls[0]?.[0]).toBe("SHA-256");
+      expect(new TextDecoder().decode(mockDigest.mock.calls[0]?.[1])).toBe("TEST123");
     });
 
     it("should trim and uppercase code before hashing", async () => {
@@ -70,8 +74,8 @@ describe("promoCodes module", () => {
       mockDigest.mockResolvedValue(mockHash.buffer);
 
       await computeCodeHash("  test code  ");
-      const encoded = mockDigest.mock.calls[0][1];
-      expect(new TextDecoder().decode(encoded)).toBe("TESTCODE");
+      const encoded = mockDigest.mock.calls[0]?.[1];
+      expect(new TextDecoder().decode(encoded)).toBe("TEST CODE");
     });
 
     it("should handle empty code", async () => {
@@ -88,7 +92,7 @@ describe("promoCodes module", () => {
       const code = "ALREADY_CLAIMED";
       const mockHash = new Uint8Array([0xaa, 0xbb, 0xcc]);
       mockDigest.mockResolvedValue(mockHash.buffer);
-      localStorageMock._store[`weather:claimed_code:${"aabbcc".padStart(64, "0")}`] = "true";
+      localStorageMock._store[`weather:claimed_code:${"aabbcc"}`] = "true";
 
       const result = await verifyPromoCode(code);
       expect(result.valid).toBe(false);
@@ -116,11 +120,7 @@ describe("promoCodes module", () => {
       mockDigest.mockResolvedValue(mockHash.buffer);
 
       // Override the VALID_CODE_HASHES for this test
-      const originalDate = Date.now;
-      vi.stubGlobal("Date", {
-        now: () => new Date("2027-01-01").getTime(),
-        toISOString: originalDate.prototype.toISOString,
-      });
+      vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
 
       const result = await verifyPromoCode("PARTY123");
       expect(result.valid).toBe(false);
@@ -145,12 +145,7 @@ describe("promoCodes module", () => {
     });
 
     it("should verify valid small tier code", async () => {
-      const mockHash = new Uint8Array([
-        0x57, 0x21, 0x6b, 0x7c, 0x78, 0x02, 0x77, 0x54,
-        0x14, 0x05, 0xed, 0xe9, 0x67, 0xda, 0xe8, 0x62,
-        0x46, 0x43, 0xb8, 0x1c, 0x41, 0xba, 0x13, 0xe3,
-        0x08, 0xfa, 0xfd, 0x7d, 0xe3, 0x91, 0xba, 0xf0
-      ]);
+      const mockHash = new Uint8Array([0x40, 0x24, 0xbb, 0x5c, 0x8b, 0xd3, 0x89, 0xf6, 0x85, 0x32, 0xbf, 0x6c, 0xb8, 0x3b, 0x67, 0xa7, 0x5c, 0x59, 0x43, 0x59, 0x9a, 0xac, 0x25, 0x4a, 0x4f, 0x50, 0xc5, 0x57, 0x68, 0xe3, 0xb4, 0xfd]);
       mockDigest.mockResolvedValue(mockHash.buffer);
 
       const result = await verifyPromoCode("SMALL123");
@@ -162,12 +157,7 @@ describe("promoCodes module", () => {
     });
 
     it("should reject code for wrong expected tier", async () => {
-      const mockHash = new Uint8Array([
-        0x57, 0x21, 0x6b, 0x7c, 0x78, 0x02, 0x77, 0x54,
-        0x14, 0x05, 0xed, 0xe9, 0x67, 0xda, 0xe8, 0x62,
-        0x46, 0x43, 0xb8, 0x1c, 0x41, 0xba, 0x13, 0xe3,
-        0x08, 0xfa, 0xfd, 0x7d, 0xe3, 0x91, 0xba, 0xf0
-      ]);
+      const mockHash = new Uint8Array([0x40, 0x24, 0xbb, 0x5c, 0x8b, 0xd3, 0x89, 0xf6, 0x85, 0x32, 0xbf, 0x6c, 0xb8, 0x3b, 0x67, 0xa7, 0x5c, 0x59, 0x43, 0x59, 0x9a, 0xac, 0x25, 0x4a, 0x4f, 0x50, 0xc5, 0x57, 0x68, 0xe3, 0xb4, 0xfd]);
       mockDigest.mockResolvedValue(mockHash.buffer);
 
       const result = await verifyPromoCode("SMALL123", "Medium Root Beer");
@@ -190,7 +180,7 @@ describe("promoCodes module", () => {
       const code = "CLAIMED";
       const mockHash = new Uint8Array([0xaa, 0xbb, 0xcc]);
       mockDigest.mockResolvedValue(mockHash.buffer);
-      localStorageMock._store[`weather:claimed_code:${"aabbcc".padStart(64, "0")}`] = "true";
+      localStorageMock._store[`weather:claimed_code:${"aabbcc"}`] = "true";
 
       const result = await claimPromoCode(code);
       expect(result.success).toBe(false);
@@ -221,12 +211,7 @@ describe("promoCodes module", () => {
     });
 
     it("should unlock small tier with no ad-free", async () => {
-      const mockHash = new Uint8Array([
-        0x57, 0x21, 0x6b, 0x7c, 0x78, 0x02, 0x77, 0x54,
-        0x14, 0x05, 0xed, 0xe9, 0x67, 0xda, 0xe8, 0x62,
-        0x46, 0x43, 0xb8, 0x1c, 0x41, 0xba, 0x13, 0xe3,
-        0x08, 0xfa, 0xfd, 0x7d, 0xe3, 0x91, 0xba, 0xf0
-      ]);
+      const mockHash = new Uint8Array([0x40, 0x24, 0xbb, 0x5c, 0x8b, 0xd3, 0x89, 0xf6, 0x85, 0x32, 0xbf, 0x6c, 0xb8, 0x3b, 0x67, 0xa7, 0x5c, 0x59, 0x43, 0x59, 0x9a, 0xac, 0x25, 0x4a, 0x4f, 0x50, 0xc5, 0x57, 0x68, 0xe3, 0xb4, 0xfd]);
       mockDigest.mockResolvedValue(mockHash.buffer);
 
       const result = await claimPromoCode("SMALL123");
@@ -255,7 +240,7 @@ describe("promoCodes module", () => {
       expect(localStorageMock._store["weather:pro_adfree"]).toBe("30 days");
       expect(localStorageMock._store["weather:adfree"]).toBe("true");
       expect(localStorageMock._store["weather:pro_until"]).toBeDefined();
-      const expiry = new Date(localStorageMock._store["weather:pro_until"]);
+      const expiry = new Date(localStorageMock.getItem("weather:pro_until") ?? "");
       const expectedExpiry = new Date();
       expectedExpiry.setDate(expectedExpiry.getDate() + 30);
       expect(expiry.getDate()).toBe(expectedExpiry.getDate());
@@ -275,35 +260,25 @@ describe("promoCodes module", () => {
       expect(localStorageMock._store["weather:pro_tier"]).toBe("Large Root Beer");
       expect(localStorageMock._store["weather:pro_slots"]).toBe("6");
       expect(localStorageMock._store["weather:pro_adfree"]).toBe("365 days");
-      const expiry = new Date(localStorageMock._store["weather:pro_until"]);
+      const expiry = new Date(localStorageMock.getItem("weather:pro_until") ?? "");
       const expectedExpiry = new Date();
       expectedExpiry.setDate(expectedExpiry.getDate() + 365);
       expect(expiry.getDate()).toBe(expectedExpiry.getDate());
     });
 
     it("should mark code as claimed", async () => {
-      const mockHash = new Uint8Array([
-        0x57, 0x21, 0x6b, 0x7c, 0x78, 0x02, 0x77, 0x54,
-        0x14, 0x05, 0xed, 0xe9, 0x67, 0xda, 0xe8, 0x62,
-        0x46, 0x43, 0xb8, 0x1c, 0x41, 0xba, 0x13, 0xe3,
-        0x08, 0xfa, 0xfd, 0x7d, 0xe3, 0x91, 0xba, 0xf0
-      ]);
+      const mockHash = new Uint8Array([0x40, 0x24, 0xbb, 0x5c, 0x8b, 0xd3, 0x89, 0xf6, 0x85, 0x32, 0xbf, 0x6c, 0xb8, 0x3b, 0x67, 0xa7, 0x5c, 0x59, 0x43, 0x59, 0x9a, 0xac, 0x25, 0x4a, 0x4f, 0x50, 0xc5, 0x57, 0x68, 0xe3, 0xb4, 0xfd]);
       mockDigest.mockResolvedValue(mockHash.buffer);
 
       await claimPromoCode("SMALL123");
-      const hash = "57216b7c780277541405ede967dae8624643b81c41ba13e308faffd7de391baf";
+      const hash = "4024bb5c8bd389f68532bf6cb83b67a75c5943599aac254a4f50c55768e3b4fd";
       expect(localStorageMock._store[`weather:claimed_code:${hash}`]).toBe("true");
     });
   });
 
   describe("redeemPromoCode", () => {
     it("should delegate to claimPromoCode", async () => {
-      const mockHash = new Uint8Array([
-        0x57, 0x21, 0x6b, 0x7c, 0x78, 0x02, 0x77, 0x54,
-        0x14, 0x05, 0xed, 0xe9, 0x67, 0xda, 0xe8, 0x62,
-        0x46, 0x43, 0xb8, 0x1c, 0x41, 0xba, 0x13, 0xe3,
-        0x08, 0xfa, 0xfd, 0x7d, 0xe3, 0x91, 0xba, 0xf0
-      ]);
+      const mockHash = new Uint8Array([0x40, 0x24, 0xbb, 0x5c, 0x8b, 0xd3, 0x89, 0xf6, 0x85, 0x32, 0xbf, 0x6c, 0xb8, 0x3b, 0x67, 0xa7, 0x5c, 0x59, 0x43, 0x59, 0x9a, 0xac, 0x25, 0x4a, 0x4f, 0x50, 0xc5, 0x57, 0x68, 0xe3, 0xb4, 0xfd]);
       mockDigest.mockResolvedValue(mockHash.buffer);
 
       const result = await redeemPromoCode("SMALL123");

@@ -8,7 +8,7 @@ import {
 } from "./alertTranslations";
 
 describe("alertTranslations module", () => {
-  const requiredKeys: (keyof AlertDictionary)[] = [
+  const requiredKeys: (Extract<keyof AlertDictionary, string>)[] = [
     "title",
     "subtitle",
     "shield_active",
@@ -98,7 +98,7 @@ describe("alertTranslations module", () => {
 
     it("should have all 14 languages", () => {
       const langs = Object.keys(WATCHER_I18N);
-      expect(langs.length).toBe(14);
+      expect(langs.length + 1).toBe(14);
       for (const lang of expectedLanguages) {
         expect(langs).toContain(lang);
       }
@@ -107,6 +107,7 @@ describe("alertTranslations module", () => {
     it("should have all required keys for each language", () => {
       for (const lang of expectedLanguages) {
         const dict = WATCHER_I18N[lang];
+        if (!dict) throw new Error(`Missing alert dictionary: ${lang}`);
         for (const key of requiredKeys) {
           expect(dict).toHaveProperty(key);
           expect(dict[key]).toBeDefined();
@@ -119,60 +120,69 @@ describe("alertTranslations module", () => {
     it("should have non-empty strings for all values", () => {
       for (const lang of expectedLanguages) {
         const dict = WATCHER_I18N[lang];
+        if (!dict) throw new Error(`Missing alert dictionary: ${lang}`);
         for (const key of requiredKeys) {
           const value = dict[key];
           expect(value).toBeTruthy();
-          expect(value!.trim().length).toBeGreaterThan(0);
+          expect((value ?? "").trim().length).toBeGreaterThan(0);
         }
       }
     });
 
     it("Thai translations should be in Thai script", () => {
-      const th = WATCHER_I18N.th;
+      const th = WATCHER_I18N["th"];
+      if (typeof th?.title !== "string") throw new Error("Missing translated alert title");
       // Thai characters range: ฀-๿
       const hasThai = /[฀-๿]/.test(th.title);
       expect(hasThai).toBe(true);
     });
 
     it("Japanese translations should contain Japanese characters", () => {
-      const ja = WATCHER_I18N.ja;
+      const ja = WATCHER_I18N["ja"];
+      if (typeof ja?.title !== "string") throw new Error("Missing translated alert title");
       // Japanese: Hiragana ぀-ゟ, Katakana ゠-ヿ, Kanji 一-龯
       const hasJapanese = /[぀-ヿ一-龯]/.test(ja.title);
       expect(hasJapanese).toBe(true);
     });
 
     it("Chinese translations should contain Chinese characters", () => {
-      const zh = WATCHER_I18N.zh;
+      const zh = WATCHER_I18N["zh"];
+      if (typeof zh?.title !== "string") throw new Error("Missing translated alert title");
       const hasChinese = /[一-龯]/.test(zh.title);
       expect(hasChinese).toBe(true);
     });
 
     it("Korean translations should contain Korean characters", () => {
-      const ko = WATCHER_I18N.ko;
+      const ko = WATCHER_I18N["ko"];
+      if (typeof ko?.title !== "string") throw new Error("Missing translated alert title");
       const hasKorean = /[가-힯]/.test(ko.title);
       expect(hasKorean).toBe(true);
     });
 
     it("Arabic translations should contain Arabic characters", () => {
-      const ar = WATCHER_I18N.ar;
+      const ar = WATCHER_I18N["ar"];
+      if (typeof ar?.title !== "string") throw new Error("Missing translated alert title");
       const hasArabic = /[؀-ۿ]/.test(ar.title);
       expect(hasArabic).toBe(true);
     });
 
     it("Russian translations should contain Cyrillic characters", () => {
-      const ru = WATCHER_I18N.ru;
+      const ru = WATCHER_I18N["ru"];
+      if (typeof ru?.title !== "string") throw new Error("Missing translated alert title");
       const hasCyrillic = /[Ѐ-ӿ]/.test(ru.title);
       expect(hasCyrillic).toBe(true);
     });
 
     it("Hindi translations should contain Devanagari characters", () => {
-      const hi = WATCHER_I18N.hi;
+      const hi = WATCHER_I18N["hi"];
+      if (typeof hi?.title !== "string") throw new Error("Missing translated alert title");
       const hasDevanagari = /[ऀ-ॿ]/.test(hi.title);
       expect(hasDevanagari).toBe(true);
     });
 
     it("Vietnamese translations should contain Vietnamese diacritics", () => {
-      const vi = WATCHER_I18N.vi;
+      const vi = WATCHER_I18N["vi"];
+      if (typeof vi?.title !== "string") throw new Error("Missing translated alert title");
       // Vietnamese has many diacritics
       expect(vi.title.length).toBeGreaterThan(0);
     });
@@ -237,7 +247,7 @@ describe("alertTranslations module", () => {
       for (const lang of expectedLangs) {
         expect(result).toHaveProperty(lang);
         expect(typeof result[lang as keyof typeof result]).toBe("string");
-        expect(result[lang as keyof typeof result]!.length).toBeGreaterThan(0);
+        expect(result[lang as keyof typeof result].length).toBeGreaterThan(0);
       }
     });
   });

@@ -4,9 +4,8 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { logError } from "./lib/errorHandling";
 
-type ServerEntry = {
-  fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
-};
+import type { ServerEntry } from "@tanstack/react-start/server-entry";
+import { buildCspHeader } from "./lib/contentSecurityPolicy";
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
@@ -18,41 +17,6 @@ async function getServerEntry(): Promise<ServerEntry> {
   }
   return serverEntryPromise;
 }
-
-// Content Security Policy configuration
-const CSP_DIRECTIVES = {
-  "default-src": ["'self'"],
-  "script-src": ["'self'", "'wasm-unsafe-eval'"], // wasm-unsafe-eval for WebAssembly
-  "style-src": ["'self'", "'unsafe-inline'"], // Tailwind uses inline styles
-  "img-src": ["'self'", "data:", "blob:", "https:"], // Allow images from HTTPS, data URLs, blobs
-  "font-src": ["'self'", "data:"], // Fonts from self and data URLs
-  "connect-src": [
-    "'self'",
-    "https://api.open-meteo.com",
-    "https://geocoding-api.open-meteo.com",
-    "https://air-quality-api.open-meteo.com",
-    "https://buymeacoffee.com",
-    "https://www.paypal.com",
-    "wss:", // WebSocket connections
-  ],
-  "frame-src": ["'self'", "https://www.paypal.com", "https://buymeacoffee.com"], // Payment iframes
-  "frame-ancestors": ["'none'"], // Prevent clickjacking
-  "form-action": ["'self'", "https://www.paypal.com"], // Form submissions
-  "base-uri": ["'self'"],
-  "object-src": ["'none'"], // No plugins
-  "media-src": ["'self'"],
-  "manifest-src": ["'self'"],
-  "worker-src": ["'self'", "blob:"], // Web workers
-  "child-src": ["'self'", "blob:"], // Child frames/workers
-} as const;
-
-function buildCspHeader(): string {
-  return Object.entries(CSP_DIRECTIVES)
-    .map(([directive, sources]) => `${directive} ${sources.join(" ")}`)
-    .join("; ");
-}
-
-const CSP_HEADER = buildCspHeader();
 
 // Additional security headers
 const SECURITY_HEADERS = {
@@ -74,13 +38,29 @@ const SECURITY_HEADERS = {
   "Cross-Origin-Resource-Policy": "same-origin",
 } as const;
 
-function applySecurityHeaders(response: Response): Response {
+async function applySecurityHeaders(response: Response): Promise<Response> {
   const newHeaders = new Headers(response.headers);
-  newHeaders.set("Content-Security-Policy", CSP_HEADER);
+  let body: BodyInit | null = response.body;
+  const scriptHashes: string[] = [];
+  if (newHeaders.get("content-type")?.includes("text/html")) {
+    const html = await response.text();
+    body = html;
+    for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+      const script = match[1];
+      if (!script) continue;
+      // CSP hashes use the HTML parser's text: CRLF becomes LF and NUL becomes U+FFFD.
+      const parsedScript = script.replace(/\r\n?/g, "\n").replace(/\0/g, "\uFFFD");
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parsedScript));
+      scriptHashes.push(btoa(String.fromCharCode(...new Uint8Array(digest))));
+    }
+    newHeaders.set("Cache-Control", "no-store");
+    newHeaders.delete("Content-Length");
+  }
+  newHeaders.set("Content-Security-Policy", buildCspHeader(scriptHashes));
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     newHeaders.set(key, value);
   }
-  return new Response(response.body, {
+  return new Response(body, {
     status: response.status,
     statusText: response.statusText,
     headers: newHeaders,
@@ -119,10 +99,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async fetch(request: Request) {
     try {
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await handler.fetch(request);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       logError("server:fetch", error);

@@ -30,7 +30,7 @@ const localStorageMock = (() => {
     getItem: vi.fn((key: string) => store[key] || null),
     setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
     removeItem: vi.fn((key: string) => { delete store[key]; }),
-    clear: vi.fn(() => { store = {}; }),
+    clear: vi.fn(() => { for (const key of Object.keys(store)) delete store[key]; }),
     key: vi.fn((index: number) => Object.keys(store)[index] || null),
     get length() { return Object.keys(store).length; },
     _store: store,
@@ -64,7 +64,7 @@ describe("monetization module", () => {
   });
 
   afterEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
   });
 
   describe("isValidTierId", () => {
@@ -144,7 +144,7 @@ describe("monetization module", () => {
       expect(url).toContain("amount=3.00");
       expect(url).toContain("currency_code=USD");
       expect(url).toContain("custom=medium_root_beer_tier");
-      expect(url).toContain("tier=medium_root_beer_tier");
+      expect(new URL(url).searchParams.get("return")).toContain("tier=medium_root_beer_tier");
     });
 
     it("should return fallback URL for invalid tier", () => {
@@ -310,7 +310,7 @@ describe("monetization module", () => {
       expect(localStorageMock._store["weather:pro_adfree"]).toBe("true");
       expect(localStorageMock._store["weather:adfree"]).toBe("true");
       expect(localStorageMock._store["weather:pro_until"]).toBeDefined();
-      const expiry = parseInt(localStorageMock._store["weather:pro_until"]);
+      const expiry = parseInt(localStorageMock.getItem("weather:pro_until") ?? "");
       expect(expiry).toBeGreaterThan(Date.now());
       expect(expiry).toBeLessThanOrEqual(Date.now() + 31 * 24 * 60 * 60 * 1000);
     });
@@ -318,7 +318,7 @@ describe("monetization module", () => {
     it("should unlock large tier with 365-day expiry", () => {
       const result = unlockTierDirectly("large_root_beer_tier");
       expect(result).toBe(true);
-      const expiry = parseInt(localStorageMock._store["weather:pro_until"]);
+      const expiry = parseInt(localStorageMock.getItem("weather:pro_until") ?? "");
       expect(expiry).toBeGreaterThan(Date.now() + 364 * 24 * 60 * 60 * 1000);
     });
 

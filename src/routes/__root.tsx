@@ -13,9 +13,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
 import { logError } from "@/lib/errorHandling";
-import { getCDNBaseUrl, isCDNEnabled, resolveAssetUrl } from "@/lib/cdn";
-import registerSW from "@/register-sw";
-import { FEATURE_FLAGS } from "@/lib/constants";
+import { resolveAssetUrl } from "@/lib/cdn";
 
 import "@/styles.css";
 
@@ -44,16 +42,6 @@ function getPersistedFontSize(): string {
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => {
-    // Add CDN domain to CSP if enabled
-    const cdnBaseUrl = getCDNBaseUrl();
-    const cdnEnabled = isCDNEnabled();
-    const cdnDomain = cdnEnabled && cdnBaseUrl
-      ? new URL(cdnBaseUrl).origin
-      : null;
-
-    const imgSrc = cdnDomain ? `'self' data: blob: https: ${cdnDomain}` : `'self' data: blob: https:`;
-    const fontSrc = cdnDomain ? `'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net ${cdnDomain}` : `'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net`;
-
     return {
       meta: [
         { charSet: "utf-8" },
@@ -67,29 +55,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: light)" },
         { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: dark)" },
-        // Content Security Policy
-        {
-          "http-equiv": "Content-Security-Policy",
-          content: [
-            "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
-            `font-src ${fontSrc}`,
-            `img-src ${imgSrc}`,
-            // Allow-list must mirror the hosts src/ actually fetches. Three were
-            // missing, so those features failed silently in production:
-            //   data.tmd.go.th      - TMD official weather warnings (alert ticker)
-            //   en.wikipedia.org    - gallery landmark geosearch / page images
-            //   api.bigdatacloud.net- reverse-geocode fallback for photon
-            "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://photon.komoot.io https://api.bigdatacloud.net https://api.rainviewer.com https://data.tmd.go.th https://en.wikipedia.org https://pay.google.com https://www.paypal.com https://www.sandbox.paypal.com https://buymeacoffee.com",
-            "frame-src 'self' https://pay.google.com https://www.paypal.com https://www.sandbox.paypal.com https://buymeacoffee.com",
-            "worker-src 'self' blob:",
-            "manifest-src 'self'",
-            "frame-ancestors 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-          ].join("; "),
-        },
         {
           name: "description",
           content: "Private local weather with atmospheric art. No accounts, no trackers.",
@@ -119,12 +84,6 @@ function RootShell({ children }: { children: ReactNode }) {
   // update on language change comes from the RootComponent effect below,
   // because shellComponent does not re-render on language change.
   const lang = i18n.language || "en";
-
-  // FIXED: Register service worker for PWA functionality and offline support
-  // We register the SW after the first render to ensure DOM is ready
-  useEffect(() => {
-    registerSW('/sw.js');
-  }, []);
 
   return (
     <html lang={lang} dir={getDir(lang)}>
@@ -174,9 +133,7 @@ function RootComponent() {
   }, []);
 
   // Remove any offline copy left by older versions so devices never run a stale build.
-  // Only clear caches if PWA is NOT enabled - if PWA is enabled, we want the SW to manage caches
   useEffect(() => {
-    if (!FEATURE_FLAGS.ENABLE_PWA) {
       if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
       navigator.serviceWorker
         .getRegistrations()
@@ -189,7 +146,6 @@ function RootComponent() {
           }
         })
         .catch(() => {});
-    }
   }, []);
 
   return (
