@@ -1,7 +1,6 @@
-// src/lib/i18n.test.ts
-// Vitest unit tests for i18n namespace structure
 import { describe, it, expect } from "vitest";
-import { resources, namespaces, normalizeLangCode, SUPPORTED_LANG_CODES } from "./i18n";
+import i18n, { resources, normalizeLangCode } from "./i18n";
+import { DEFAULT_NAMESPACES, getNamespaceForKey } from "./i18nNamespaces";
 
 describe("i18n module", () => {
   describe("namespaces", () => {
@@ -23,35 +22,38 @@ describe("i18n module", () => {
     });
   });
 
-  describe("resources structure", () => {
-    it("should have resources for all 14 languages", () => {
-      const langs = Object.keys(resources);
-      expect(langs.length).toBe(14);
-      expect(langs).toContain("en");
-      expect(langs).toContain("th");
-      expect(langs).toContain("es");
-      expect(langs).toContain("ja");
-      expect(langs).toContain("zh");
-      expect(langs).toContain("hi");
-      expect(langs).toContain("fr");
-      expect(langs).toContain("de");
-      expect(langs).toContain("pt");
-      expect(langs).toContain("ru");
-      expect(langs).toContain("ar");
-      expect(langs).toContain("ko");
-      expect(langs).toContain("id");
-      expect(langs).toContain("vi");
-    });
+  it("configures every current namespace", () => {
+    expect(DEFAULT_NAMESPACES).toEqual([
+      "common", "weather", "gallery", "guide", "payment", "settings",
+      "alerts", "outfit", "activity", "postcard", "errors",
+    ]);
+    expect(i18n.options.ns).toEqual(DEFAULT_NAMESPACES);
+    expect(i18n.options.defaultNS).toEqual(DEFAULT_NAMESPACES);
+    expect(i18n.options.react?.nsMode).toBe("fallback");
+  });
 
-    it("should have all namespaces for each language", () => {
-      for (const lang of Object.keys(resources)) {
-        const langResources = resources[lang];
-        for (const ns of namespaces) {
-          expect(langResources).toHaveProperty(ns);
-          expect(typeof langResources[ns]).toBe("object");
-        }
+  for (const lang of languages) {
+    it(`provides every namespace for ${lang}`, () => {
+      const dictionary = resources[lang];
+      if (!dictionary) throw new Error(`Missing language: ${lang}`);
+      for (const namespace of DEFAULT_NAMESPACES) {
+        const values = dictionary[namespace];
+        if (!values) throw new Error(`Missing namespace: ${lang}/${namespace}`);
+        expect(Object.keys(values).length).toBeGreaterThan(0);
       }
     });
+
+    it(`normalizes ${lang} and regional variants`, () => {
+      expect(normalizeLangCode(lang.toUpperCase())).toBe(lang);
+      expect(normalizeLangCode(`${lang}-XX`)).toBe(lang);
+      expect(normalizeLangCode(`${lang}_XX`)).toBe(lang);
+    });
+  }
+
+  it("rejects unsupported or invalid language inputs", () => {
+    for (const input of ["xx", "", null, undefined, 123]) {
+      expect(normalizeLangCode(input)).toBeNull();
+    }
   });
 
   describe("normalizeLangCode", () => {

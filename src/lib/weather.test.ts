@@ -42,7 +42,7 @@ describe("weather module", () => {
   });
 
   afterEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
   });
 
   const validPlace: Place = {
@@ -80,6 +80,29 @@ describe("weather module", () => {
     hourly: [],
     daily: [],
   };
+
+    const mockWeather: Weather = {
+      place: validPlace,
+      fetchedAt: Date.now(),
+      unit: "metric",
+      current: {
+        temp: 30,
+        code: 0,
+        wind: 5,
+        wind_speed: 5,
+        feels: 32,
+        humidity: 70,
+        uv: 8,
+        uvIndex: 8,
+        precipitation: 0,
+        pressure: 1013,
+        vis: 10,
+        is_day: 1,
+      },
+      sun: { sunrise: "06:30", sunset: "18:30" },
+      hourly: [],
+      daily: [],
+    };
 
   describe("isValidPlace", () => {
     it("should return true for valid place", () => {

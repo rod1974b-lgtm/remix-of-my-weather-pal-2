@@ -156,9 +156,7 @@ function RootComponent() {
   }, []);
 
   // Remove any offline copy left by older versions so devices never run a stale build.
-  // Only clear caches if PWA is NOT enabled - if PWA is enabled, we want the SW to manage caches
   useEffect(() => {
-    if (!FEATURE_FLAGS.ENABLE_PWA) {
       if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
       navigator.serviceWorker
         .getRegistrations()
@@ -171,7 +169,6 @@ function RootComponent() {
           }
         })
         .catch(() => {});
-    }
   }, []);
 
   return (
