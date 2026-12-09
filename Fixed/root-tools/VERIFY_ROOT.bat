@@ -82,8 +82,8 @@ if errorlevel 1 (
   echo [FAIL] cannot create "%APPTREE%"
   goto report
 )
-xcopy /i /q /y "%ROOT%\src" "%APPTREE%\src" >nul
-xcopy /i /q /y "%ROOT%\public" "%APPTREE%\public" >nul
+xcopy /i /q /y /s "%ROOT%\src" "%APPTREE%\src" >nul
+xcopy /i /q /y /s "%ROOT%\public" "%APPTREE%\public" >nul
 copy /y "%ROOT%\tsconfig.json" "%APPTREE%\" >nul
 copy /y "%ROOT%\package.json" "%APPTREE%\" >nul
 copy /y "%ROOT%\eslint.config.js" "%APPTREE%\" >nul
@@ -103,7 +103,7 @@ rem "two levels above their own folder", so they must sit above a
 rem copy of ROOT's public\ or they silently test Fixed instead.
 mkdir "%PWATREE%\verification\pwa"
 mkdir "%PWATREE%\public"
-xcopy /i /q /y "%ROOT%\public" "%PWATREE%\public" >nul
+xcopy /i /q /y /s "%ROOT%\public" "%PWATREE%\public" >nul
 copy /y "%FIXED%\verification\pwa\manifest.check.mjs" "%PWATREE%\verification\pwa\" >nul
 copy /y "%FIXED%\verification\pwa\sw-behaviour.check.mjs" "%PWATREE%\verification\pwa\" >nul
 mkdir "%NEGTREE%\verification\pwa"
@@ -240,7 +240,7 @@ rem entry CI's lint step can never pass no matter what src looks like.
 rem ================================================================
 echo.
 echo [7/8] Config guard - eslint ignores Fixed\
-node -e "const fs=require('fs');const s=fs.readFileSync(process.argv[1],'utf8');const m=/ignores:\s*\[([^\]]*)\]/.exec(s);if(!m){console.log('   no ignores array found');process.exit(1)}if(!/Fixed/.test(m[1])){console.log('   Fixed is NOT in the ignores list');process.exit(1)}console.log('   ignores = ['+m[1].trim()+']');process.exit(0)" "%ROOT%\eslint.config.js"
+node "%ROOTTOOLS%\check-eslint-ignores.mjs" "%ROOT%\eslint.config.js" Fixed
 if errorlevel 1 (
   echo [FAIL] eslint.config.js does not ignore the nested Fixed working copy
   set "FAIL=1"
