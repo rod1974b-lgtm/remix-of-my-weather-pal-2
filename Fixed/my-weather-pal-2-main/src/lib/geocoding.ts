@@ -277,10 +277,9 @@ async function reversePhoton(lat: number, lon: number): Promise<PlaceResult | nu
 
   const promise = (async () => {
     await throttle();
-    const [err, res] = await safeFetch(
-      `https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}`,
-      { context: "geocoding:reversePhoton" },
-    );
+    const [err, res] = await safeFetch(`https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}`, {
+      context: "geocoding:reversePhoton",
+    });
     if (err || !res) {
       if (err && isRateLimited(err)) startCooldown("photon", err.retryAfter);
       throw err ?? new Error("Reverse geocode failed");

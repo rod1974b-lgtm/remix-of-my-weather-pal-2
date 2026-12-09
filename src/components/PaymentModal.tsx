@@ -78,13 +78,6 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     closeButtonRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // Announce tier change for screen readers
-  useEffect(() => {
-    if (tier) {
-      // The FocusTrap will handle focus management
-    }
-  }, [selectedTierId]);
-
   const handleOpenWebPayment = useCallback(
     (provider: DonationProvider, label: string) => {
       if (!tier) return;
@@ -186,7 +179,10 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
         active={true}
         onDeactivate={onClose}
         initialFocusRef={closeButtonRef}
-        activationMessage={t("payment_modal_opened", "Payment modal opened. Select a tier and payment method.")}
+        activationMessage={t(
+          "payment_modal_opened",
+          "Payment modal opened. Select a tier and payment method.",
+        )}
         closeOnOutsideClick
       >
         <div
@@ -206,7 +202,9 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
               <span aria-hidden="true">✕</span>
               <span className="sr-only">{t("close", "Close")}</span>
             </button>
-            <div className="text-3xl mb-1" aria-hidden="true">🍺</div>
+            <div className="text-3xl mb-1" aria-hidden="true">
+              🍺
+            </div>
             <h2 id="payment-modal-title" className="text-xl font-bold tracking-tight">
               {tier.name}
             </h2>
@@ -217,7 +215,11 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
 
           {/* Tier Selector: Small $1, Medium $3, Large $5, Party Pack $10 */}
           <div className="p-3 bg-amber-100/40 dark:bg-amber-950/40 border-b border-amber-200/50 dark:border-amber-800/30">
-            <div className="grid grid-cols-4 gap-1.5 text-center" role="radiogroup" aria-label={t("select_tier", "Select tier")}>
+            <div
+              className="grid grid-cols-4 gap-1.5 text-center"
+              role="radiogroup"
+              aria-label={t("select_tier", "Select tier")}
+            >
               {TIER_ORDER.map((id) => {
                 const cfg = TIER_PAYMENT_CONFIG[id];
                 const isSelected = selectedTierId === id;
@@ -265,21 +267,29 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
               </h3>
               <ul className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300" role="list">
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">✓</span>
+                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                    ✓
+                  </span>
                   <span>{tier.perks?.backgrounds || tier.bonus.label}</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">✓</span>
+                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                    ✓
+                  </span>
                   <span>
                     {tier.perks?.aiGenerations || `${config.slots} ${t("slots", "Slots")}`}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">✓</span>
+                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                    ✓
+                  </span>
                   <span>{config.adFreeDesc}</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">✓</span>
+                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                    ✓
+                  </span>
                   <span>{tier.perks?.celebration || tier.badge}</span>
                 </li>
               </ul>
@@ -301,7 +311,9 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                 className="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-black hover:bg-zinc-800 text-white shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-zinc-700 disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
                 aria-busy={gpayLoading}
               >
-                <span className="font-bold tracking-tight text-base" aria-hidden="true">GPay</span>
+                <span className="font-bold tracking-tight text-base" aria-hidden="true">
+                  GPay
+                </span>
                 <span className="text-xs opacity-90">({config.displayPrice})</span>
                 {gpayLoading && <span className="sr-only">{t("loading", "Loading...")}</span>}
               </button>

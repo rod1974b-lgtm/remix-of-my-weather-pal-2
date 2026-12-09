@@ -58,9 +58,14 @@ export function WeatherWallpaper({
   return (
     <div
       onClick={onOpenGallery}
-      className={cn("group relative overflow-hidden rounded-3xl p-3 border transition-all cursor-pointer shadow-lg hover:border-amber-400/60", getCardClasses("glass-dark").card)}
+      className={cn(
+        "group relative overflow-hidden rounded-3xl p-3 border transition-all cursor-pointer shadow-lg hover:border-amber-400/60",
+        getCardClasses("glass-dark").card,
+      )}
     >
-      <div className={`relative ${sizeConfig[wallpaperSize].height} w-full overflow-hidden rounded-2xl`}>
+      <div
+        className={`relative ${sizeConfig[wallpaperSize].height} w-full overflow-hidden rounded-2xl`}
+      >
         <picture>
           {pictureSources.map((source, index) => (
             <source key={index} srcSet={source.srcSet} type={source.type} />
@@ -70,7 +75,9 @@ export function WeatherWallpaper({
             alt={place.name}
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             onError={(e) => {
-              (e.target as HTMLImageElement).src = resolveAssetUrl("/backgrounds/vibrant/bangkok_sunny.jpg");
+              (e.target as HTMLImageElement).src = resolveAssetUrl(
+                "/backgrounds/vibrant/bangkok_sunny.jpg",
+              );
             }}
           />
         </picture>

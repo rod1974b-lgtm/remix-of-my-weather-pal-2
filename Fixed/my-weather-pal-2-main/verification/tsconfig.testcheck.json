@@ -1,6 +1,6 @@
 {
   "_comment": "Typechecks the test files under the SAME strict settings as the app. NOTE: the FIXED tree's tsconfig.json has an exclude for src/**/*.test.ts; the ROOT tree's tsconfig.json has NO exclude, so CI's plain `tsc --noEmit` typechecks test files there and fails on them. Run: node node_modules/typescript/bin/tsc -p verification/tsconfig.testcheck.json",
-  "include": ["../src/**/*.test.ts", "../src/**/*.test.tsx", "../src/test-setup.ts"],
+  "include": ["../src/**/*.test.ts", "../src/**/*.test.tsx", "../src/test-globals.d.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",

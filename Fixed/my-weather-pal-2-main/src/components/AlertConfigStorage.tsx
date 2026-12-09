@@ -1,6 +1,11 @@
 // src/components/AlertConfigStorage.tsx
 import { safeSetItem } from "@/lib/storage";
-import { parseJsonString, readJsonSafe, readNumberInRange, writeNumberInRange } from "@/lib/storageSchema";
+import {
+  parseJsonString,
+  readJsonSafe,
+  readNumberInRange,
+  writeNumberInRange,
+} from "@/lib/storageSchema";
 import {
   DEFAULT_CONFIG,
   STORAGE_KEY_CONFIG,
@@ -99,9 +104,9 @@ export function getLastNotified(): number {
 }
 
 export function setLastNotified(timestamp: number): void {
-  writeNumberInRange(
-    STORAGE_KEY_LAST_NOTIFIED,
-    timestamp,
-    { min: LAST_NOTIFIED_MIN, max: lastNotifiedMax(), rejectFuture: true },
-  );
+  writeNumberInRange(STORAGE_KEY_LAST_NOTIFIED, timestamp, {
+    min: LAST_NOTIFIED_MIN,
+    max: lastNotifiedMax(),
+    rejectFuture: true,
+  });
 }

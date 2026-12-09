@@ -477,8 +477,15 @@ export const LANDMARK_WATERCOLORS: Record<string, string[]> = {
   ],
 };
 
-// Friendly titles for prominent landmarks & cities
-export const LANDMARK_TITLES: Record<string, any> = {
+/**
+ * Friendly titles for prominent landmarks & cities.
+ *
+ * Keys are either an artwork URL (value is one string) or a city slug such as
+ * "chiang mai" (value is a list of titles for that city). The union is spelled
+ * out so no `any` is needed; `landmarkTitleFor()` narrows it to a single string
+ * for callers that just need a caption.
+ */
+export const LANDMARK_TITLES: Record<string, string | string[]> = {
   // Direct URL titles
   "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/%E0%B9%80%E0%B8%97%E0%B8%B7%E0%B8%AD%E0%B8%81%E0%B9%80%E0%B8%82%E0%B8%B2%E0%B8%87%E0%B8%B9_%E0%B8%AD.%E0%B9%80%E0%B8%A1%E0%B8%B7%E0%B8%AD%E0%B8%87_%E0%B8%88.%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%9A%E0%B8%B8%E0%B8%A3%E0%B8%B5_%2811%29.jpg/1280px-%E0%B9%80%E0%B8%97%E0%B8%B7%E0%B8%AD%E0%B8%81%E0%B9%80%E0%B8%82%E0%B8%B2%E0%B8%87%E0%B8%B9_%E0%B8%AD.%E0%B9%80%E0%B8%A1%E0%B8%B7%E0%B8%AD%E0%B8%87_%E0%B8%88.%E0%B8%A3%E0%B8%B2%E0%B8%8A%E0%B8%9A%E0%B8%B8%E0%B8%A3%E0%B8%B5_%2811%29.jpg":
     "Khao Ngu Stone Park (อุทยานหินเขางู)",
@@ -891,6 +898,17 @@ export const LANDMARK_TITLES: Record<string, any> = {
   ],
 };
 
+/**
+ * Narrow a LANDMARK_TITLES entry to a single caption. City slugs hold a list of
+ * titles; an artwork URL holds one. Returns undefined when nothing matches so
+ * callers can supply their own fallback.
+ */
+export function landmarkTitleFor(key: string): string | undefined {
+  const entry: string | string[] | undefined = LANDMARK_TITLES[key];
+  if (Array.isArray(entry)) return entry[0];
+  return entry;
+}
+
 // ============================================================================
 // 2. WEATHER CONDITION ARTWORKS
 // ============================================================================
@@ -1127,10 +1145,14 @@ export async function scanWikipediaLandmarks(
     if (imageUrls.length > 0) {
       try {
         localStorage.setItem(cacheKey, JSON.stringify(imageUrls));
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
       return imageUrls;
     }
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 
   return [];
 }
@@ -1160,7 +1182,9 @@ export function clearUserPhoto(cityName: string): void {
   if (typeof window === "undefined" || !cityName) return;
   try {
     localStorage.removeItem(`weather:custom-bg:${cityName.toLowerCase().trim()}`);
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 // Canvas-based image compression
@@ -1268,7 +1292,10 @@ export function getAllAvailableArtworks(
 // source - LANDMARK_WATERCOLORS / WEATHER_WATERCOLORS are untouched.)
 export function getSavedCustomArtChoice(cityName: string): string | null {
   if (!cityName) return null;
-  return readImageRef(`weather:custom-art:${cityName.toLowerCase().trim()}`, "getSavedCustomArtChoice");
+  return readImageRef(
+    `weather:custom-art:${cityName.toLowerCase().trim()}`,
+    "getSavedCustomArtChoice",
+  );
 }
 
 export function saveCustomArtChoice(cityName: string, url: string): void {
@@ -1276,7 +1303,9 @@ export function saveCustomArtChoice(cityName: string, url: string): void {
   if (!isSafeImageRef(url)) return;
   try {
     localStorage.setItem(`weather:custom-art:${cityName.toLowerCase().trim()}`, url.trim());
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export interface BackgroundResult {

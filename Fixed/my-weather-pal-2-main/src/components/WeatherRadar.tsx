@@ -123,7 +123,9 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
     isDraggingRef.current = false;
     try {
       (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
   };
 
   // Slippy Map Math: compute which 256x256 tiles cover the container
@@ -246,12 +248,20 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
       {/* Header with Title & Action Controls */}
       <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-base" aria-hidden="true">📡</span>
+          <span className="text-base" aria-hidden="true">
+            📡
+          </span>
           <div>
-            <h3 id="radar-title" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+            <h3
+              id="radar-title"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2"
+            >
               <span>{dict.title}</span>
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" aria-hidden="true" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"
+                  aria-hidden="true"
+                />
                 <span>{dict.live}</span>
               </span>
             </h3>
@@ -332,7 +342,16 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
             {visibleTiles.map((tile) => (
               <img
                 key={`radar-${activeFrame.time}-${tile.key}`}
-                src={getRadarTileUrl(metadata.host, activeFrame.path, zoom, tile.x, tile.y, 2, 1, 1)}
+                src={getRadarTileUrl(
+                  metadata.host,
+                  activeFrame.path,
+                  zoom,
+                  tile.x,
+                  tile.y,
+                  2,
+                  1,
+                  1,
+                )}
                 alt=""
                 className="absolute w-[256px] h-[256px] select-none pointer-events-none"
                 style={{
@@ -358,12 +377,19 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
               <div className="px-2 py-0.5 rounded-md bg-background/90 text-foreground font-bold text-[10px] shadow-sm border border-border/80 backdrop-blur-xs whitespace-nowrap mb-0.5">
                 📍 {cityName}
               </div>
-              <div className="w-3 h-3 rounded-full bg-primary border-2 border-background shadow-md animate-pulse" aria-hidden="true" />
+              <div
+                className="w-3 h-3 rounded-full bg-primary border-2 border-background shadow-md animate-pulse"
+                aria-hidden="true"
+              />
             </div>
           )}
 
         {/* Floating Zoom Controls */}
-        <div className="absolute top-3 right-3 z-30 flex flex-col gap-1.5 shadow-sm" role="group" aria-label={dict.zoom_controls}>
+        <div
+          className="absolute top-3 right-3 z-30 flex flex-col gap-1.5 shadow-sm"
+          role="group"
+          aria-label={dict.zoom_controls}
+        >
           <button
             type="button"
             onClick={(e) => {
@@ -400,9 +426,17 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
 
         {/* Loading Spinner */}
         {loading && (
-          <div className="absolute inset-0 bg-background/60 backdrop-blur-xs flex items-center justify-center z-40" role="status" aria-live="polite" aria-label={dict.loadingRadar}>
+          <div
+            className="absolute inset-0 bg-background/60 backdrop-blur-xs flex items-center justify-center z-40"
+            role="status"
+            aria-live="polite"
+            aria-label={dict.loadingRadar}
+          >
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground bg-background/90 px-3 py-2 rounded-xl border border-border/60 shadow-md">
-              <span className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+              <span
+                className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"
+                aria-hidden="true"
+              />
               <span>{dict.loadingRadar}</span>
             </div>
           </div>
@@ -449,7 +483,9 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
 
         {/* Opacity slider */}
         <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="text-[11px]" aria-hidden="true">💧</span>
+          <span className="text-[11px]" aria-hidden="true">
+            💧
+          </span>
           <input
             type="range"
             min={0.3}
@@ -492,7 +528,11 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
           )}
 
           {/* 6-Hour Horizontal Pill Strip */}
-          <div className="grid grid-cols-6 gap-1.5 pt-1" role="list" aria-label={t("hourly_forecast")}>
+          <div
+            className="grid grid-cols-6 gap-1.5 pt-1"
+            role="list"
+            aria-label={t("hourly_forecast")}
+          >
             {futureHours.map((hour, idx) => {
               const displayTime = hour.time
                 ? hour.time.includes("T")
@@ -521,7 +561,9 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
                   <span className="text-[10px] font-medium text-muted-foreground">
                     {idx === 0 ? dict.now : displayTime}
                   </span>
-                  <span className="text-sm" aria-hidden="true">{icon}</span>
+                  <span className="text-sm" aria-hidden="true">
+                    {icon}
+                  </span>
                   <span className="text-[11px] font-bold text-foreground">
                     {Math.round(hour.temp ?? 0)}°
                   </span>
@@ -546,7 +588,11 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
       )}
 
       {/* Color Intensity Scale Legend */}
-      <div className="pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-2 text-[10px]" role="group" aria-label={dict.legend_label}>
+      <div
+        className="pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-2 text-[10px]"
+        role="group"
+        aria-label={dict.legend_label}
+      >
         <span className="text-muted-foreground font-medium">{dict.subtitle}</span>
 
         <div className="flex items-center gap-1.5">

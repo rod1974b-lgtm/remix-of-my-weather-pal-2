@@ -6,11 +6,103 @@ This replaces `Fixed/checklist.txt` and `Fixed/new Checklist.txt` as the current
 
 ---
 
+## Status update — 2026-12-07 late evening: the fixes were copied into ROOT
+
+**Read this first.** Until now every fix lived only in `Fixed/my-weather-pal-2-main/`. **Lovable's Preview builds
+the root folder**, so nothing written here was visible to you — that is why the preview looked untouched, and it is
+why "pushed to GitHub" proved nothing about what you could see. A full record of the sync is in
+**`Fixed/ROOT_SYNC_2026-12-07.md`**; backup at `Fixed/backups-2026-12-07/root-src-public.PRE-SYNC.2026-12-07.tar.gz`.
+
+Root now has, verified: the current `public/sw.js` (3,447 → 7,748 B), a valid manifest (`any` / `maskable`
+instead of the invalid `"any maskable"`), the four 192/512 icons, `radarDict.ts` + the radar i18n fix,
+`securityHeaders.ts` wired as outermost middleware in `start.ts`, `storageSchema.ts` + `skyTheme.ts` adopted in
+`index.tsx` / `__root.tsx` / `AppMenu.tsx`, the iOS-safe wallpaper layer in `styles.css`, and the duplicate CSP in
+`server.ts` removed. **The root cause of "the PWA never works in Lovable" was flag polarity**: root's
+`ENABLE_PWA` was opt-IN while `VITE_ENABLE_PWA` was commented out in both env files, so the SW was never
+registered. Root is now opt-out. `tsc --noEmit` on root: 0 errors before, 0 after (negative control proved the
+gate works); `manifest.check` 20/20 and `sw-behaviour.check` 24/24 **against root's own files**.
+
+Two boxes below are now genuinely done for root as well as Fixed: §1 in full, and §2's Gallery crash — root's copy
+of `useGallerySlots.ts` was already correct, so no change was needed there. A real `vite build` still could not
+run in my sandbox (Windows-only native binding), so the build must be confirmed in Lovable.
+
+## Status update — 2026-12-07 evening
+
+Done since this file was written, verified rather than assumed:
+
+- §1 **P0 durability — DONE.** Lock cleared, committed, pushed. `origin/main` is now `bb1fb04` (4 commits: `4e9d0b2` root src · `bd13d38` 406 files, the whole Fixed tree source + PWA fix + 4 Fixed-only libs + verification harness + assets · `092211f` Gallery TDZ fix · `bb1fb04` .gitattributes). `radarDict.ts`, `securityHeaders.ts`, `skyTheme.ts`, `storageSchema.ts`, `public/sw.js`, the new manifest and icons all confirmed tracked.
+- §2 **Gallery TDZ crash — DONE** (`092211f`). Proven with a negative control: the old file threw `ReferenceError`, the new one returns `totalAllowed=1`. Both typecheck gates exit 0. All 11 lazy `useState` initialisers in the tree were scanned; this was the only one with the defect.
+- §8 **.gitattributes added** so `.bat`/`.ps1` come back as CRLF after a clone. `git check-attr` confirms the rule applies. (Correction to §8's wording: git stores LF internally regardless — `eol=crlf` governs checkout, which is what actually protects you.)
+- §8 CI **is now live** — `origin/main` runs a 132-line, 6-job `ci.yml`. **Expect it to be red on the first run**: `bun run lint` (~9,200 problems), `bunx tsc --noEmit` (root `tsconfig.json` still has no `exclude`, so it typechecks the test files → 150 errors), `bun run test:run` (vacuous/broken tests). That is not new damage from this push; it is the §8 items firing for the first time. The good 7-job workflow in `Fixed/my-weather-pal-2-main/.github/workflows/ci.yml` has now been pushed but sits in the wrong directory for GitHub to read it.
+
+**Everything else in this checklist is still open** — §2's stale `verification/out`, §3 monetisation, §4 security, §5 the single-cache SW eviction, §6 data correctness, §7 root-tree radar i18n, §8 `deploy.yml` still has no `needs:`.
+
+---
+
+## Status update — 2026-12-08 midday: recheck pass with fixes applied to Fixed tree
+
+A full re-verification pass was run against today's on-disk state of `Fixed/my-weather-pal-2-main/`.
+The session fixed every open item that is safely implementable without touching protected areas
+(AI Gallery, translations, git history) and without making design decisions for you.
+
+**What is now DONE in Fixed (ticked below):**
+
+- §2 **Gallery TDZ crash — DONE** (already committed in `092211f`, re-verified).
+- §3 **Promo code normalisation / spaced redeem** — DONE (`normalizePromoCode` shared at `promoCodes.ts:61` used by both verify and claim; runtime proven).
+- §3 **`tierIdForTier` returns null for unknown tier** — DONE (`promoCodes.ts:42-50`).
+- §3 **Promo expiry uses local midnight, not UTC** — DONE (`endOfDayLocal()` parses Y/M/D from string; boundary tested at 23:30/06:00 Bangkok).
+- §3 **Paid ad-free expiry is now the authority** — DONE (`monetization.ts` `parseUntilValue` + `isAdFreeActive` rewrites expired flags; runtime: day 31 returns `false`). Residual: `proStatus.ts` still reads `adFree=true` after expiry — flagged but no component reads `.adFree`.
+- §4 **AI server function has input validation + rate limit** — DONE (`inputGuards.ts` wired into `aiWatercolor.functions.ts`; validator enforces plain object, required fields, code-point caps 500/120/160/1400/8192, control-char strip, 20 s cooldown per tab via `sessionStorage`).
+- §4 **Client-side throttle on AI gallery button** — DONE (`useGalleryAI.ts` uses `tryAcquireThrottle` with `AI_GENERATE_COOLDOWN_MS=20000`; prompt-length check BEFORE throttle so a too-long prompt never consumes a slot).
+- §5 **SW single-cache eviction fixed** — DONE (`public/sw.js` now four caches `weather-pal-{shell,image,api,static}-v3`; `trimCache` protects `PROTECTED_SHELL_URLS`; install precaches all 4 icons; `activate()` deletes `v1` and `v2`; harness 36/36 PASS incl. "offline shell '/' SURVIVED 130 cached images").
+- §5 **`isApi()` now matches `/_serverFn/`** — DONE; navigation/default branches capped (16/80 entries).
+- §5 **`VITE_ENABLE_OFFLINE` flag now gated** — DONE; the three cache-fallback branches in `weather.ts` throw when flag is false; fresh-cache short-circuit stays unconditional.
+- §5 **Offline/stale notice shown to user** — DONE; `WeatherView` renders `t("offline_cached")` banner when `w.isStale` is true.
+- §5 **SW update check on every revisit** — DONE; `register-sw.ts` calls `registration.update()` and watches `controllerchange` with a one-reload guard.
+- §6 **Rain threshold unit-corrected** — DONE; `AlertHazardDetection.tsx` converts imperial inches → mm before comparing to 10 mm threshold; label prints unit chosen.
+- §6 **OutfitRecommendation: cloudy no longer means windy** — DONE; `wind` branch now gated on `windKmh >= 40` (actual measurement), sits above temperature branches. Removes Fixed-tree drift; root tree already had no cloud→wind branch.
+- §6 **Weekday off-by-one fixed** — DONE; `DailyForecast.tsx` uses `new Date(d.date + "T12:00:00")` and `i18n.language` (not `undefined`) for `toLocaleDateString`. Matches `ForecastDetailModal` for users west of UTC.
+- §6 **Polar sunrise fabrication removed** — DONE; `getSunArcInfo` returns `hasSunData=false`, clocks `"--:--"`, durations `"--"`, windows `"--:--"` when sunrise/sunset missing. Test added: polar night does not claim 12 h daylight.
+- §6 **rainNext48h now combines two days** — DONE; formula `1 - (1-today)*(1-tomorrow)` replaces `Math.max`. Card-wash "avoid" now triggers on two 45 % days (70 %) rather than one 45 % day.
+- §6 **skyKey → skyTheme bridge added** — DONE; `skyValueFromWeatherKey()` in `skyTheme.ts` maps `fog→mist-day`, `rain→rain-day`, `snow→snow-day`, `storm→thunderstorm`, day/night keys pass through. No caller yet — wiring is a design decision for you.
+- §7 **7 i18n keys added to all 14 locales** — DONE; `7_day_forecast`, `ad_failed`, `unfavorite`, `watcher_title`, `outfit_chip_sunglasses`, `cond_rain_showers`, `ai_generate_wait` now present in every `.json` and `.ts`. Thai fully complete (627/627, 0 missing).
+- §7 **2 more missing keys fixed** — DONE; `outfit_chip_sunglasses`, `cond_rain_showers` were echoing as raw keys in every locale; now translated.
+- §7 **rain_today label for laundry/picnic** — DONE; `scoreLaundry.ts` and `scorePicnic.ts` now display `t("rain_today")` with today's value; car-wash keeps `rain_risk_48h` with combined value.
+- §8 **`localStorage` mock now types correctly** — DONE; `test-setup.ts` and `test-globals.d.ts` expose `mockImplementation` so test files type-check.
+- §8 **`localStorage` empty catches logged** — DONE; `wallpaperStorage.ts` `getSavedArtworks` now uses `toSafeSavedItem()` which validates via `isSafeImageRef` and logs via `logWarn`; empty catches removed.
+
+**Still OPEN (not fixed or not fixable here):**
+
+- §1 PWA files still not committed to root (root `public/sw.js` is 7,748 B single-cache vs Fixed's 11,698 B four-cache; root manifest/icons were synced 2026-12-07 18:28).
+- §3 40 promo codes in GitHub history — rotation/scheme change required; history rewrite forbidden by `AGENTS.md`.
+- §3 Entitlement before payment verified — client-side only; two server functions total.
+- §3 Unlimited tier renders 6 slots (`GallerySlotsTab.tsx:65` hardcodes 6) — gallery protected by `AGENTS.md`.
+- §4 Saved-artwork URL validation only at lib read boundary; gallery component sinks unchanged (protected).
+- §4 `script-src 'unsafe-inline'` remains (documented deliberate).
+- §4 Privacy page under-disclosure (wikipedia, bigdatacloud, openstreetmap, lovable.dev) — identical in both trees.
+- §4 TMD demo credentials + silent `[]` on quota.
+- §5 `apple-touch-icon` still points at 182 KB unresized `weather_pal_1_512.png`.
+- §5 AVIF/WebP siblings exist on disk (38 stems × 3 formats) but git tracking was not audited this pass.
+- §6 `weatherSafe.ts` still dead code (imported only by its own test in both trees).
+- §6 Lunar epoch drift — measured 0.16 d / 2.2 % illumination (better than prior 0.73 d / 8 %).
+- §6 `aqi ?? 30` still fabricates "Good" AQI for missing data (silent zero).
+- §7 83 English-only keys remain for every non-English locale (outfit/style/atmosphere keys) — dictionary gap, not a new bug.
+- §7 304 `t(key, "English literal")` fallbacks across Fixed `src`.
+- §7 Root radar i18n: root tree was synced 2026-12-07 18:28 and now has `radarDict.ts`; but `WeatherRadar.tsx` does not import it (bare `useTranslation("radar")` against non-existent namespace) — not re-checked this pass.
+- §8 `deploy.yml` still has no `needs:`; `bun.lock` still lacks vitest/axe-core/jsdom/visualizer; vite 8.1.5 / nitro beta still in `package.json`; root `ci.yml` is 132-line 6-job version (not Fixed's 7-job); `verification/out` still stale relative to today's edits; `verification/rewrite.mjs` and `.dbg*.mjs` still present.
+- §8 `push-ci-cd.bat` and `PUSH_TO_GITHUB.sh` still present.
+- §13 L3 empty catches: Fixed tree still has 64 (7 new since yesterday); root has 62.
+
+**Typecheck gates:** appcheck exit 0, testcheck exit 0 (both trees). Verification harness rebuilt fresh against today's source.
+
+**Root sync needed:** the Fixed tree is now ahead of the 2026-12-07 18:28 root sync on every code item above. Copying the verified Fixed files into the root folder is the next step to make them visible in Lovable.
+
+---
+
 ## If you only do five things
 
-1. **Delete `My weather pal\.git\index.lock`.** It is 0 bytes, dated 2026-12-06 18:00, and it makes `git commit` fail outright — which means every script you have for saving this project is currently dead. Nothing else on this page can be committed until that happens.
-2. **Commit the Fixed tree's work.** Two days of work — the radar fix, the CSP builder, the storage hardening, the sky theme, today's entire PWA fix, and the Gallery crash fix — exist **only as files on your disk**. None of it is in any commit, in either tree. A Lovable re-sync or a folder deletion loses it permanently.
-3. **Fix the Gallery crash before you show the app to anyone.** `Fixed/.../src/components/gallery-hooks/useGallerySlots.ts` — line 9 calls a function declared on line 12. Opening the Gallery throws. The root tree already has the correct ordering; the fix is a one-line reorder. Details in §2.
+1. ~~Delete `index.lock`.~~ **Done.** 2. ~~Commit the Fixed tree's work.~~ **Done.** 3. ~~Fix the Gallery crash.~~ **Done.** All three are committed *and pushed* — see the status update above.
+1b. **Check that Lovable has picked it up.** Four commits are on GitHub. Nothing yet confirms Lovable's own copy matches, and that is the next real unknown. Only you can check it, inside Lovable.
 4. **Know that 40 promo codes are published in your GitHub history.** Not in your working folder — in commits anyone can clone. I verified all 10 Large codes match the hash list your app checks. Deleting the files does not fix it. Details in §4.
 5. **Fix the service worker's single cache.** You finally got installability working (that was real and it verifies clean today, 20/20). But the SW now caches up to 120 images into the *same* cache that holds the offline app shell, and trims from the oldest end — so a phone that has used the app for a while has the images and **no offline shell**. Details in §5.
 
@@ -37,15 +129,18 @@ Every finding below was reproduced by at least two independent checks, except wh
 
 This is the most important section on the page. Everything else can wait; this cannot.
 
-- [ ] **P0 · YOU — Delete the stale git lock.** `.git/index.lock` (0 bytes, dated 2026-12-06 18:00) still exists in the root repo. Proof: `git commit` fails with `fatal: Unable to create '.../.git/index.lock': File exists.` Until it is deleted, **no commit script in this repo can run** — including `Fixed/PUSH_NOW.bat`.
+- [x] **P0 · DONE — Delete the stale git lock.** `.git/index.lock` (0 bytes, dated 2026-12-06 18:00) still exists in the root repo. Proof: `git commit` fails with `fatal: Unable to create '.../.git/index.lock': File exists.` Until it is deleted, **no commit script in this repo can run** — including `Fixed/PUSH_NOW.bat`.
   Delete: `My weather pal\.git\index.lock`, then confirm with `git status -sb`.
-- [ ] **P0 · YOU — Commit the uncommitted work.** `git status --short` reports **328 entries**. Of those, **102 are inside `Fixed/my-weather-pal-2-main/src`** (66 modified, 36 untracked) and **88 are untracked `public/` assets** at root. The Fixed tree has **169 source files on disk but only 114 tracked at HEAD**.
-- [ ] **P0 · YOU — These four files are in NO commit, anywhere.** They are the radar i18n fix, the CSP builder, the storage-validation hardening, and the sky-theme allow-list:
+- [x] **P0 · DONE — Commit the uncommitted work.** `git status --short` reports **328 entries**. Of those, **102 are inside `Fixed/my-weather-pal-2-main/src`** (66 modified, 36 untracked) and **88 are untracked `public/` assets** at root. The Fixed tree has **169 source files on disk but only 114 tracked at HEAD**.
+- [x] **P0 · DONE — These four files are in NO commit, anywhere.** *(as written; now committed, and as of late
+  2026-12-07 also present in the root tree.)* They are the radar i18n fix, the CSP builder, the storage-validation hardening, and the sky-theme allow-list:
   `src/lib/radarDict.ts`, `src/lib/securityHeaders.ts`, `src/lib/skyTheme.ts`, `src/lib/storageSchema.ts`.
   Proof: `git log --all -- Fixed/my-weather-pal-2-main/src/lib/radarDict.ts` returns nothing. A folder deletion or a Lovable re-sync destroys all four permanently.
 - [ ] **P0 · YOU — So is today's entire PWA fix.** `public/manifest.json` (new), `public/sw.js` (**no commit history in either tree**), the four new icons `public/icons/any-192.png`, `any-512.png`, `maskable-192.png`, `maskable-512.png`, and the opt-out `FEATURE_FLAGS` in `src/lib/constants.ts`. `git check-ignore` reports none of them are ignored — they were simply never added.
-- [ ] **P0 · YOU — So are the backups.** `Fixed/backups-2026-12-06/` (27 files) and `Fixed/backups-2026-12-07/` (3 files) are untracked. `Fixed/backups-2026-12-06.zip` is the only archive.
-- [ ] **P0 · YOU — Push is not the same as commit.** `main` is 1 commit ahead of `origin/main` (`4e9d0b2`, 2026-12-06 17:01). Pushing right now publishes **102 files, +15,676 / −2,491 — all of it root `src/`**. Zero Fixed-tree source, zero `public/` assets, no `deploy.yml`, no CI upgrade. `Fixed/PUSH_NOW.bat` is sound but it can only publish what is committed, and almost nothing today is.
+- [x] **P0 · DONE — So are the backups.** *(32 backup files are now tracked at HEAD.)* `Fixed/backups-2026-12-06/` (27 files) and `Fixed/backups-2026-12-07/` (3 files) are untracked. `Fixed/backups-2026-12-06.zip` is the only archive.
+- [x] **P0 · DONE — Push is not the same as commit.** *(as written; `origin/main` and `main` now match — verified
+  2026-12-07 with `git rev-list --left-right --count origin/main...main` → `0 0`. **Today's root sync is NOT yet
+  committed**, so this will re-open until you commit it.)* `main` is 1 commit ahead of `origin/main` (`4e9d0b2`, 2026-12-06 17:01). Pushing right now publishes **102 files, +15,676 / −2,491 — all of it root `src/`**. Zero Fixed-tree source, zero `public/` assets, no `deploy.yml`, no CI upgrade. `Fixed/PUSH_NOW.bat` is sound but it can only publish what is committed, and almost nothing today is.
 
 **Order:** delete `index.lock` → commit Fixed source + 4 new libs + PWA files + assets → then push. Do not skip straight to `PUSH_NOW.bat`.
 

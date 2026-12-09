@@ -27,7 +27,11 @@ export function WeatherGuideModal({
   const { t, i18n } = useTranslation();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  const { topic, setTopic, lang } = useGuideTopic(isOpen, initialTopic || "all", selectedWeatherCode);
+  const { topic, setTopic, lang } = useGuideTopic(
+    isOpen,
+    initialTopic || "all",
+    selectedWeatherCode,
+  );
   const matchedItem = useMatchedIcon(selectedWeatherCode, lang);
 
   // Focus close button on open

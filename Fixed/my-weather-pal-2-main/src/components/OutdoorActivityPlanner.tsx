@@ -42,9 +42,19 @@ export const OutdoorActivityPlanner: React.FC<OutdoorActivityPlannerProps> = ({
   const aqi = now.aqi ?? 30;
   const isDay = now.is_day === 1;
 
-  // Rain probability today and over next 48 hours
+  // Rain probability today and over the next 48 hours.
+  //
+  // "48h" means "it rains at some point in the next two days", which combines two
+  // independent-ish daily chances: 1 - (1 - today) x (1 - tomorrow). The previous
+  // line used Math.max(d0, d1) - the single worst day - and called it a 48-hour
+  // figure. That understates the risk in the case that matters: today 10 % and
+  // tomorrow 70 % used to be reported as 70 % for "next 48 hours", which happens to
+  // look right, but today 45 % / tomorrow 45 % reported 45 % when the real chance of
+  // rain somewhere in the window is 70 %. Card-wash "avoid" was therefore triggered
+  // by one bad day and suppressed by two moderately bad ones.
   const rainToday = daily[0]?.precipProbMax ?? 0;
-  const rainNext48h = Math.max(daily[0]?.precipProbMax ?? 0, daily[1]?.precipProbMax ?? 0);
+  const rainTomorrow = daily[1]?.precipProbMax ?? 0;
+  const rainNext48h = Math.round(100 * (1 - (1 - rainToday / 100) * (1 - rainTomorrow / 100)));
   const isStormCode = [95, 96, 99].includes(now.code);
   const isRainingCode = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(now.code);
 

@@ -21,6 +21,13 @@ export type MoonPhaseKey =
   | "waning_crescent";
 
 export interface SunArcInfo {
+  /**
+   * False when the source gave no usable sunrise/sunset — the polar case. Every
+   * clock field below then reports "--:--" and every duration reports "--" or
+   * null, instead of the numbers an invented 06:00/18:00 pair would produce.
+   * Callers render this as "no sunrise/sunset today" rather than a time.
+   */
+  hasSunData: boolean;
   sunriseStr: string;
   sunsetStr: string;
   isDay: boolean;
@@ -133,11 +140,30 @@ export function getSunArcInfo(
   localTimeIso?: string,
   isDayFlag?: number,
 ): SunArcInfo {
-  const srMin = parseTimeToMinutes(sunriseRaw) ?? 360; // Default 06:00
-  const ssMin = parseTimeToMinutes(sunsetRaw) ?? 1080; // Default 18:00
+  // NO-SUN CASE (polar day/night) — no invented times.
+  //
+  // This used to fall back to a hard-coded 06:00 / 18:00 whenever sunrise or sunset
+  // was missing. Open-Meteo genuinely returns nothing usable there: at Longyearbyen
+  // on 2026-12-07 the sun does not rise at all. Feeding 06:00/18:00 into the rest of
+  // this function then reported "12h 0m" of daylight, "6h 0m" remaining, and full
+  // golden- and blue-hour windows on a day with no sunrise — plausible-looking
+  // numbers produced out of thin air, in a card whose whole purpose is the sun.
+  //
+  // Now the absence is carried through: `hasSunData` gates every derived value, the
+  // clock fields show the same unknown marker formatSunTime() already uses, and the
+  // nullable fields go null (the tracker already renders `|| "-"` for them).
+  // The 06:00/18:00 pair is still used internally as arithmetic so the branches
+  // below cannot divide by zero — but nothing derived from it is returned.
+  const srParsed = parseTimeToMinutes(sunriseRaw);
+  const ssParsed = parseTimeToMinutes(sunsetRaw);
+  const hasSunData = srParsed !== null && ssParsed !== null;
+  const UNKNOWN_CLOCK = "--:--";
 
-  const sunriseStr = formatMinutes(srMin);
-  const sunsetStr = formatMinutes(ssMin);
+  const srMin = srParsed ?? 360;
+  const ssMin = ssParsed ?? 1080;
+
+  const sunriseStr = hasSunData ? formatMinutes(srMin) : UNKNOWN_CLOCK;
+  const sunsetStr = hasSunData ? formatMinutes(ssMin) : UNKNOWN_CLOCK;
 
   // Parse current local minutes of day
   let nowMin: number;
@@ -150,69 +176,84 @@ export function getSunArcInfo(
   }
 
   const daylightMin = Math.max(60, ssMin - srMin);
-  const daylightDurationStr = formatDuration(daylightMin);
 
-  const isDay = isDayFlag !== undefined ? isDayFlag === 1 : nowMin >= srMin && nowMin <= ssMin;
+  // `isDay`: the API's own flag wins when it is present (it is authoritative, and
+  // it is what tells polar night from polar day). Only when it is absent do we
+  // infer from the arc — and only when the arc is real.
+  const isDay =
+    isDayFlag !== undefined ? isDayFlag === 1 : hasSunData && nowMin >= srMin && nowMin <= ssMin;
 
+  const UNKNOWN_DURATION = "--";
   let sunProgressPercent = 0;
+  let daylightDurationStr = UNKNOWN_DURATION;
   let daylightRemainingStr: string | null = null;
   let timeUntilSunriseStr: string | null = null;
 
-  if (nowMin < srMin) {
-    // Before sunrise (Night)
-    sunProgressPercent = 0;
-    timeUntilSunriseStr = formatDuration(srMin - nowMin);
-  } else if (nowMin > ssMin) {
-    // After sunset (Night)
-    sunProgressPercent = 100;
-    const minUntilNextSr = 1440 - nowMin + srMin;
-    timeUntilSunriseStr = formatDuration(minUntilNextSr);
-  } else {
-    // Daylight
-    const elapsed = nowMin - srMin;
-    sunProgressPercent = Math.min(100, Math.max(0, Math.round((elapsed / daylightMin) * 100)));
-    daylightRemainingStr = formatDuration(Math.max(0, ssMin - nowMin));
+  if (hasSunData) {
+    daylightDurationStr = formatDuration(daylightMin);
+
+    if (nowMin < srMin) {
+      // Before sunrise (Night)
+      sunProgressPercent = 0;
+      timeUntilSunriseStr = formatDuration(srMin - nowMin);
+    } else if (nowMin > ssMin) {
+      // After sunset (Night)
+      sunProgressPercent = 100;
+      const minUntilNextSr = 1440 - nowMin + srMin;
+      timeUntilSunriseStr = formatDuration(minUntilNextSr);
+    } else {
+      // Daylight
+      const elapsed = nowMin - srMin;
+      sunProgressPercent = Math.min(100, Math.max(0, Math.round((elapsed / daylightMin) * 100)));
+      daylightRemainingStr = formatDuration(Math.max(0, ssMin - nowMin));
+    }
   }
 
   // Golden Hour windows
   // Morning: Sunrise to +50 min
-  const morningGoldenHour = {
-    start: sunriseStr,
-    end: formatMinutes(srMin + 50),
-  };
   // Evening: Sunset - 60 min to Sunset
-  const eveningGoldenHour = {
-    start: formatMinutes(ssMin - 60),
-    end: sunsetStr,
-  };
-
   // Blue Hour windows
   // Morning: Sunrise - 35 min to Sunrise - 10 min
-  const morningBlueHour = {
-    start: formatMinutes(srMin - 35),
-    end: formatMinutes(srMin - 10),
-  };
   // Evening: Sunset + 10 min to Sunset + 35 min
-  const eveningBlueHour = {
-    start: formatMinutes(ssMin + 10),
-    end: formatMinutes(ssMin + 35),
-  };
+  //
+  // All four are derived from sunrise/sunset, so with no sunrise/sunset there is
+  // nothing to derive. Unknown is reported as the same "--:--" marker the clock
+  // fields use rather than as times around the invented 06:00/18:00 pair.
+  const noWindow = { start: UNKNOWN_CLOCK, end: UNKNOWN_CLOCK };
+  const morningGoldenHour = hasSunData
+    ? { start: sunriseStr, end: formatMinutes(srMin + 50) }
+    : { ...noWindow };
+  const eveningGoldenHour = hasSunData
+    ? { start: formatMinutes(ssMin - 60), end: sunsetStr }
+    : { ...noWindow };
+  const morningBlueHour = hasSunData
+    ? { start: formatMinutes(srMin - 35), end: formatMinutes(srMin - 10) }
+    : { ...noWindow };
+  const eveningBlueHour = hasSunData
+    ? { start: formatMinutes(ssMin + 10), end: formatMinutes(ssMin + 35) }
+    : { ...noWindow };
 
-  // Determine active light state
+  // Determine active light state. Golden/blue only ever describe the transitions
+  // around a real sunrise and sunset, so with no sun data the state is simply
+  // whatever the day flag says — daylight (polar day) or night (polar night).
   let currentLightState: "golden_hour" | "blue_hour" | "daylight" | "night" = isDay
     ? "daylight"
     : "night";
 
-  if ((nowMin >= srMin && nowMin <= srMin + 50) || (nowMin >= ssMin - 60 && nowMin <= ssMin)) {
-    currentLightState = "golden_hour";
-  } else if (
-    (nowMin >= srMin - 35 && nowMin <= srMin - 10) ||
-    (nowMin >= ssMin + 10 && nowMin <= ssMin + 35)
-  ) {
-    currentLightState = "blue_hour";
+  if (hasSunData) {
+    if (nowMin >= srMin && nowMin <= srMin + 50) {
+      currentLightState = "golden_hour";
+    } else if (nowMin >= ssMin - 60 && nowMin <= ssMin) {
+      currentLightState = "golden_hour";
+    } else if (nowMin >= srMin - 35 && nowMin <= srMin - 10) {
+      currentLightState = "blue_hour";
+    } else if (nowMin >= ssMin + 10 && nowMin <= ssMin + 35) {
+      currentLightState = "blue_hour";
+    }
   }
 
   return {
+    hasSunData,
     sunriseStr,
     sunsetStr,
     isDay,

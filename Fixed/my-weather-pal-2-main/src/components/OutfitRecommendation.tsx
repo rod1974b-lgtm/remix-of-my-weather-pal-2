@@ -33,7 +33,20 @@ type WeatherCondition =
   | "cold"
   | "freezing";
 
-function getWeatherCondition(weatherCode: number, isRaining: boolean, tempC: number): WeatherCondition {
+/**
+ * Wind speeds at or above this are treated as windy, whatever the sky is doing.
+ * km/h, matching the threshold the alert watcher uses for its own wind warning
+ * (AlertHazardDetection: 45 km/h / 28 mph), but lower, because clothing responds
+ * to a breeze that would not be worth an alert.
+ */
+const WINDY_KMH = 40;
+
+function getWeatherCondition(
+  weatherCode: number,
+  isRaining: boolean,
+  tempC: number,
+  windKmh: number,
+): WeatherCondition {
   if (weatherCode >= 95) return "storm";
 
   // Snow conditions
@@ -52,9 +65,17 @@ function getWeatherCondition(weatherCode: number, isRaining: boolean, tempC: num
     return "rain";
   }
 
-  // Windy (code 3 = overcast, but we'll check for windy separately)
-  // For now, let's use cloudy as a proxy
-  if (weatherCode >= 2 && weatherCode <= 3) return "wind";
+  // Cloud cover (WMO 2 partly cloudy, 3 overcast) is not a wind signal, so it no
+  // longer returns "wind". This branch used to sit above every temperature check
+  // and treat cloudy as a proxy for windy, which let the weakest signal in the
+  // list beat the strongest one: a 38 °C overcast afternoon rendered the wind
+  // outfit (windbreaker, beanie, fitted pants) instead of sun protection.
+  //
+  // "wind" is still reachable - from windKmh, which is the actual measurement.
+  // Note the root tree (the one Lovable builds) has no cloud→wind branch at all,
+  // so this closes drift introduced in the Fixed tree rather than changing what
+  // users currently see.
+  if (windKmh >= WINDY_KMH) return "wind";
 
   // Temperature-based conditions
   if (tempC >= 35) return "hot";
@@ -70,9 +91,10 @@ function computeOutfitRecommendation(
   tempC: number,
   weatherCode: number,
   isRaining: boolean,
+  windKmh: number,
   t: TranslateFn,
 ): OutfitRecommendationData {
-  const condition = getWeatherCondition(weatherCode, isRaining, tempC);
+  const condition = getWeatherCondition(weatherCode, isRaining, tempC, windKmh);
 
   switch (condition) {
     case "storm":
@@ -292,11 +314,23 @@ interface OutfitRecommendationProps {
   tempC: number;
   weatherCode: number;
   isRaining: boolean;
+  /**
+   * km/h. Required: this is the value that decides whether the day is windy,
+   * replacing the old "cloudy means windy" proxy. Callers must convert an
+   * imperial mph reading to km/h first (WeatherView already does this for the
+   * activity planner) so the threshold is unit-independent.
+   */
+  windKmh: number;
 }
 
-export function OutfitRecommendation({ tempC, weatherCode, isRaining }: OutfitRecommendationProps) {
+export function OutfitRecommendation({
+  tempC,
+  weatherCode,
+  isRaining,
+  windKmh,
+}: OutfitRecommendationProps) {
   const { t } = useTranslation();
-  const outfit = computeOutfitRecommendation(tempC, weatherCode, isRaining, t);
+  const outfit = computeOutfitRecommendation(tempC, weatherCode, isRaining, windKmh, t);
 
   return (
     <div className="rounded-3xl p-4 bg-black/35 border border-white/15 backdrop-blur-md shadow-xl">

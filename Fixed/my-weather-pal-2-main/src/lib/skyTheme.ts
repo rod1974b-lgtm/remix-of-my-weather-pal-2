@@ -50,6 +50,45 @@ export function isSkyValue(value: unknown): value is SkyValue {
   return typeof value === "string" && (SKY_VALUES as readonly string[]).includes(value);
 }
 
+/**
+ * Bridge from the WEATHER-derived vocabulary to this module's vocabulary.
+ *
+ * WHY THIS EXISTS: src/lib/weather.ts `skyKey()` answers in `fog | rain | snow |
+ * storm`, while the sky allow-list above spells the same conditions
+ * `mist-day | rain-day | snow-day | thunderstorm`. Nothing converted between the
+ * two, so a weather-derived key hit `normalizeSkyPref` and came back "auto" -
+ * which is why `skyKey()` has never had a production caller: the mapping did not
+ * exist, so feeding it in was pointless.
+ *
+ * `LEGACY_MAP` above already remaps rain/fog/snow but deliberately omits `storm`,
+ * because for a free-text preference an unknown string should fall back to "auto"
+ * rather than be reinterpreted. Here the input is not free text: it is one of the
+ * eight values `skyKey()` can return, so `storm` maps to `thunderstorm` and the
+ * four weather keys that carry no day/night part land on their DAY spellings -
+ * `skyKey()` already emits `clear-night` / `cloudy-night` when it wants night, and
+ * fog/rain/snow/storm are day-shaped by construction.
+ *
+ * This is the mapping only, NOT the wiring. Adopting it in the renderer would make
+ * the sky background follow the weather whenever the user has left the preference
+ * on "auto" - a visible design change, so it is left as your call. See CHECKLIST
+ * §6 "Dead vocabulary mismatch".
+ */
+export function skyValueFromWeatherKey(key: unknown): SkyValue {
+  if (typeof key !== "string") return "auto";
+  const trimmed = key.trim();
+  const fromWeather: Record<string, SkyValue> = {
+    "clear-day": "clear-day",
+    "clear-night": "clear-night",
+    "cloudy-day": "cloudy-day",
+    "cloudy-night": "cloudy-night",
+    fog: "mist-day",
+    rain: "rain-day",
+    snow: "snow-day",
+    storm: "thunderstorm",
+  };
+  return fromWeather[trimmed] ?? normalizeSkyPref(trimmed);
+}
+
 /** Map anything (including legacy spellings) to a valid SkyValue, or "auto". */
 export function normalizeSkyPref(val: unknown): SkyValue {
   if (typeof val !== "string") return "auto";

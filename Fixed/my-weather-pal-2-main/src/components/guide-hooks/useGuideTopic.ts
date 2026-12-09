@@ -9,7 +9,7 @@ type GuideTopic = Exclude<WeatherGuideModalProps["initialTopic"], undefined>;
 export function useGuideTopic(
   isOpen: boolean,
   initialTopic: GuideTopic = "all",
-  selectedWeatherCode: number | undefined
+  selectedWeatherCode: number | undefined,
 ) {
   const { i18n } = useTranslation();
   const [topic, setTopic] = useState<GuideTopic>(initialTopic);

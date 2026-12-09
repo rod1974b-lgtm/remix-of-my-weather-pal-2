@@ -8,7 +8,26 @@ import {
 } from "./alertTranslations";
 
 describe("alertTranslations module", () => {
-  const requiredKeys: (keyof AlertDictionary)[] = [
+  /**
+   * WATCHER_I18N is Record<string, Partial<AlertDictionary>>, so every field — even
+   * the ones AlertDictionary declares as required strings — is `string | undefined`
+   * after Partial. These script tests feed the value to RegExp.test(), which needs a
+   * plain string, so read it through this helper: a missing title becomes a test
+   * failure naming the language rather than a type error or a silent false.
+   */
+  const titleOf = (dict: Partial<AlertDictionary> | undefined, lang: string): string => {
+    const title = dict?.title;
+    if (typeof title !== "string" || title.length === 0) {
+      throw new Error(`WATCHER_I18N["${lang}"].title is missing or empty`);
+    }
+    return title;
+  };
+
+  // `keyof AlertDictionary` is not a plain string list here: AlertDictionary has an
+  // [key: string] index signature, so keyof widens to `string | number`, and
+  // toHaveProperty() only accepts string arrays. Declaring the list as string[] both
+  // keeps the intent (these are the keys the dictionary must define) and typechecks.
+  const requiredKeys: string[] = [
     "title",
     "subtitle",
     "shield_active",
@@ -93,7 +112,19 @@ describe("alertTranslations module", () => {
 
   describe("WATCHER_I18N - 13 non-English languages", () => {
     const expectedLanguages = [
-      "th", "es", "fr", "de", "ja", "zh", "pt", "ru", "ko", "id", "vi", "hi", "ar"
+      "th",
+      "es",
+      "fr",
+      "de",
+      "ja",
+      "zh",
+      "pt",
+      "ru",
+      "ko",
+      "id",
+      "vi",
+      "hi",
+      "ar",
     ];
 
     it("should have all 13 non-English languages", () => {
@@ -106,12 +137,17 @@ describe("alertTranslations module", () => {
 
     it("should have all required keys for each language", () => {
       for (const lang of expectedLanguages) {
+        // Record<string, ...> does not promise the key exists, so `dict` is
+        // `Partial<AlertDictionary> | undefined`. Asserting it here once gives the
+        // loop below a defined object and turns a missing language into a clear
+        // failure naming the language.
         const dict = WATCHER_I18N[lang];
+        if (!dict) throw new Error(`WATCHER_I18N is missing the "${lang}" dictionary`);
         for (const key of requiredKeys) {
-          expect(dict).toHaveProperty(key);
-          expect(dict[key]).toBeDefined();
-          expect(typeof dict[key]).toBe("string");
-          expect((dict[key] as string).length).toBeGreaterThan(0);
+          const value = dict[key];
+          expect(value, `${lang}.${key}`).toBeDefined();
+          expect(typeof value, `${lang}.${key}`).toBe("string");
+          expect((value as string).length, `${lang}.${key}`).toBeGreaterThan(0);
         }
       }
     });
@@ -119,62 +155,71 @@ describe("alertTranslations module", () => {
     it("should have non-empty strings for all values", () => {
       for (const lang of expectedLanguages) {
         const dict = WATCHER_I18N[lang];
+        if (!dict) throw new Error(`WATCHER_I18N is missing the "${lang}" dictionary`);
         for (const key of requiredKeys) {
           const value = dict[key];
-          expect(value).toBeTruthy();
-          expect(value!.trim().length).toBeGreaterThan(0);
+          expect(value, `${lang}.${key}`).toBeTruthy();
+          expect((value as string).trim().length, `${lang}.${key}`).toBeGreaterThan(0);
         }
       }
     });
 
     it("Thai translations should be in Thai script", () => {
-      const th = WATCHER_I18N.th;
+      const th = WATCHER_I18N["th"];
+      if (!th) throw new Error(`WATCHER_I18N is missing "th"`);
       // Thai characters range: ฀-๿
-      const hasThai = /[฀-๿]/.test(th.title);
+      const hasThai = /[฀-๿]/.test(titleOf(th, "th"));
       expect(hasThai).toBe(true);
     });
 
     it("Japanese translations should contain Japanese characters", () => {
-      const ja = WATCHER_I18N.ja;
+      const ja = WATCHER_I18N["ja"];
+      if (!ja) throw new Error(`WATCHER_I18N is missing "ja"`);
       // Japanese: Hiragana ぀-ゟ, Katakana ゠-ヿ, Kanji 一-龯
-      const hasJapanese = /[぀-ヿ一-龯]/.test(ja.title);
+      const hasJapanese = /[぀-ヿ一-龯]/.test(titleOf(ja, "ja"));
       expect(hasJapanese).toBe(true);
     });
 
     it("Chinese translations should contain Chinese characters", () => {
-      const zh = WATCHER_I18N.zh;
-      const hasChinese = /[一-龯]/.test(zh.title);
+      const zh = WATCHER_I18N["zh"];
+      if (!zh) throw new Error(`WATCHER_I18N is missing "zh"`);
+      const hasChinese = /[一-龯]/.test(titleOf(zh, "zh"));
       expect(hasChinese).toBe(true);
     });
 
     it("Korean translations should contain Korean characters", () => {
-      const ko = WATCHER_I18N.ko;
-      const hasKorean = /[가-힯]/.test(ko.title);
+      const ko = WATCHER_I18N["ko"];
+      if (!ko) throw new Error(`WATCHER_I18N is missing "ko"`);
+      const hasKorean = /[가-힯]/.test(titleOf(ko, "ko"));
       expect(hasKorean).toBe(true);
     });
 
     it("Arabic translations should contain Arabic characters", () => {
-      const ar = WATCHER_I18N.ar;
-      const hasArabic = /[؀-ۿ]/.test(ar.title);
+      const ar = WATCHER_I18N["ar"];
+      if (!ar) throw new Error(`WATCHER_I18N is missing "ar"`);
+      const hasArabic = /[؀-ۿ]/.test(titleOf(ar, "ar"));
       expect(hasArabic).toBe(true);
     });
 
     it("Russian translations should contain Cyrillic characters", () => {
-      const ru = WATCHER_I18N.ru;
-      const hasCyrillic = /[Ѐ-ӿ]/.test(ru.title);
+      const ru = WATCHER_I18N["ru"];
+      if (!ru) throw new Error(`WATCHER_I18N is missing "ru"`);
+      const hasCyrillic = /[Ѐ-ӿ]/.test(titleOf(ru, "ru"));
       expect(hasCyrillic).toBe(true);
     });
 
     it("Hindi translations should contain Devanagari characters", () => {
-      const hi = WATCHER_I18N.hi;
-      const hasDevanagari = /[ऀ-ॿ]/.test(hi.title);
+      const hi = WATCHER_I18N["hi"];
+      if (!hi) throw new Error(`WATCHER_I18N is missing "hi"`);
+      const hasDevanagari = /[ऀ-ॿ]/.test(titleOf(hi, "hi"));
       expect(hasDevanagari).toBe(true);
     });
 
     it("Vietnamese translations should contain Vietnamese diacritics", () => {
-      const vi = WATCHER_I18N.vi;
+      const vi = WATCHER_I18N["vi"];
+      if (!vi) throw new Error(`WATCHER_I18N is missing "vi"`);
       // Vietnamese has many diacritics
-      expect(vi.title.length).toBeGreaterThan(0);
+      expect(titleOf(vi, "vi").length).toBeGreaterThan(0);
     });
   });
 
@@ -233,7 +278,22 @@ describe("alertTranslations module", () => {
 
     it("should return all 14 languages", () => {
       const result = translateThaiTmdTitle("ฝนตกหนัก");
-      const expectedLangs = ["en", "th", "es", "fr", "de", "ja", "zh", "pt", "ru", "ko", "id", "vi", "hi", "ar"];
+      const expectedLangs = [
+        "en",
+        "th",
+        "es",
+        "fr",
+        "de",
+        "ja",
+        "zh",
+        "pt",
+        "ru",
+        "ko",
+        "id",
+        "vi",
+        "hi",
+        "ar",
+      ];
       for (const lang of expectedLangs) {
         expect(result).toHaveProperty(lang);
         expect(typeof result[lang as keyof typeof result]).toBe("string");

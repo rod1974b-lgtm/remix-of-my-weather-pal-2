@@ -6,6 +6,13 @@ import { getTmdAlertsFn } from "@/lib/tmdAlerts.functions";
 import type { Place, Weather, WeatherUnit } from "@/lib/weather";
 import type { TickerAlertItem } from "@/components/WeatherView";
 import { describe } from "@/lib/weather";
+import {
+  CARD_STYLE_KEY,
+  readCardStyle,
+  getCardClasses,
+  isCardStyleKey,
+  type CardStyleKey,
+} from "@/lib/cardUtils";
 
 export interface UseWeatherViewOptions {
   place: Place;
@@ -23,7 +30,7 @@ export interface UseWeatherViewOptions {
 export interface UseWeatherViewReturn {
   // Card style state
   cardStyle: string;
-  setCardStyle: React.Dispatch<React.SetStateAction<string>>;
+  setCardStyle: React.Dispatch<React.SetStateAction<CardStyleKey>>;
   cardClasses: string;
   buttonClasses: string;
 
@@ -31,6 +38,7 @@ export interface UseWeatherViewReturn {
   conditionLabel: string;
   tempC: number;
   isRaining: boolean;
+  windKmh: number;
 
   // Modal states
   galleryOpen: boolean;
@@ -64,10 +72,10 @@ export function useWeatherView({
   onOpenSettings,
 }: UseWeatherViewOptions): UseWeatherViewReturn {
   // Card Appearance state synced from AppMenu
-  const [cardStyle, setCardStyle] = useState<string>(() => {
+  const [cardStyle, setCardStyle] = useState<CardStyleKey>(() => {
     if (typeof window === "undefined") return "glass-dark";
     try {
-      return localStorage.getItem("weather:card-style") || "glass-dark";
+      return readCardStyle(CARD_STYLE_KEY, "WeatherView:cardStyle");
     } catch {
       return "glass-dark";
     }
@@ -76,7 +84,7 @@ export function useWeatherView({
   useEffect(() => {
     const handleCardStyleChange = (e: Event) => {
       const customEvent = e as CustomEvent<string>;
-      if (customEvent.detail) {
+      if (isCardStyleKey(customEvent.detail)) {
         setCardStyle(customEvent.detail);
       }
     };
@@ -90,36 +98,8 @@ export function useWeatherView({
   }, []);
 
   // Compute CSS styling based on selected cardStyle
-  const { cardClasses, buttonClasses } = useMemo(() => {
-    switch (cardStyle) {
-      case "glass-deep":
-        return {
-          cardClasses: "bg-black/60 border border-white/10 backdrop-blur-xl shadow-2xl",
-          buttonClasses: "bg-black/50 hover:bg-black/70 border-white/15 text-white",
-        };
-      case "glass-light":
-        return {
-          cardClasses: "bg-white/20 border border-white/30 backdrop-blur-lg shadow-xl text-white",
-          buttonClasses: "bg-white/20 hover:bg-white/30 border-white/30 text-white",
-        };
-      case "glass-vibrant":
-        return {
-          cardClasses:
-            "bg-gradient-to-br from-amber-500/20 via-sky-500/20 to-purple-500/20 border border-white/25 backdrop-blur-md shadow-2xl",
-          buttonClasses: "bg-white/15 hover:bg-white/25 border-white/25 text-white",
-        };
-      case "glass-clear":
-        return {
-          cardClasses: "bg-transparent border border-white/20 backdrop-blur-xs shadow-md",
-          buttonClasses: "bg-white/10 hover:bg-white/20 border-white/20 text-white",
-        };
-      case "glass-dark":
-      default:
-        return {
-          cardClasses: "bg-black/35 border border-white/15 backdrop-blur-md shadow-xl",
-          buttonClasses: "bg-white/10 hover:bg-white/20 border-white/15 text-white",
-        };
-    }
+  const { card: cardClasses, button: buttonClasses } = useMemo(() => {
+    return getCardClasses(cardStyle);
   }, [cardStyle]);
 
   // Fetch TMD alerts periodically and pass to parent via onAlertsDiscovered
@@ -156,6 +136,7 @@ export function useWeatherView({
   const w: Weather = weather!;
   const curr = w?.current;
   const isRaining = curr ? [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(curr.code) : false;
+  const windKmh = unit === "imperial" ? (curr.wind ?? 0) * 1.60934 : (curr.wind ?? 0);
   const conditionLabel = curr ? describe(curr.code, t).label : "";
   const currTemp = curr?.temp ?? 0;
   const tempC = unit === "imperial" ? ((currTemp - 32) * 5) / 9 : currTemp;
@@ -192,6 +173,7 @@ export function useWeatherView({
     conditionLabel,
     tempC,
     isRaining,
+    windKmh,
     galleryOpen,
     setGalleryOpen,
     postcardOpen,

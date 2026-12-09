@@ -101,11 +101,7 @@ export function writeAllowedString(
  * "false"; anything else falls back. (`missing` decides what an absent key means,
  * because some features default to on and others to off.)
  */
-export function readBoolean(
-  key: string,
-  fallback: boolean,
-  context = "readBoolean",
-): boolean {
+export function readBoolean(key: string, fallback: boolean, context = "readBoolean"): boolean {
   const raw = readRaw(key);
   if (raw === null) return fallback;
   const trimmed = raw.trim();
@@ -251,7 +247,12 @@ export function isSafeImageRef(value: unknown): boolean {
   // A ")" or a quote terminates url(...) early; a leading control character can
   // hide a scheme. Reject before any parsing.
   if (trimmed.includes(")") || trimmed.includes('"') || trimmed.includes("'")) return false;
-  if (/[\u0000-\u001f]/.test(trimmed)) return false;
+  // Control characters (U+0000-U+001F) rejected by explicit code-point check.
+  // A regex range like /[\u0000-\u001f]/ is functionally the same but eslint's
+  // no-control-regex flags it, and the loop makes the intent unmistakable.
+  for (let i = 0; i < trimmed.length; i++) {
+    if (trimmed.charCodeAt(i) < 0x20) return false;
+  }
 
   const match = SCHEME_RE.exec(trimmed);
   if (!match) {
@@ -279,12 +280,12 @@ export function readImageRef(key: string, context = "readImageRef"): string | nu
 }
 
 /** Read a cached array of image URLs (gallery artwork, Wikipedia landmarks). */
-export function readImageRefArray(key: string, maxItems = 20, context = "readImageRefArray"): string[] {
-  return readJsonStringArray(
-    key,
-    { maxItems, isAllowedItem: isSafeImageRef },
-    context,
-  );
+export function readImageRefArray(
+  key: string,
+  maxItems = 20,
+  context = "readImageRefArray",
+): string[] {
+  return readJsonStringArray(key, { maxItems, isAllowedItem: isSafeImageRef }, context);
 }
 
 // =============================================================================

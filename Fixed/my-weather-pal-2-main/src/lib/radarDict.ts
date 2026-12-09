@@ -519,7 +519,8 @@ export const RADAR_DICT_ALL: Record<string, Record<RadarDictKey, string>> = {
  * English, so an unsupported or missing code can never render a blank label.
  */
 export function getRadarDict(language: unknown): Record<RadarDictKey, string> {
-  const code = String(language ?? "en").slice(0, 2).toLowerCase();
+  const code = String(language ?? "en")
+    .slice(0, 2)
+    .toLowerCase();
   return RADAR_DICT_ALL[code] ?? RADAR_DICT_EN;
 }
-

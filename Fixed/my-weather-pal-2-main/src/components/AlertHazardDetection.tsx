@@ -90,9 +90,26 @@ export function AlertHazardDetection({
       });
     }
 
-    // 5. Heavy Torrential Rain (WMO 65, 67, 82, or precip > 10mm)
+    // 5. Heavy Torrential Rain (WMO 65, 67, 82, or precip >= 10 mm)
+    //
+    // UNIT-CORRECTED 2026-12-08. This compared `precipitation >= 10` no matter what
+    // unit the payload arrived in, but src/lib/weather.ts requests the value in the
+    // ACTIVE unit (`precipitation_unit=inch` for imperial - see weather.ts:538/:545).
+    // 10 inches is ~254 mm/h, so for an imperial user this branch could effectively
+    // never fire while the label printed those same inches as "mm". A Thai user who
+    // switches to °F was silently losing exactly the flood warning this app is for.
+    //
+    // Fix: normalise to millimetres once, compare against the metric threshold, and
+    // print the number in the unit the user actually chose.
+    const RAIN_THRESHOLD_MM = 10;
+    const precipMm =
+      typeof precipitation === "number"
+        ? unit === "imperial"
+          ? precipitation * 25.4 // inches -> mm
+          : precipitation
+        : null;
     const isHeavyRainCode = code === 65 || code === 67 || code === 82;
-    const isHeavyPrecip = typeof precipitation === "number" && precipitation >= 10;
+    const isHeavyPrecip = precipMm !== null && precipMm >= RAIN_THRESHOLD_MM;
     if (config.notifyRain && (isHeavyRainCode || isHeavyPrecip)) {
       list.push({
         id: "rain",
@@ -102,7 +119,10 @@ export function AlertHazardDetection({
         titleKey: "hazard_rain_title",
         descKey: "hazard_rain_desc",
         adviceKey: "hazard_rain_advice",
-        metricValue: precipitation ? `${precipitation.toFixed(1)} mm` : "Heavy",
+        metricValue:
+          precipitation != null
+            ? `${precipitation.toFixed(1)} ${unit === "imperial" ? "in" : "mm"}`
+            : "Heavy",
       });
     }
 

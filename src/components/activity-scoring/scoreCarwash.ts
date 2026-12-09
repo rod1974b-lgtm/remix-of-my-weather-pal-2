@@ -8,11 +8,7 @@ interface UseScoreCarwashOptions {
 }
 
 export function scoreCarwash({ weatherData, t }: UseScoreCarwashOptions): ActivityScore {
-  const {
-    rainNext48h,
-    isStormCode,
-    isRainingCode,
-  } = weatherData;
+  const { rainNext48h, isStormCode, isRainingCode } = weatherData;
 
   let level: ActivityScore["level"] = "ideal";
   let score = 95;
@@ -40,8 +36,6 @@ export function scoreCarwash({ weatherData, t }: UseScoreCarwashOptions): Activi
     level,
     score,
     summary: tip,
-    metrics: [
-      { label: t("rain_risk_48h"), value: `${rainNext48h}%`, positive: rainNext48h < 30 },
-    ],
+    metrics: [{ label: t("rain_risk_48h"), value: `${rainNext48h}%`, positive: rainNext48h < 30 }],
   };
 }

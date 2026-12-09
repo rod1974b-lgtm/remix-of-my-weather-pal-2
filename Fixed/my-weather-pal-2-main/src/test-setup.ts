@@ -1,19 +1,25 @@
 // Vitest test setup file
 import { afterEach, vi } from "vitest";
+import type { Mock } from "vitest";
 
-// Global localStorage mock
-const localStorageMock = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: vi.fn((key: string) => store[key] || null),
-    setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
-    removeItem: vi.fn((key: string) => { delete store[key]; }),
-    clear: vi.fn(() => { store = {}; }),
-    key: vi.fn((index: number) => Object.keys(store)[index] || null),
-    get length() { return Object.keys(store).length; },
-    _store: store,
-  };
-})();
+// Properly type the global localStorage mock
+const localStorageStore: Record<string, string> = {};
+const localStorageMock = {
+  getItem: vi.fn((key: string) => localStorageStore[key] || null),
+  setItem: vi.fn((key: string, value: string) => {
+    localStorageStore[key] = value;
+  }),
+  removeItem: vi.fn((key: string) => {
+    delete localStorageStore[key];
+  }),
+  clear: vi.fn(() => {
+    Object.keys(localStorageStore).forEach((k) => delete localStorageStore[k]);
+  }),
+  key: vi.fn((index: number) => Object.keys(localStorageStore)[index] || null),
+  get length() {
+    return Object.keys(localStorageStore).length;
+  },
+};
 
 Object.defineProperty(global, "localStorage", { value: localStorageMock, writable: true });
 

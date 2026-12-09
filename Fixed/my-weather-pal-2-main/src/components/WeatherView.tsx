@@ -169,6 +169,12 @@ export function WeatherView({
   const conditionLabel = describe(curr.code, t).label;
   const currentTemp = curr.temp ?? 0;
   const tempC = unit === "imperial" ? ((currentTemp - 32) * 5) / 9 : currentTemp;
+  // curr.wind arrives in the ACTIVE unit (weather.ts requests wind_speed_unit=mph
+  // for imperial, kmh otherwise), so normalise once here. Anything that compares
+  // wind against a fixed threshold needs km/h or it silently means a different
+  // speed for imperial users - the same defect class as the rain threshold in
+  // AlertHazardDetection.
+  const windKmh = unit === "imperial" ? (curr.wind ?? 0) * 1.60934 : (curr.wind ?? 0);
 
   const handleOpenGuide = (topic: GuideTopic) => {
     setGuideTopic(topic);
@@ -189,6 +195,31 @@ export function WeatherView({
 
   return (
     <div className="space-y-4">
+      {/* 0. Offline / stale-data notice.
+          WHY: the offline restore path is real (weather.ts returns isStale: true
+          from the cache, then a neighbouring key, then the legacy key, all gated by
+          MAX_OFFLINE_AGE_MS) and it works. But `isStale` was never read anywhere
+          outside weather.ts, and the `offline_cached` string existed in all 14
+          locale files plus i18nNamespaces.ts with no component referencing it. The
+          net effect: cached data looked identical to fresh data, so a user reading
+          yesterday's temperature had no way to know it was yesterday's.
+          The key is already translated in all 14 locales, so nothing new is added
+          to the translation layer. */}
+      {w.isStale && (
+        <div
+          role="status"
+          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-200"
+        >
+          <span aria-hidden="true">📴</span>
+          <span>
+            {t(
+              "offline_cached",
+              "Offline — showing cached weather. Pull to refresh when back online.",
+            )}
+          </span>
+        </div>
+      )}
+
       {/* 1. Header Card: City Name & Favorite Star */}
       <WeatherHeader
         place={place}
@@ -247,7 +278,12 @@ export function WeatherView({
       <HourlyForecastStrip weather={w} onOpenDetail={handleOpenHourly} />
 
       {/* 6. What to Wear Recommendation Section */}
-      <OutfitRecommendation tempC={tempC} weatherCode={curr.code} isRaining={isRaining} />
+      <OutfitRecommendation
+        tempC={tempC}
+        weatherCode={curr.code}
+        isRaining={isRaining}
+        windKmh={windKmh}
+      />
 
       {/* 7. Current Metrics Grid */}
       <CurrentMetricsGrid weather={w} onOpenGuide={handleOpenGuide} />

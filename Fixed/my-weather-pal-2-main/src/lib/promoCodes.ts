@@ -30,11 +30,74 @@ function isCodeAlreadyClaimed(codeHash: string): boolean {
   }
 }
 
-function tierIdForTier(tier?: string): string {
-  if (tier === "Small Root Beer") return "small_root_beer_tier";
-  if (tier === "Medium Root Beer") return "medium_root_beer_tier";
-  if (tier === "Large Root Beer") return "large_root_beer_tier";
-  return "party_pack_root_beer_tier";
+/**
+ * Map a promo tier name to its tier id.
+ *
+ * P2 fix: this used to fall through to `party_pack_root_beer_tier` for ANY string
+ * it did not recognise — unlimited slots plus a lifetime grant. A typo in a code
+ * entry, or a tier name added to the hash table without adding a line here, handed
+ * out the most expensive tier. An unknown tier now returns null and the caller
+ * refuses the redemption.
+ */
+function tierIdForTier(tier?: string): string | null {
+  if (!tier) return null;
+  const normalised = tier.trim().toLowerCase();
+  if (normalised === "small root beer") return "small_root_beer_tier";
+  if (normalised === "medium root beer") return "medium_root_beer_tier";
+  if (normalised === "large root beer") return "large_root_beer_tier";
+  if (normalised === "party pack root beer") return "party_pack_root_beer_tier";
+  return null;
+}
+
+/**
+ * Normalise a code the same way in every place it is hashed.
+ *
+ * P2 fix: verifyPromoCode() hashed `code.trim().toUpperCase().replace(/\s+/g,"")`
+ * but claimPromoCode() hashed `rawCode.trim().toUpperCase()` WITHOUT the whitespace
+ * strip, so "WPL LARGE ABC" and "WPLLARGEABC" produced different claimed-code keys.
+ * The first check said 'not yet used', the claim recorded a different key, and the
+ * same code could be redeemed again. One function, used by both paths.
+ */
+export function normalizePromoCode(rawCode: string): string {
+  return String(rawCode ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+}
+
+/**
+ * Last instant of a `YYYY-MM-DD` calendar date **in the user's own timezone**.
+ *
+ * P2 fix: the expiry check used `entry.redeemBy + "T23:59:59Z"`, i.e. midnight UTC.
+ * For an Asia/Bangkok user (UTC+7) a "redeemBy: 2026-12-24" code stopped working at
+ * 06:59 on 25 December — they had the whole of the 24th but none of the 25th, and a
+ * New York user got none of their 24th evening. The date is a calendar deadline, so
+ * it should mean the end of *their* day.
+ *
+ * The Y/M/D is taken from the STRING itself, not from `Date.parse(...)` viewed in
+ * the local zone. Reading the instant back is wrong: `Date.parse("2026-12-24")` is
+ * UTC midnight, which in New York renders as the evening of 23 December, so an
+ * Intl round-trip would silently move a western user's deadline a whole day earlier.
+ * Parsing the literal is unambiguous.
+ */
+const CALENDAR_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})/;
+
+export function endOfDayLocal(calendarDate: string): number {
+  const m = CALENDAR_DATE_RE.exec(String(calendarDate ?? "").trim());
+  if (m) {
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const localEnd = new Date(year, month - 1, day, 23, 59, 59, 999);
+      const ms = localEnd.getTime();
+      if (!Number.isNaN(ms)) return ms;
+    }
+  }
+  // Anything else (a full ISO timestamp, or an unexpected format): take the instant
+  // and give it the rest of that UTC day, which is no worse than the old behaviour.
+  const base = Date.parse(String(calendarDate ?? ""));
+  return Number.isNaN(base) ? NaN : base + 24 * 60 * 60 * 1000 - 1;
 }
 
 export const VALID_CODE_HASHES: Record<
@@ -381,7 +444,7 @@ export async function verifyPromoCode(
   rawCode: string,
   expectedTier?: string,
 ): Promise<PromoValidationResult> {
-  const code = rawCode.trim().toUpperCase().replace(/\s+/g, "");
+  const code = normalizePromoCode(rawCode);
   const hash = await computeCodeHash(code);
 
   if (isCodeAlreadyClaimed(hash)) {
@@ -393,7 +456,7 @@ export async function verifyPromoCode(
     return { valid: false, message: "Invalid promo code." };
   }
 
-  if (new Date() > new Date(entry.redeemBy + "T23:59:59Z")) {
+  if (Date.now() > endOfDayLocal(entry.redeemBy)) {
     return { valid: false, message: "Giveaway / Party Pack has ended" };
   }
 
@@ -414,21 +477,52 @@ export async function verifyPromoCode(
   };
 }
 
-export async function claimPromoCode(rawCode: string, expectedTier?: string) {
+/**
+ * Explicit return shape for claimPromoCode. `tierId` is only present on the
+ * successful path, and spelling it out here means callers can read `res.tierId`
+ * without an `as any` cast.
+ */
+export type ClaimPromoCodeResult =
+  | { success: false; message: string; tierId?: undefined }
+  | { success: true; message: string; tierId: string };
+
+export async function claimPromoCode(
+  rawCode: string,
+  expectedTier?: string,
+): Promise<ClaimPromoCodeResult> {
   const check = await verifyPromoCode(rawCode, expectedTier);
   if (!check.valid) return { success: false, message: check.message || "Invalid promo code." };
 
-  const codeHash = await computeCodeHash(rawCode.trim().toUpperCase());
+  // Must be the SAME normalisation verifyPromoCode() used, or the "already used"
+  // guard below records a different key than the one the check looked up.
+  const codeHash = await computeCodeHash(normalizePromoCode(rawCode));
   if (isCodeAlreadyClaimed(codeHash)) {
     return { success: false, message: "This code has already been used." };
   }
 
-  const tierId = tierIdForTier(check.tier);
+  // Hoisted into a local so the guard below NARROWS it. `PromoValidationResult.tier`
+  // is optional, and TypeScript cannot infer "tier was valid" from the fact that
+  // tierIdForTier() returned a tier id - so writing check.tier straight into
+  // localStorage is a `string | undefined` error. The guard is also the honest one:
+  // a code that validated without a tier name must not be claimed at all.
+  const tierName = check.tier;
+  const tierId = tierIdForTier(tierName);
+  if (!tierId || !tierName) {
+    // Unrecognised tier name in the hash table. Previously this fell through to the
+    // Party Pack tier — unlimited slots and a lifetime ad-free grant.
+    return {
+      success: false,
+      message: "This code's tier is not recognised. Contact the organiser.",
+    };
+  }
 
   try {
     // Core package - what the UI should read
-    localStorage.setItem("weather:pro_tier", check.tier || "Party Pack Root Beer");
-    localStorage.setItem("weather:pro_slots", String(check.slots || "Unlimited"));
+    localStorage.setItem("weather:pro_tier", tierName);
+    localStorage.setItem(
+      "weather:pro_slots",
+      check.slots == null ? "Unlimited" : String(check.slots),
+    );
     localStorage.setItem("weather:pro_adfree", check.adFree || "FOREVER");
     localStorage.setItem("weather:pro_plan", check.plan || "PARTY");
     localStorage.setItem("weather:pro_tier_id", tierId);
@@ -438,21 +532,25 @@ export async function claimPromoCode(rawCode: string, expectedTier?: string) {
     localStorage.setItem(`weather:monetization:${tierId}`, "true");
     localStorage.setItem(`weather:unlocked:${tierId}`, "true");
 
+    // P2 fix: `weather:pro_until` is shared with monetization.ts, which writes it
+    // as epoch milliseconds. This writer used to store a bare calendar date, and the
+    // reader did Number(raw) on it — NaN, no expiry, ad-free forever. Everything
+    // here now writes epoch milliseconds so both writers agree.
+    // Lifetime grants clear the key entirely, which is how "no expiry" is expressed.
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
     if (check.isLifetime || check.tier === "Party Pack Root Beer") {
       localStorage.setItem("weather:monetization:party_pack_root_beer_tier", "true");
       localStorage.setItem("weather:pro_lifetime", "true");
-      localStorage.setItem("weather:pro_until", "2099-12-31");
+      localStorage.removeItem("weather:pro_until"); // no expiry = lifetime
       localStorage.setItem("weather:adfree", "true");
+      localStorage.setItem("weather:pro_adfree", "FOREVER");
     } else if (check.adFree?.toLowerCase().includes("30")) {
-      const until = new Date();
-      until.setDate(until.getDate() + 30);
-      localStorage.setItem("weather:pro_until", until.toISOString().slice(0, 10));
+      localStorage.setItem("weather:pro_until", String(Date.now() + 30 * DAY_MS));
       localStorage.setItem("weather:adfree", "true");
       localStorage.removeItem("weather:pro_lifetime");
     } else if (check.adFree?.toLowerCase().includes("365")) {
-      const until = new Date();
-      until.setDate(until.getDate() + 365);
-      localStorage.setItem("weather:pro_until", until.toISOString().slice(0, 10));
+      localStorage.setItem("weather:pro_until", String(Date.now() + 365 * DAY_MS));
       localStorage.setItem("weather:adfree", "true");
       localStorage.removeItem("weather:pro_lifetime");
     } else {
@@ -474,7 +572,9 @@ export async function claimPromoCode(rawCode: string, expectedTier?: string) {
         },
       }),
     );
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 
   return {
     success: true,
@@ -488,6 +588,6 @@ export async function redeemPromoCode(inputCode: string, expectedTier?: string) 
   return {
     success: res.success,
     message: res.message,
-    tierId: (res as any).tierId || tierIdForTier(expectedTier),
+    tierId: res.tierId || tierIdForTier(expectedTier),
   };
 }

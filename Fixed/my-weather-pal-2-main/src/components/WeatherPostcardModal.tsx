@@ -318,7 +318,9 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
               text: `${greeting} (${tempVal}${tempUnitStr} in ${cityName})\n${window.location.origin}`,
               url: window.location.href,
             });
-          } catch {}
+          } catch (_) {
+            // ignore share API errors
+          }
         } else {
           // Fallback to direct download
           handleDownload();
@@ -337,7 +339,9 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
       navigator.clipboard.writeText(window.location.href);
       setCopyFeedback(true);
       setTimeout(() => setCopyFeedback(false), 2400);
-    } catch {}
+    } catch (_) {
+      // ignore clipboard API errors
+    }
   };
 
   return (

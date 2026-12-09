@@ -35,7 +35,7 @@ export function useGalleryPhotoUpload({
       reader.readAsDataURL(file);
       e.target.value = "";
     },
-    [targetSlotIndex, handleSaveToSlot, applySelectedWallpaper, t]
+    [targetSlotIndex, handleSaveToSlot, applySelectedWallpaper, t],
   );
 
   return { fileInputRef, handleUploadPhoto };

@@ -26,36 +26,103 @@ export function pickNum(...vals: unknown[]): number | null {
   return null;
 }
 
+function roundHalfAwayFromZero(n: number): number {
+  return n >= 0 ? Math.floor(n + 0.5) : Math.ceil(n - 0.5);
+}
+
 export function fmtTemp(v: number | null | undefined): string {
   const n = toNum(v);
-  return n === null ? "--" : String(Math.floor(n + 0.5));
+  return n === null ? "--" : String(roundHalfAwayFromZero(n));
 }
 
 export function fmtInt(v: number | null | undefined): string {
   const n = toNum(v);
-  return n === null ? "--" : String(Math.floor(n + 0.5));
+  return n === null ? "--" : String(roundHalfAwayFromZero(n));
 }
 
 export function fmtHumidity(v: number | null | undefined): string {
   const n = toNum(v);
-  return n === null ? "--%" : `${Math.floor(n + 0.5)}%`;
+  return n === null ? "--%" : `${roundHalfAwayFromZero(n)}%`;
 }
 
-// Normalize one Weather object. Keeps all other fields, only fixes numbers.
-// unit: "metric" = °C, "imperial" = °F. If source gives temp_c while unit is imperial, convert once.
-export function normalizeWeather<T extends any>(data: T, unit: string): T {
+/**
+ * A weather payload as it actually arrives: unknown shape, arbitrary extra keys.
+ * Field access goes through `pick()` so the alias lookups stay typed instead of
+ * hanging off `any`.
+ */
+type LooseFields = Record<string, unknown>;
+type LooseWeather = LooseFields & {
+  current?: LooseFields;
+  hourly?: unknown;
+  daily?: unknown;
+};
+
+/** Read one key from a loose payload. */
+function pick(obj: LooseFields, key: string): unknown {
+  return obj[key];
+}
+
+/** Try a list of known aliases on one object and return the first valid number. */
+function pickAlias(obj: LooseFields, keys: readonly string[]): number | null {
+  for (const k of keys) {
+    const n = toNum(obj[k]);
+    if (n !== null) return n;
+  }
+  return null;
+}
+
+const TEMP_KEYS = ["temp", "temperature", "temperature_2m", "temp_c", "temp_f"] as const;
+const FEELS_KEYS = [
+  "feels",
+  "feels_like",
+  "feelsLike",
+  "apparent_temperature",
+  "apparentTemperature",
+  "feels_c",
+  "feels_f",
+] as const;
+const HUMIDITY_KEYS = [
+  "humidity",
+  "relative_humidity",
+  "relative_humidity_2m",
+  "humidity_2m",
+  "relativeHumidity",
+] as const;
+const WIND_KEYS = [
+  "wind_speed",
+  "wind",
+  "wind_speed_10m",
+  "windSpeed",
+  "wind_speed_10",
+  "wind_mph",
+  "wind_kmh",
+] as const;
+const UV_KEYS = ["uv", "uvIndex", "uv_index", "uvIndexMax", "uv_index_max"] as const;
+const AQI_KEYS = ["aqi", "air_quality", "airQuality", "aqi_value"] as const;
+const PRESSURE_KEYS = ["pressure", "pressure_msl", "pressure_msl_hpa", "pressure_hpa"] as const;
+const CODE_KEYS = ["code", "weather_code", "weathercode", "weatherCode"] as const;
+
+/**
+ * Normalize one Weather object. Keeps all other fields, only fixes numbers.
+ *
+ * `unit`: "metric" = °C, "imperial" = °F. If the source gives temp_c while the
+ * unit is imperial, convert once. The payload is treated structurally
+ * (LooseWeather) so the alias scan compiles without `any`; the result is cast
+ * back to the caller's own T.
+ */
+export function normalizeWeather<T>(data: T, unit: string): T {
   try {
-    const d: any = data as any;
-    if (!d || !d.current) return data;
+    if (data === null || typeof data !== "object") return data;
+    const d = data as LooseWeather;
     const cur = d.current;
+    if (!cur || typeof cur !== "object") return data;
     const isImperial = unit === "imperial";
 
     // Temp: try temp, temperature, temperature_2m, temp_c, temp_f
-    let temp = pickNum(cur.temp, cur.temperature, cur.temperature_2m, cur.temp_c, cur.temp_f);
-    // If only temp_c / temp_f exists and unit differs, convert
+    let temp = pickAlias(cur, TEMP_KEYS);
     // Also check if temp was found from temp_c or temp_f specifically for conversion
-    const tempFromC = toNum(cur.temp_c ?? cur.temperature_c);
-    const tempFromF = toNum(cur.temp_f ?? cur.temperature_f);
+    const tempFromC = toNum(pick(cur, "temp_c") ?? pick(cur, "temperature_c"));
+    const tempFromF = toNum(pick(cur, "temp_f") ?? pick(cur, "temperature_f"));
 
     // If we have temp_c and target is imperial, or temp_f and target is metric, convert
     if (tempFromC !== null && isImperial) {
@@ -68,62 +135,34 @@ export function normalizeWeather<T extends any>(data: T, unit: string): T {
       else if (tempFromF !== null) temp = tempFromF;
     }
     // Feels: feels, feels_like, apparent_temperature, apparentTemperature
-    let feels = pickNum(
-      cur.feels,
-      cur.feels_like,
-      cur.feelsLike,
-      cur.apparent_temperature,
-      cur.apparentTemperature,
-      cur.feels_c,
-      cur.feels_f,
-    );
+    let feels = pickAlias(cur, FEELS_KEYS);
     if (feels === null && temp !== null) feels = temp;
     // Humidity: humidity, relative_humidity, relative_humidity_2m
-    const humidity = pickNum(
-      cur.humidity,
-      cur.relative_humidity,
-      cur.relative_humidity_2m,
-      cur.humidity_2m,
-      cur.relativeHumidity,
-    );
+    const humidity = pickAlias(cur, HUMIDITY_KEYS);
     // Wind: wind_speed, wind, wind_speed_10m, windSpeed, wind_mph, wind_kmh
-    const windSpeed = pickNum(
-      cur.wind_speed,
-      cur.wind,
-      cur.wind_speed_10m,
-      cur.windSpeed,
-      cur.wind_speed_10,
-      cur.wind_mph,
-      cur.wind_kmh,
-    );
+    const windSpeed = pickAlias(cur, WIND_KEYS);
     // UV: uv, uvIndex, uv_index, uv_index_max
-    const uv = pickNum(cur.uv, cur.uvIndex, cur.uv_index, cur.uvIndexMax, cur.uv_index_max);
+    const uv = pickAlias(cur, UV_KEYS);
     // AQI: aqi, air_quality, airQuality
-    const aqi = pickNum(cur.aqi, cur.air_quality, cur.airQuality, cur.aqi_value);
+    const aqi = pickAlias(cur, AQI_KEYS);
     // Pressure: pressure, pressure_msl, pressure_msl_hpa
-    const pressure = pickNum(
-      cur.pressure,
-      cur.pressure_msl,
-      cur.pressure_msl_hpa,
-      cur.pressure_hpa,
-    );
+    const pressure = pickAlias(cur, PRESSURE_KEYS);
     // Code: code, weather_code, weathercode
-    const code =
-      pickNum(cur.code, cur.weather_code, cur.weathercode, cur.weatherCode) ?? cur.code ?? 0;
+    const code = pickAlias(cur, CODE_KEYS) ?? pick(cur, "code") ?? 0;
     // is_day: is_day, isDay, daytime
-    const isDay = cur.is_day ?? cur.isDay ?? cur.daytime ?? 1;
+    const isDay = pick(cur, "is_day") ?? pick(cur, "isDay") ?? pick(cur, "daytime") ?? 1;
 
-    const fixedCurrent = {
+    const fixedCurrent: LooseFields = {
       ...cur,
-      temp: temp ?? cur.temp,
-      feels: feels ?? cur.feels,
-      humidity: humidity ?? cur.humidity,
-      wind_speed: windSpeed ?? cur.wind_speed,
-      wind: windSpeed ?? cur.wind,
-      uv: uv ?? cur.uv,
-      uvIndex: uv ?? cur.uvIndex,
-      aqi: aqi ?? cur.aqi,
-      pressure: pressure ?? cur.pressure,
+      temp: temp ?? pick(cur, "temp"),
+      feels: feels ?? pick(cur, "feels"),
+      humidity: humidity ?? pick(cur, "humidity"),
+      wind_speed: windSpeed ?? pick(cur, "wind_speed"),
+      wind: windSpeed ?? pick(cur, "wind"),
+      uv: uv ?? pick(cur, "uv"),
+      uvIndex: uv ?? pick(cur, "uvIndex"),
+      aqi: aqi ?? pick(cur, "aqi"),
+      pressure: pressure ?? pick(cur, "pressure"),
       code,
       is_day: isDay,
     };
@@ -131,45 +170,40 @@ export function normalizeWeather<T extends any>(data: T, unit: string): T {
     // Hourly: temp / temperature aliases
     let fixedHourly = d.hourly;
     if (Array.isArray(d.hourly)) {
-      fixedHourly = d.hourly.map((h: any) => {
-        if (!h) return h;
-        const ht = pickNum(h.temp, h.temperature, h.temperature_2m, h.temp_c, h.temp_f);
+      fixedHourly = d.hourly.map((entry: unknown) => {
+        if (!entry || typeof entry !== "object") return entry;
+        const h = entry as LooseFields;
+        const ht = pickAlias(h, TEMP_KEYS);
         return {
           ...h,
-          temp: ht ?? h.temp,
-          code: pickNum(h.code, h.weather_code, h.weathercode) ?? h.code,
+          temp: ht ?? pick(h, "temp"),
+          code: pickAlias(h, ["code", "weather_code", "weathercode"]) ?? pick(h, "code"),
         };
       });
     }
     // Daily: max / min aliases
     let fixedDaily = d.daily;
     if (Array.isArray(d.daily)) {
-      fixedDaily = d.daily.map((day: any) => {
-        if (!day) return day;
-        const mx = pickNum(
-          day.max,
-          day.temp_max,
-          day.temperature_2m_max,
-          day.max_temp,
-          day.maximum,
-        );
-        const mn = pickNum(
-          day.min,
-          day.temp_min,
-          day.temperature_2m_min,
-          day.min_temp,
-          day.minimum,
-        );
+      fixedDaily = d.daily.map((entry: unknown) => {
+        if (!entry || typeof entry !== "object") return entry;
+        const day = entry as LooseFields;
+        const mx = pickAlias(day, ["max", "temp_max", "temperature_2m_max", "max_temp", "maximum"]);
+        const mn = pickAlias(day, ["min", "temp_min", "temperature_2m_min", "min_temp", "minimum"]);
         return {
           ...day,
-          max: mx ?? day.max,
-          min: mn ?? day.min,
-          code: pickNum(day.code, day.weather_code, day.weathercode) ?? day.code,
+          max: mx ?? pick(day, "max"),
+          min: mn ?? pick(day, "min"),
+          code: pickAlias(day, ["code", "weather_code", "weathercode"]) ?? pick(day, "code"),
         };
       });
     }
 
-    return { ...d, current: fixedCurrent, hourly: fixedHourly, daily: fixedDaily } as T;
+    return {
+      ...(d as LooseFields),
+      current: fixedCurrent,
+      hourly: fixedHourly,
+      daily: fixedDaily,
+    } as T;
   } catch {
     return data;
   }

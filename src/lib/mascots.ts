@@ -103,7 +103,9 @@ export function setActiveMascot(id: string): void {
   try {
     localStorage.setItem(MASCOT_STORAGE_KEY, id);
     window.dispatchEvent(new CustomEvent("weather:mascot-changed", { detail: { id } }));
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export function isMascotVisible(): boolean {
@@ -123,7 +125,9 @@ export function setMascotVisible(visible: boolean): void {
     window.dispatchEvent(
       new CustomEvent("weather:mascot-visibility-changed", { detail: { visible } }),
     );
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export function isMascotUnlocked(mascot: Mascot): boolean {
@@ -390,8 +394,7 @@ export function getMascotSpeech(
   }
 
   const currentTemp = weather.current.temp ?? 0;
-  const tempC =
-    weather.unit === "imperial" ? ((currentTemp - 32) * 5) / 9 : currentTemp;
+  const tempC = weather.unit === "imperial" ? ((currentTemp - 32) * 5) / 9 : currentTemp;
 
   const code = weather.current.code;
   const isNight = weather.current.is_day === 0;
@@ -505,7 +508,11 @@ export function getModalCompanionTip(
  */
 export function playCozyChime(): void {
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    // webkitAudioContext is the prefixed alias older WebKit browsers shipped.
+    interface WebKitWindow extends Window {
+      webkitAudioContext?: typeof AudioContext;
+    }
+    const AudioContextClass = window.AudioContext ?? (window as WebKitWindow).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
     const now = ctx.currentTime;
@@ -527,5 +534,7 @@ export function playCozyChime(): void {
 
     osc.start(now);
     osc.stop(now + 0.46);
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }

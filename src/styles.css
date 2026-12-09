@@ -128,6 +128,132 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/* ============================================================================
+ * P2 — touch targets (WCAG 2.5.8 / Lighthouse "tap targets").
+ *
+ * An audit of src/ found ~35 distinct clickable elements whose rendered hit
+ * area is under 44x44 CSS px: the modal close buttons (w-8 h-8 = 32px),
+ * AlertSettingsDrawer's toggle (w-7 h-7 = 28px), every button that relies on
+ * `py-1`/`py-1.5`/`py-2` + `text-xs` (23-32px), and WeatherRadar's zoom
+ * controls (w-8 h-8).
+ *
+ * Rather than edit 110 call sites, the minimum is enforced once here. The rule
+ * is scoped to devices with a touch pointer (`any-pointer: coarse`), so desktop
+ * builds keep their existing visual sizing byte-for-byte while phones and
+ * tablets get at least 44x44. Tailwind 4.3 ships these media variants, but an
+ * @media block in plain CSS is safer: it cannot be invalidated by a utility
+ * rename and it also covers any future component that forgets the classes.
+ *
+ * Sibling selectors are avoided on purpose — `min-height` on a container would
+ * be inherited-looking but not applied, and :where() keeps specificity at 0 so
+ * any component can still override it with a utility class if a specific layout
+ * genuinely needs a smaller control.
+ * ============================================================================ */
+@layer touch-targets {
+  @media (any-pointer: coarse) {
+    button:not(.touch-tiny),
+    [role="button"]:not(.touch-tiny),
+    [role="tab"]:not(.touch-tiny),
+    [role="menuitem"]:not(.touch-tiny),
+    [role="switch"]:not(.touch-tiny),
+    a:not(.touch-tiny) {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    /* Inline text links inside a sentence (e.g. "Show less", "Retry") break
+     * out of their line box if they get a 44px block minimum. Give them the
+     * height without forcing a width, and let padding do the work. */
+    a.inline-link,
+    button.inline-link {
+      min-width: 0;
+      min-height: 28px;
+      padding-block: 8px;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not(.touch-tiny),
+    select:not(.touch-tiny),
+    textarea:not(.touch-tiny) {
+      min-height: 44px;
+    }
+
+    /* Checkbox rows in AlertSettingsDrawer wrap the input in a labelled pill.
+     * The row is the real target, so give the row the minimum and enlarge the
+     * box itself so it is visible as well as hittable. */
+    label:has(input[type="checkbox"]):not(.touch-tiny) {
+      min-height: 44px;
+    }
+
+    input[type="checkbox"]:not(.touch-tiny),
+    input[type="radio"]:not(.touch-tiny) {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Keep pointer feedback inside the visible pill: these controls all draw
+     * rounded backgrounds, and a 44px hit box on a 28px pill is fine, but the
+     * default iOS double-tap zoom delay makes the first tap feel dropped. */
+    button,
+    [role="button"],
+    [role="tab"],
+    a,
+    summary,
+    label {
+      touch-action: manipulation;
+    }
+  }
+
+  /* iOS WebKit: suppress the grey flash on tap. Harmless elsewhere. */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* ============================================================================
+ * P3 — pinned wallpaper layer (iOS-safe replacement for
+ * background-attachment: fixed).
+ *
+ * src/routes/index.tsx renders one of these behind the page when the user has
+ * applied a custom wallpaper. It used to be painted on the page container with
+ * `background-attachment: fixed`; iOS Safari ignores that value on normal
+ * elements (it degrades to `scroll`) and on older iOS forced a repaint of the
+ * whole layer while scrolling, which made this long page stutter.
+ *
+ * A fixed-position element is positioned against the viewport in every engine,
+ * so it stays pinned without background-attachment.
+ *
+ * Written as plain CSS rather than Tailwind utilities on purpose: it does not
+ * depend on the class appearing in a scanned file, the z-index stacking intent
+ * is legible in one place, and negative z-index plus `isolation` on the page
+ * container is what keeps it behind the content but above the page background.
+ * ============================================================================ */
+@layer components {
+  /* The page container in src/routes/index.tsx. `isolate` gives it its own
+   * stacking context so the .app-wallpaper layer's z-index:-1 is resolved
+   * *inside* it — behind the header, main and footer, but above this element's
+   * own sky-gradient background. Without it a negative z-index could escape and
+   * hide the wallpaper behind the root background. */
+  .app-page {
+    isolation: isolate;
+  }
+
+  .app-wallpaper {
+    position: fixed;
+    inset: 0;
+    /* Below the page content, above the page background. The page container in
+     * src/routes/index.tsx creates its own stacking context, so this cannot
+     * escape behind the root background. */
+    z-index: -1;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    /* Fallback floor while the image loads, and if it fails to load: a dark
+     * sky that the white page text stays legible against. */
+    background-color: #0f172a;
+    pointer-events: none;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

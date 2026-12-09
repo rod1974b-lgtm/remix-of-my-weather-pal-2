@@ -3,7 +3,12 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { WeatherUnit } from "@/lib/weather";
-import { saveUnitPref, estimateStorageUsage, checkStorageQuota, clearWeatherCache } from "@/lib/weather";
+import {
+  saveUnitPref,
+  estimateStorageUsage,
+  checkStorageQuota,
+  clearWeatherCache,
+} from "@/lib/weather";
 import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE, isValidTierId } from "@/lib/monetization";
 import { PaymentModal } from "./PaymentModal";
 import { clearIndexedDBExceptEssential } from "@/lib/storage";
@@ -79,7 +84,11 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
     readFontSize(FONT_SIZE_KEY, "AppMenu:fontSize"),
   );
 
-  const [storageUsage, setStorageUsage] = useState<{ used: number; available: number; percentage: number }>({ used: 0, available: 0, percentage: 0 });
+  const [storageUsage, setStorageUsage] = useState<{
+    used: number;
+    available: number;
+    percentage: number;
+  }>({ used: 0, available: 0, percentage: 0 });
 
   const updateStorageUsage = useCallback(() => {
     setStorageUsage(estimateStorageUsage());
@@ -94,7 +103,9 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
   useEffect(() => {
     try {
       document.documentElement.style.fontSize = fontSize;
-    } catch {}
+    } catch (_) {
+      // ignore fontSize parse errors
+    }
   }, [fontSize]);
 
   useEffect(() => {
@@ -147,9 +158,13 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
       localStorage.setItem(SKY_PREF_KEY, normalized);
       try {
         localStorage.removeItem(LEGACY_SKY_PREF_KEY);
-      } catch {}
+      } catch (_) {
+        // ignore legacy key removal errors
+      }
       window.dispatchEvent(new CustomEvent("weather:sky-theme-change", { detail: normalized }));
-    } catch {}
+    } catch (_) {
+      // ignore localStorage write errors
+    }
   };
   // Takes a raw string (the <select> gives `e.target.value as CardStyleOption`
   // today) and validates it instead of trusting the cast. An unknown value keeps
@@ -161,7 +176,9 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
     try {
       localStorage.setItem(CARD_STYLE_KEY, validated);
       window.dispatchEvent(new CustomEvent("weather:card-style-change", { detail: validated }));
-    } catch {}
+    } catch (_) {
+      // ignore localStorage write errors
+    }
   };
 
   const handleFontChange = (val: string) => {
@@ -169,7 +186,9 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
     setFontSize(val);
     try {
       localStorage.setItem(FONT_SIZE_KEY, val);
-    } catch {}
+    } catch (_) {
+      // ignore localStorage write errors
+    }
   };
 
   const handleSelectTier = (tierId: string) => {
@@ -201,8 +220,12 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
         "weather:gallery-ad-bonus-time",
         "weather:favorites:v1",
       ];
-      keysToRemove.forEach(k => {
-        try { localStorage.removeItem(k); } catch {}
+      keysToRemove.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+        } catch (_) {
+          // ignore localStorage remove errors
+        }
       });
 
       setCacheMessage(t("cache_cleared_success", "Cache cleared successfully!"));
@@ -210,7 +233,7 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
         setCacheMessage(null);
         window.location.reload(); // Hard reload to reset application state
       }, 1500);
-    } catch {
+    } catch (_) {
       setCacheMessage(t("cache_clear_error", "Error clearing cache"));
       setTimeout(() => setCacheMessage(null), 3000);
     } finally {
@@ -433,18 +456,24 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
               <div className="mb-2">
                 <div className="flex items-center justify-between text-[10px] mb-1">
                   <span className="text-muted-foreground">
-                    {t("storage_usage", "LocalStorage Usage")}: {(storageUsage.used / 1024).toFixed(1)} KB / {(storageUsage.available / 1024).toFixed(1)} KB
+                    {t("storage_usage", "LocalStorage Usage")}:{" "}
+                    {(storageUsage.used / 1024).toFixed(1)} KB /{" "}
+                    {(storageUsage.available / 1024).toFixed(1)} KB
                   </span>
-                  <span className={`font-medium ${storageUsage.percentage >= 85 ? 'text-red-400' : storageUsage.percentage >= 60 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                  <span
+                    className={`font-medium ${storageUsage.percentage >= 85 ? "text-red-400" : storageUsage.percentage >= 60 ? "text-amber-400" : "text-emerald-400"}`}
+                  >
                     {storageUsage.percentage}%
                   </span>
                 </div>
                 <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      storageUsage.percentage >= 85 ? 'bg-red-500' :
-                      storageUsage.percentage >= 60 ? 'bg-amber-500' :
-                      'bg-emerald-500'
+                      storageUsage.percentage >= 85
+                        ? "bg-red-500"
+                        : storageUsage.percentage >= 60
+                          ? "bg-amber-500"
+                          : "bg-emerald-500"
                     }`}
                     style={{ width: `${Math.min(storageUsage.percentage, 100)}%` }}
                   />

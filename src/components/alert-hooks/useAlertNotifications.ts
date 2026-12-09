@@ -28,7 +28,9 @@ export function useAlertNotifications({
       if (permission === "granted") {
         window.dispatchEvent(new CustomEvent("weather:notifications-enabled"));
       }
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
   }, []);
 
   /**
@@ -41,7 +43,8 @@ export function useAlertNotifications({
    */
   const hazardCopy = useCallback(
     (hazard: DetectedHazard) => ({
-      title: hazard.titleText ?? translateIfKey(hazard.titleKey, t("watcher_title", "Weather Alert")),
+      title:
+        hazard.titleText ?? translateIfKey(hazard.titleKey, t("watcher_title", "Weather Alert")),
       body: hazard.descText ?? translateIfKey(hazard.descKey, ""),
     }),
     [t],
@@ -69,7 +72,7 @@ export function useAlertNotifications({
         location,
       );
     },
-    [showNotification, t]
+    [showNotification, t],
   );
 
   const checkAndNotify = useCallback(
@@ -95,17 +98,15 @@ export function useAlertNotifications({
             const first = visibleHazards[0];
             if (first) {
               const { title, body } = hazardCopy(first);
-              showNotification(
-                title,
-                body,
-                weather?.place?.name || "Current Location",
-              );
+              showNotification(title, body, weather?.place?.name || "Current Location");
             }
           }
         }
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
     },
-    [config.notificationsEnabled, playAlertChime, weather, hazardCopy, showNotification]
+    [config.notificationsEnabled, playAlertChime, weather, hazardCopy, showNotification],
   );
 
   return { requestNotificationPermission, sendNotification, checkAndNotify, hazardCopy };

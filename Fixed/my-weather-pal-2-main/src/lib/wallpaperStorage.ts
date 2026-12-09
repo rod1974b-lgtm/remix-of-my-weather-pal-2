@@ -3,6 +3,9 @@
 // Keeps all IndexedDB methods intact for gallery.tsx, index.tsx & AiGalleryModal.tsx while wrapping saveWallpaperToDownloads
 
 import { saveWallpaperToDownloads, type SaveResult } from "@/lib/saveWallpaper";
+import { isPlainObject, stripControlChars } from "@/lib/inputGuards";
+import { isSafeImageRef } from "@/lib/storageSchema";
+import { logWarn } from "@/lib/errorHandling";
 
 export interface SavedItem {
   id: string;
@@ -65,7 +68,9 @@ export async function getWallpaperItem(key: string): Promise<string | null> {
               resolve(fallback);
               return;
             }
-          } catch {}
+          } catch {
+            /* intentionally ignored */
+          }
           resolve(null);
         }
       };
@@ -108,7 +113,9 @@ export async function setWallpaperItem(key: string, value: string): Promise<bool
   } catch {
     try {
       localStorage.setItem(key, value);
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
     return false;
   }
 }
@@ -129,14 +136,64 @@ export async function deleteWallpaperItem(key: string): Promise<void> {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 
   try {
     localStorage.removeItem(key);
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export const deleteWallpaper = deleteWallpaperItem;
+
+/**
+ * Validate one decoded record before it is handed to the gallery.
+ *
+ * WHY: `parsed as SavedItem[]` is a type assertion, not a check — it convinces the
+ * compiler a value is a SavedItem without proving anything about it. Both readers
+ * below did exactly that, so an entry whose `url` was `javascript:...`, `http:...`,
+ * `data:text/html,...` or a protocol-relative `//host/x.png` travelled straight to
+ * the live sinks: GallerySlotsTab renders it in `<img src>` / `<source srcSet>` via
+ * resolveAssetUrl() and getPictureSources() (which pass any scheme through — cdn.ts),
+ * and saveWallpaper.ts fetches it with mode:"cors".
+ *
+ * The app already has the right validator — lib/storageSchema.ts isSafeImageRef(),
+ * which the hero-wallpaper path uses. It simply was never applied to this path. This
+ * closes it at the read boundary, so every caller is safe without changing a single
+ * gallery component.
+ *
+ * An item with a bad url is dropped rather than sanitised: there is no safe version
+ * of an unsafe reference, and silently rewriting one would make the gallery show
+ * something other than what the user saved.
+ */
+function toSafeSavedItem(value: unknown): SavedItem | null {
+  if (!isPlainObject(value)) return null;
+
+  const { id, url, title, timestamp, city, slotIndex } = value;
+
+  if (typeof url !== "string" || !isSafeImageRef(url)) return null;
+  if (typeof title !== "string") return null;
+  if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) return null;
+
+  const item: SavedItem = {
+    id: typeof id === "string" ? id : String(timestamp),
+    url: url.trim(),
+    // Titles land in `alt` text and in filenames, so cap and strip control chars.
+    title: stripControlChars(title).slice(0, 200),
+    timestamp,
+  };
+  if (typeof city === "string") {
+    const cleanCity = stripControlChars(city).slice(0, 120);
+    if (cleanCity.length > 0) item.city = cleanCity;
+  }
+  if (typeof slotIndex === "number" && Number.isInteger(slotIndex) && slotIndex >= 0) {
+    item.slotIndex = slotIndex;
+  }
+  return item;
+}
 
 export async function getSavedArtworks(): Promise<SavedItem[]> {
   try {
@@ -144,10 +201,14 @@ export async function getSavedArtworks(): Promise<SavedItem[]> {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed as SavedItem[];
+        return parsed.map(toSafeSavedItem).filter((x): x is SavedItem => x !== null);
       }
     }
-  } catch {}
+  } catch (err) {
+    logWarn("wallpaperStorage:getSavedArtworks", "IndexedDB artwork read failed", {
+      error: err,
+    });
+  }
 
   try {
     const local =
@@ -156,10 +217,14 @@ export async function getSavedArtworks(): Promise<SavedItem[]> {
     if (local) {
       const parsed = JSON.parse(local);
       if (Array.isArray(parsed)) {
-        return parsed as SavedItem[];
+        return parsed.map(toSafeSavedItem).filter((x): x is SavedItem => x !== null);
       }
     }
-  } catch {}
+  } catch (err) {
+    logWarn("wallpaperStorage:getSavedArtworks", "localStorage artwork read failed", {
+      error: err,
+    });
+  }
 
   return [];
 }
@@ -210,7 +275,10 @@ export async function clearWallpaperStore(): Promise<void> {
     }
 
     const keysToDelete: string[] = [];
-    const cursorReq = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).openKeyCursor();
+    const cursorReq = db
+      .transaction(STORE_NAME, "readonly")
+      .objectStore(STORE_NAME)
+      .openKeyCursor();
 
     await new Promise<void>((resolve) => {
       cursorReq.onsuccess = () => {
@@ -236,7 +304,9 @@ export async function clearWallpaperStore(): Promise<void> {
     }
 
     db.close();
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 
   for (const key of Array.from(memoryCache.keys())) {
     if (key !== KEEP) memoryCache.delete(key);
@@ -278,8 +348,12 @@ function mirrorLocally(key: string, value: string, storedInIndexedDB: boolean): 
     // Keep it even though it is oversized rather than lose the wallpaper.
     try {
       localStorage.setItem(key, value);
-    } catch {}
-  } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export async function applyCustomWallpaper(
@@ -304,11 +378,24 @@ export async function applyCustomWallpaper(
 
   // IndexedDB is the source of truth for the payload.
   const writes: Array<{ key: string; value: string; promise: Promise<boolean> }> = [
-    { key: "weather:custom-bg:current", value: targetUrl, promise: setWallpaperItem("weather:custom-bg:current", targetUrl) },
-    { key: "weather:custom_bg", value: targetUrl, promise: setWallpaperItem("weather:custom_bg", targetUrl) },
-    { key: "weather:custom-hero-art", value: targetUrl, promise: setWallpaperItem("weather:custom-hero-art", targetUrl) },
+    {
+      key: "weather:custom-bg:current",
+      value: targetUrl,
+      promise: setWallpaperItem("weather:custom-bg:current", targetUrl),
+    },
+    {
+      key: "weather:custom_bg",
+      value: targetUrl,
+      promise: setWallpaperItem("weather:custom_bg", targetUrl),
+    },
+    {
+      key: "weather:custom-hero-art",
+      value: targetUrl,
+      promise: setWallpaperItem("weather:custom-hero-art", targetUrl),
+    },
   ];
-  if (cityKey) writes.push({ key: cityKey, value: targetUrl, promise: setWallpaperItem(cityKey, targetUrl) });
+  if (cityKey)
+    writes.push({ key: cityKey, value: targetUrl, promise: setWallpaperItem(cityKey, targetUrl) });
   if (currentCityKey && currentCityKey !== cityKey) {
     writes.push({
       key: currentCityKey,
@@ -410,7 +497,9 @@ export async function migrateLegacyLocalStorage(): Promise<void> {
         localStorage.removeItem(key);
       }
     }
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export default {

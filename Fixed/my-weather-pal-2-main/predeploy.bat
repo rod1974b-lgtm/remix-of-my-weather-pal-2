@@ -11,6 +11,7 @@ setlocal enabledelayedexpansion
 
 :: Colors for output (requires Windows 10+ / VT100 support)
 for /f %%a in ('echo prompt $E ^| cmd') do set "ESC=%%a"
+if not defined ESC set "ESC=["
 set "GREEN=%ESC%[92m"
 set "RED=%ESC%[91m"
 set "YELLOW=%ESC%[93m"

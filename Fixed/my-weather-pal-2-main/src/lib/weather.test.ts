@@ -1,4 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+// The test setup (vitest.config.ts setupFiles) provides a Mock-typed localStorage,
+// but TypeScript can't see the augmentation. Use a local type to avoid `any`.
+interface MockLocalStorage {
+  getItem: { mockImplementation: (fn: (key: string) => string | null) => void };
+  setItem: { mockImplementation: (fn: (key: string, value: string) => void) => void };
+  removeItem: { mockImplementation: (fn: (key: string) => void) => void };
+  clear: { mockImplementation: (fn: () => void) => void };
+}
+const testLocalStorage = globalThis.localStorage as unknown as MockLocalStorage;
 import {
   isValidPlace,
   normalizePlace,
@@ -26,7 +35,7 @@ import {
   MAX_OFFLINE_AGE_MS,
 } from "./weather";
 
-describeWeatherFn("weather module", () => {
+describe("weather module", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -45,8 +54,8 @@ describeWeatherFn("weather module", () => {
 
   const invalidPlace = {
     name: "",
-    lat: "invalid",
-    lon: "invalid",
+    lat: "invalid" as unknown as number,
+    lon: "invalid" as unknown as number,
   };
 
   const mockWeather: Weather = {
@@ -72,7 +81,7 @@ describeWeatherFn("weather module", () => {
     daily: [],
   };
 
-  describeWeatherFn("isValidPlace", () => {
+  describe("isValidPlace", () => {
     it("should return true for valid place", () => {
       expect(isValidPlace(validPlace)).toBe(true);
     });
@@ -101,7 +110,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("normalizePlace", () => {
+  describe("normalizePlace", () => {
     it("should trim name and keep valid fields", () => {
       const result = normalizePlace({ ...validPlace, name: "  Bangkok  " });
       expect(result.name).toBe("Bangkok");
@@ -122,7 +131,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("loadUnitPref / saveUnitPref", () => {
+  describe("loadUnitPref / saveUnitPref", () => {
     it("should default to metric", () => {
       expect(loadUnitPref()).toBe("metric");
     });
@@ -139,16 +148,19 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("loadLastPlace / saveLastPlace", () => {
+  describe("loadLastPlace / saveLastPlace", () => {
     it("should return null when no saved place", () => {
       expect(loadLastPlace()).toBeNull();
     });
 
     it("should save and load valid place", () => {
       saveLastPlace(validPlace);
-      expect(localStorage.setItem).toHaveBeenCalledWith("weather:last-place", JSON.stringify(normalizePlace(validPlace)));
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        "weather:last-place",
+        JSON.stringify(normalizePlace(validPlace)),
+      );
 
-      localStorage.getItem.mockImplementation((key) => {
+      testLocalStorage.getItem.mockImplementation((key) => {
         if (key === "weather:last-place") return JSON.stringify(normalizePlace(validPlace));
         return null;
       });
@@ -156,7 +168,7 @@ describeWeatherFn("weather module", () => {
     });
 
     it("should return null for invalid saved data", () => {
-      localStorage.getItem.mockImplementation((key) => {
+      testLocalStorage.getItem.mockImplementation((key) => {
         if (key === "weather:last-place") return JSON.stringify(invalidPlace);
         return null;
       });
@@ -164,7 +176,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("loadFavorites / saveFavorites", () => {
+  describe("loadFavorites / saveFavorites", () => {
     it("should return empty array when no favorites", () => {
       expect(loadFavorites()).toEqual([]);
     });
@@ -175,24 +187,28 @@ describeWeatherFn("weather module", () => {
       const expected = favorites.map(normalizePlace);
       expect(localStorage.setItem).toHaveBeenCalledWith(
         "weather:favorites:v1",
-        JSON.stringify(expected)
+        JSON.stringify(expected),
       );
     });
 
     it("should filter out invalid places", () => {
-      const mixed = [validPlace, invalidPlace, { ...validPlace, name: "Paris", lat: 48.8566, lon: 2.3522 }];
+      const mixed = [
+        validPlace,
+        invalidPlace,
+        { ...validPlace, name: "Paris", lat: 48.8566, lon: 2.3522 },
+      ];
       saveFavorites(mixed);
       const saved = JSON.parse(localStorage.getItem("weather:favorites:v1") || "[]");
       expect(saved.length).toBe(2);
     });
 
     it("should handle non-array input", () => {
-      saveFavorites("not an array" as any);
+      saveFavorites("not an array" as unknown);
       expect(localStorage.setItem).toHaveBeenCalledWith("weather:favorites:v1", JSON.stringify([]));
     });
   });
 
-  describeWeatherFn("isSamePlace", () => {
+  describe("isSamePlace", () => {
     it("should return true for same coordinates within threshold", () => {
       const a = { ...validPlace, lat: 13.7563, lon: 100.5018 };
       const b = { ...validPlace, lat: 13.7562, lon: 100.5019 };
@@ -212,7 +228,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("isFavorite", () => {
+  describe("isFavorite", () => {
     it("should return true when place is in favorites", () => {
       const favorites = [validPlace];
       expect(isFavorite(favorites, validPlace)).toBe(true);
@@ -225,11 +241,13 @@ describeWeatherFn("weather module", () => {
 
     it("should handle empty arrays", () => {
       expect(isFavorite([], validPlace)).toBe(false);
-      expect(isFavorite(null as any, validPlace)).toBe(false);
+      // isFavorite accepts null/undefined because the favorites list comes out
+      // of localStorage; the Array.isArray guard is what makes that safe.
+      expect(isFavorite(null, validPlace)).toBe(false);
     });
   });
 
-  describeWeatherFn("formatSunTime", () => {
+  describe("formatSunTime", () => {
     it("should format ISO time string to HH:mm", () => {
       expect(formatSunTime("2024-01-15T06:30:00Z")).toMatch(/^\d{2}:\d{2}$/);
     });
@@ -241,7 +259,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("buildCacheKey", () => {
+  describe("buildCacheKey", () => {
     it("should generate consistent cache keys", () => {
       const key1 = buildCacheKey(13.7563, 100.5018, "metric");
       const key2 = buildCacheKey(13.7563, 100.5018, "metric");
@@ -267,7 +285,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("getCachedWeather / setCachedWeather", () => {
+  describe("getCachedWeather / setCachedWeather", () => {
     it("should return null for empty cache", () => {
       expect(getCachedWeather("nonexistent")).toBeNull();
     });
@@ -301,26 +319,54 @@ describeWeatherFn("weather module", () => {
 
     it("should validate weather structure", () => {
       const invalidWeather = { ...mockWeather, current: null };
-      setCachedWeather("test-key", invalidWeather as any);
+      setCachedWeather("test-key", invalidWeather as { current: null });
       expect(getCachedWeather("test-key")).toBeNull();
     });
   });
 
-  describeWeatherFn("describe", () => {
+  describe("describe", () => {
     it("should return correct label and icon for each weather code", () => {
-      expect(describeWeatherFn(0)).toEqual({ label: "Clear Sky", icon: "☀", labelKey: "cond_clear" });
-      expect(describeWeatherFn(1)).toEqual({ label: "Mostly Clear", icon: "🌤", labelKey: "cond_mostly_clear" });
-      expect(describeWeatherFn(2)).toEqual({ label: "Partly Cloudy", icon: "⛅", labelKey: "cond_partly_cloudy" });
-      expect(describeWeatherFn(3)).toEqual({ label: "Overcast", icon: "☁", labelKey: "cond_overcast" });
+      expect(describeWeatherFn(0)).toEqual({
+        label: "Clear Sky",
+        icon: "☀",
+        labelKey: "cond_clear",
+      });
+      expect(describeWeatherFn(1)).toEqual({
+        label: "Mostly Clear",
+        icon: "🌤",
+        labelKey: "cond_mostly_clear",
+      });
+      expect(describeWeatherFn(2)).toEqual({
+        label: "Partly Cloudy",
+        icon: "⛅",
+        labelKey: "cond_partly_cloudy",
+      });
+      expect(describeWeatherFn(3)).toEqual({
+        label: "Overcast",
+        icon: "☁",
+        labelKey: "cond_overcast",
+      });
       expect(describeWeatherFn(45)).toEqual({ label: "Foggy", icon: "🌫", labelKey: "cond_foggy" });
       expect(describeWeatherFn(61)).toEqual({ label: "Rain", icon: "🌧", labelKey: "cond_rain" });
       expect(describeWeatherFn(71)).toEqual({ label: "Snow", icon: "🌨", labelKey: "cond_snow" });
-      expect(describeWeatherFn(80)).toEqual({ label: "Rain Showers", icon: "🌧", labelKey: "cond_showers" });
-      expect(describeWeatherFn(95)).toEqual({ label: "Thunderstorm", icon: "⛈", labelKey: "cond_thunderstorm" });
+      expect(describeWeatherFn(80)).toEqual({
+        label: "Rain Showers",
+        icon: "🌧",
+        labelKey: "cond_showers",
+      });
+      expect(describeWeatherFn(95)).toEqual({
+        label: "Thunderstorm",
+        icon: "⛈",
+        labelKey: "cond_thunderstorm",
+      });
     });
 
     it("should return unknown for invalid code", () => {
-      expect(describeWeatherFn(999)).toEqual({ label: "Unknown", icon: "🌡", labelKey: "cond_unknown" });
+      expect(describeWeatherFn(999)).toEqual({
+        label: "Unknown",
+        icon: "🌡",
+        labelKey: "cond_unknown",
+      });
     });
 
     it("should use translation function when provided", () => {
@@ -330,7 +376,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("uvCategory", () => {
+  describe("uvCategory", () => {
     it("should categorize UV index correctly", () => {
       expect(uvCategory(-1)).toBe("Low");
       expect(uvCategory(0)).toBe("Low");
@@ -345,7 +391,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("aqiCategory", () => {
+  describe("aqiCategory", () => {
     it("should categorize AQI correctly", () => {
       const good = aqiCategory(0);
       expect(good.level).toBe("good");
@@ -373,7 +419,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("skyKey", () => {
+  describe("skyKey", () => {
     it("should return correct sky key for day", () => {
       expect(skyKey(0, 1)).toBe("clear-day");
       expect(skyKey(1, 1)).toBe("clear-day");
@@ -393,7 +439,7 @@ describeWeatherFn("weather module", () => {
     });
   });
 
-  describeWeatherFn("getWeatherAlert", () => {
+  describe("getWeatherAlert", () => {
     it("should return thunderstorm warning", () => {
       const weather: Weather = {
         place: validPlace,

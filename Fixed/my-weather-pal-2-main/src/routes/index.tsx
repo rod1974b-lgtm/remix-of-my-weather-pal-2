@@ -142,6 +142,23 @@ function WeatherHomePage() {
   // Thank You modal after completed supporter tier payment
   const [thankYouTier, setThankYouTier] = useState<string | null>(null);
 
+  // Fetch weather data for given place and unit.
+  // Declared here — before the effects and handlers that call it — so those can
+  // list it in their dependency arrays without a temporal-dead-zone reference.
+  // useCallback([], …) means its identity never changes, so listing it does not
+  // make any effect re-run.
+  const loadWeatherData = useCallback(async (targetPlace: Place, currentUnit: WeatherUnit) => {
+    setLoading(true);
+    try {
+      const data = await fetchWeather(targetPlace, currentUnit);
+      setWeather(data);
+    } catch (err) {
+      logError("WeatherHomePage:loadWeatherData", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   // Sync unit and language preferences on first mount
   useEffect(() => {
     applyPersistedLanguage();
@@ -197,7 +214,9 @@ function WeatherHomePage() {
           if (val && isSafeImageRef(val)) setCustomBgUrl(val);
         });
       }
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
 
     // Load sky theme preference: same allow-list AppMenu uses (lib/skyTheme.ts).
     setSkyPref(readSkyPref("index:skyPref"));
@@ -213,7 +232,10 @@ function WeatherHomePage() {
     return () => {
       window.removeEventListener("weather:custom-bg-change", handleCustomBgChange as EventListener);
     };
-  }, []);
+    // loadWeatherData is useCallback([], …) above, so its identity never changes.
+    // Listing it satisfies exhaustive-deps without re-running this effect — it
+    // still fires exactly once on mount, exactly as before.
+  }, [loadWeatherData]);
 
   // Listen for sky theme preference changes from AppMenu
   useEffect(() => {
@@ -233,19 +255,6 @@ function WeatherHomePage() {
       window.removeEventListener("weather:sky-theme-change", handleSkyChange as EventListener);
       window.removeEventListener("weather:sky-scheme-change", handleSkyChange as EventListener);
     };
-  }, []);
-
-  // Fetch weather data for given place and unit
-  const loadWeatherData = useCallback(async (targetPlace: Place, currentUnit: WeatherUnit) => {
-    setLoading(true);
-    try {
-      const data = await fetchWeather(targetPlace, currentUnit);
-      setWeather(data);
-    } catch (err) {
-      logError("WeatherHomePage:loadWeatherData", err);
-    } finally {
-      setLoading(false);
-    }
   }, []);
 
   // Change temperature unit °C / °F
@@ -642,12 +651,7 @@ function WeatherHomePage() {
       )}
 
       {/* Supporter Tier Thank You Modal */}
-      {thankYouTier && (
-        <ThankYouModal
-          tier={thankYouTier}
-          onClose={() => setThankYouTier(null)}
-        />
-      )}
+      {thankYouTier && <ThankYouModal tier={thankYouTier} onClose={() => setThankYouTier(null)} />}
     </div>
   );
 }

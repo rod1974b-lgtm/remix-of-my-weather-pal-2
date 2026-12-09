@@ -8,12 +8,7 @@ interface UseScoreStargazingOptions {
 }
 
 export function scoreStargazing({ weatherData, t }: UseScoreStargazingOptions): ActivityScore {
-  const {
-    isDay,
-    code,
-    isRainingCode,
-    isStormCode,
-  } = weatherData;
+  const { isDay, code, isRainingCode, isStormCode } = weatherData;
 
   let level: ActivityScore["level"] = "ideal";
   let score = 90;

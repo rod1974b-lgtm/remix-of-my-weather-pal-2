@@ -6,7 +6,7 @@ type CDNConfig = {
   enabled: boolean;
   baseUrl: string;
   imageOptimization?: {
-    formats: ('webp' | 'avif')[];
+    formats: ("webp" | "avif")[];
     quality: number;
   };
 };
@@ -15,7 +15,7 @@ const DEFAULT_CONFIG: CDNConfig = {
   enabled: false, // Set to true in production with VITE_CDN_ENABLED=true
   baseUrl: "", // e.g., "https://cdn.example.com" or "https://my-weather-pal.cdn.cloudflare.net"
   imageOptimization: {
-    formats: ['avif', 'webp'],
+    formats: ["avif", "webp"],
     quality: 80,
   },
 };
@@ -68,7 +68,7 @@ export function resolveAssetUrl(path: string): string {
  */
 export function getOptimizedImageUrl(
   path: string,
-  preferredFormat: "avif" | "webp" | "auto" = "auto"
+  preferredFormat: "avif" | "webp" | "auto" = "auto",
 ): string {
   const config = getCDNConfig();
   const baseUrl = resolveAssetUrl(path);

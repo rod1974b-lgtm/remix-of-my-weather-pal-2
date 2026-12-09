@@ -13,7 +13,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
 import { logError } from "@/lib/errorHandling";
-import { getCDNBaseUrl, isCDNEnabled, resolveAssetUrl } from "@/lib/cdn";
+import { resolveAssetUrl } from "@/lib/cdn";
+import { buildCspMeta } from "@/lib/securityHeaders";
+import { readFontSize } from "@/lib/storageSchema";
 import registerSW from "@/register-sw";
 import { FEATURE_FLAGS } from "@/lib/constants";
 
@@ -30,30 +32,21 @@ function getDir(lang: string): "rtl" | "ltr" {
   return code === "ar" || code === "he" || code === "fa" || code === "ur" ? "rtl" : "ltr";
 }
 
-// FIXED BUG 5: Validate font size — same allow-list as AppMenu.fixed.tsx.
+// FIXED BUG 5: Validate the persisted font size.
+// The original comment claimed this was "the same allow-list as AppMenu" - it was
+// not. AppMenu's Size buttons write 14px / 16px / 18px, this function only
+// accepted 100% / 115% / 130%. Effects run child-first, so this one (root) ran
+// after AppMenu's and reset a user's chosen 18px back to 100% on every render.
+// readFontSize() is now the one allow-list both call sites share.
 function getPersistedFontSize(): string {
-  try {
-    if (typeof window === "undefined") return "100%";
-    const stored = window.localStorage.getItem("weather:font-size") || "100%";
-    if (stored === "100%" || stored === "115%" || stored === "130%") {
-      return stored;
-    }
-  } catch {}
-  return "100%";
+  return readFontSize("weather:font-size", "root:getPersistedFontSize");
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => {
-    // Add CDN domain to CSP if enabled
-    const cdnBaseUrl = getCDNBaseUrl();
-    const cdnEnabled = isCDNEnabled();
-    const cdnDomain = cdnEnabled && cdnBaseUrl
-      ? new URL(cdnBaseUrl).origin
-      : null;
-
-    const imgSrc = cdnDomain ? `'self' data: blob: https: ${cdnDomain}` : `'self' data: blob: https:`;
-    const fontSrc = cdnDomain ? `'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net ${cdnDomain}` : `'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net`;
-
+    // The CSP is built in src/lib/securityHeaders.ts so the meta policy and the
+    // HTTP header delivered in src/start.ts cannot drift apart. Hosts come from
+    // what src/ actually loads; see the comments there for each one.
     return {
       meta: [
         { charSet: "utf-8" },
@@ -67,28 +60,13 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: light)" },
         { name: "theme-color", content: "#0284c7", media: "(prefers-color-scheme: dark)" },
-        // Content Security Policy
+        // Content Security Policy - meta variant.
+        // `frame-ancestors` is intentionally omitted here: browsers ignore it in
+        // a meta tag, so it was dead weight in the previous policy. It is sent as
+        // a real header instead (see securityHeaders.ts + src/start.ts).
         {
           "http-equiv": "Content-Security-Policy",
-          content: [
-            "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
-            `font-src ${fontSrc}`,
-            `img-src ${imgSrc}`,
-            // Allow-list must mirror the hosts src/ actually fetches. Three were
-            // missing, so those features failed silently in production:
-            //   data.tmd.go.th      - TMD official weather warnings (alert ticker)
-            //   en.wikipedia.org    - gallery landmark geosearch / page images
-            //   api.bigdatacloud.net- reverse-geocode fallback for photon
-            "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://photon.komoot.io https://api.bigdatacloud.net https://api.rainviewer.com https://data.tmd.go.th https://en.wikipedia.org https://pay.google.com https://www.paypal.com https://www.sandbox.paypal.com https://buymeacoffee.com",
-            "frame-src 'self' https://pay.google.com https://www.paypal.com https://www.sandbox.paypal.com https://buymeacoffee.com",
-            "worker-src 'self' blob:",
-            "manifest-src 'self'",
-            "frame-ancestors 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-          ].join("; "),
+          content: buildCspMeta(),
         },
         {
           name: "description",
@@ -123,7 +101,7 @@ function RootShell({ children }: { children: ReactNode }) {
   // FIXED: Register service worker for PWA functionality and offline support
   // We register the SW after the first render to ensure DOM is ready
   useEffect(() => {
-    registerSW('/sw.js');
+    registerSW("/sw.js");
   }, []);
 
   return (
@@ -156,7 +134,9 @@ function RootComponent() {
       try {
         document.documentElement.lang = lng || "en";
         document.documentElement.dir = getDir(lng || "en");
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
     };
     syncLangDir(i18n.language || "en");
     const onLangChanged = (lng: string) => syncLangDir(lng);
@@ -170,7 +150,9 @@ function RootComponent() {
   useEffect(() => {
     try {
       document.documentElement.style.fontSize = getPersistedFontSize();
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
   }, []);
 
   // Remove any offline copy left by older versions so devices never run a stale build.

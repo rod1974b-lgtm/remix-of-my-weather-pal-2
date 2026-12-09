@@ -4,12 +4,30 @@
  * one case deliberately uses the inline form to prove the harness REFUSES what it cannot
  * model, rather than silently doing nothing. A harness that cannot fail cannot pass.
  */
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
-const dir = resolve(process.argv[2] || "/tmp/simtest");
+// Default fixture folder moved off "/tmp/simtest" for the same reason sim_bat.mjs
+// stopped hardcoding TEMP: a fixture folder left behind by an earlier sandbox session
+// is owned by uid 65534 at mode 0644, and this session (uid 1040) cannot overwrite the
+// fixtures inside it. os.tmpdir() is per-session, so a run cannot be poisoned by the
+// last one. An explicit argv[2] still wins - RUN_ALL.bat passes %TEMP%\mwp-simtest.
+const dir = resolve(process.argv[2] || join(tmpdir(), "simtest"));
 const SIM = resolve(process.argv[3] || "sim_bat.mjs");
+
+// makeBat wrote straight into `dir`, so pointing this at a directory that did not
+// exist yet crashed with ENOENT on the very first fixture instead of running the
+// self-test. Create it (and any parents) first.
+mkdirSync(dir, { recursive: true });
+
+// Two fixtures assert the POSITIVE branch of `if exist %~dp0known.txt`, but the file
+// was never created, so on real cmd.exe as well as in the simulator that branch is
+// never taken and those two cases failed forever. Create the file the fixtures
+// reference; `absent.txt` / `nope.txt` are deliberately left missing so the
+// `if not exist` assertions still mean something.
+writeFileSync(`${dir}/known.txt`, "fixture for the if-exist positive branch\n");
 
 function makeBat(name, body) {
   const p = `${dir}/${name}.bat`;

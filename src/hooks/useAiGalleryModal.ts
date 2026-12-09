@@ -18,9 +18,7 @@ export interface UseAiGalleryModalOptions {
   isOpen: boolean;
   onClose: () => void;
   currentPlace?:
-    | Place
-    | { name?: string; country?: string; lat?: number; lon?: number }
-    | undefined;
+    Place | { name?: string; country?: string; lat?: number; lon?: number } | undefined;
   city?: string | undefined;
   cityName?: string | undefined;
   currentCity?: string | undefined;

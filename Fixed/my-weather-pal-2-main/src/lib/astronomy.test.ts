@@ -157,10 +157,33 @@ describe("astronomy module", () => {
       expect(result.sunsetStr).toBe("18:30");
     });
 
-    it("should handle missing/invalid times with defaults", () => {
+    // CHANGED 2026-12-08. This test previously asserted the fabricated 06:00/18:00
+    // fallback, i.e. it was locking the defect in. A missing sunrise/sunset means
+    // "we do not know" (in practice: polar day or polar night, where Open-Meteo
+    // genuinely returns no usable value), and the old fallback answered that with a
+    // 12-hour day plus golden and blue hour windows.
+    it("should report unknown, not invented times, when sunrise/sunset are missing", () => {
       const result = getSunArcInfo(undefined, undefined, "2024-01-15T12:00:00");
-      expect(result.sunriseStr).toBe("06:00");
-      expect(result.sunsetStr).toBe("18:00");
+      expect(result.hasSunData).toBe(false);
+      expect(result.sunriseStr).toBe("--:--");
+      expect(result.sunsetStr).toBe("--:--");
+      expect(result.daylightDurationStr).not.toBe("12h 0m");
+      expect(result.morningGoldenHour.start).toBe("--:--");
+      expect(result.eveningGoldenHour.start).toBe("--:--");
+      expect(result.morningBlueHour.start).toBe("--:--");
+      expect(result.eveningBlueHour.start).toBe("--:--");
+    });
+
+    it("should not claim daylight during polar night", () => {
+      // Longyearbyen, 2026-12-07: the sun does not rise. is_day arrives as 0 with
+      // no parsable sunrise/sunset.
+      const result = getSunArcInfo("--:--", "--:--", "2026-12-07T12:00", 0);
+      expect(result.hasSunData).toBe(false);
+      expect(result.isDay).toBe(false);
+      expect(result.currentLightState).toBe("night");
+      expect(result.daylightDurationStr).toBe("--");
+      expect(result.daylightRemainingStr).toBeNull();
+      expect(result.sunProgressPercent).toBe(0);
     });
 
     it("should calculate golden hours correctly", () => {
@@ -321,6 +344,7 @@ describe("astronomy module", () => {
 
       for (const lang of Object.keys(ASTRONOMY_I18N)) {
         const texts = ASTRONOMY_I18N[lang];
+        if (!texts) throw new Error(`ASTRONOMY_I18N is missing the "${lang}" dictionary`);
         for (const key of requiredKeys) {
           expect(texts).toHaveProperty(key);
         }
@@ -363,9 +387,12 @@ describe("astronomy module", () => {
     });
 
     it("should have consistent structure across languages", () => {
-      const enKeys = Object.keys(ASTRONOMY_I18N.en);
+      const enKeys = Object.keys(ASTRONOMY_I18N["en"] as object);
       for (const lang of Object.keys(ASTRONOMY_I18N)) {
-        const keys = Object.keys(ASTRONOMY_I18N[lang]);
+        const dict = ASTRONOMY_I18N[lang];
+        if (!dict) throw new Error(`ASTRONOMY_I18N is missing the "${lang}" dictionary`);
+        // TS doesn't narrow `dict` after throw; cast to non-null for Object.keys.
+        const keys = Object.keys(dict as object);
         expect(keys.sort()).toEqual(enKeys.sort());
       }
     });

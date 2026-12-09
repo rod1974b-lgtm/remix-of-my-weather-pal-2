@@ -1,4 +1,10 @@
 // src/lib/weather.ts
+// Quota-aware writer (evicts caches, never favorites). Acyclic: lib/storage.ts
+// imports react + wallpaperStorage only, never this file.
+import { safeSetItem } from "@/lib/storage";
+// Safe: src/lib/constants.ts imports nothing at all, so this cannot close a cycle.
+import { FEATURE_FLAGS } from "@/lib/constants";
+
 export type TranslateFn = (key: string, fallback: string) => string;
 function tr(t: TranslateFn | undefined, key: string, fallback: string): string {
   try {
@@ -137,7 +143,9 @@ export function saveUnitPref(unit: WeatherUnit): void {
   if (unit !== "metric" && unit !== "imperial") return;
   try {
     localStorage.setItem(UNIT_KEY, unit);
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export function loadLastPlace(): Place | null {
@@ -156,27 +164,56 @@ export function saveLastPlace(place: Place): void {
   if (!isValidPlace(place)) return;
   try {
     localStorage.setItem(LAST_PLACE_KEY, JSON.stringify(normalizePlace(place)));
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
-export function loadFavorites(): Place[] {
+/**
+ * Key used by older builds and by routes/index.tsx until this file became the
+ * only owner of favorites. Both are read so nobody loses their list, and both are
+ * written so the two readers can never disagree.
+ */
+export const LEGACY_FAVORITES_KEY = "weather:favorites";
+
+function parseFavoritesKey(key: string): Place[] {
   try {
-    const raw = localStorage.getItem(FAVORITES_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
+    // Element validation, not just an Array.isArray check: a stored array could
+    // contain anything, and index.tsx used to hand the whole array straight to
+    // setFavorites after only checking it was an array.
     return parsed.filter(isValidPlace).map((p) => normalizePlace(p as Place));
   } catch {
     return [];
   }
 }
 
+export function loadFavorites(): Place[] {
+  if (typeof window === "undefined") return [];
+  const current = parseFavoritesKey(FAVORITES_KEY);
+  if (current.length > 0) return current;
+  return parseFavoritesKey(LEGACY_FAVORITES_KEY);
+}
+
 export function saveFavorites(favorites: Place[]): void {
-  try {
-    const valid = Array.isArray(favorites)
-      ? favorites.filter(isValidPlace).map((p) => normalizePlace(p as Place))
-      : [];
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(valid));
-  } catch {}
+  if (typeof window === "undefined") return;
+
+  const valid = Array.isArray(favorites)
+    ? favorites.filter(isValidPlace).map((p) => normalizePlace(p as Place))
+    : [];
+  const payload = JSON.stringify(valid);
+
+  // safeSetItem is the quota-aware writer (evicts caches, never favorites).
+  // Kept here rather than at each call site so no caller can bypass it.
+  safeSetItem(FAVORITES_KEY, payload);
+  // Mirror the legacy key so an older deployed bundle - and index.tsx before this
+  // change - still sees the same list. lib/storage.ts's quota bookkeeping counts
+  // this key too, so keeping them in step is also what makes the usage figures
+  // honest.
+  safeSetItem(LEGACY_FAVORITES_KEY, payload);
 }
 
 export function isSamePlace(a: Place | null | undefined, b: Place | null | undefined): boolean {
@@ -190,7 +227,19 @@ export function isSamePlace(a: Place | null | undefined, b: Place | null | undef
   return rLatA === rLatB && rLonA === rLonB;
 }
 
-export function isFavorite(favorites: Place[], place: Place): boolean {
+/**
+ * Is `place` already in `favorites`?
+ *
+ * The parameter is deliberately `Place[] | null | undefined`: callers read the
+ * favorites list out of localStorage, which can legitimately hand back null, and
+ * the Array.isArray guard below is what makes that safe. Declaring it as plain
+ * `Place[]` would leave that guard unreachable and force callers to write
+ * `null as any` to test it.
+ */
+export function isFavorite(
+  favorites: Place[] | null | undefined,
+  place: Place | null | undefined,
+): boolean {
   if (!Array.isArray(favorites) || !place) return false;
   return favorites.some((f) => isSamePlace(f, place));
 }
@@ -250,7 +299,9 @@ function evictOldCacheEntries(): void {
         try {
           const raw = localStorage.getItem(k);
           if (raw) fetchedAt = (JSON.parse(raw) as Partial<Weather>).fetchedAt ?? 0;
-        } catch {}
+        } catch {
+          /* intentionally ignored */
+        }
         keys.push({ key: k, fetchedAt });
       }
     }
@@ -260,9 +311,13 @@ function evictOldCacheEntries(): void {
     for (const { key } of toDelete) {
       try {
         localStorage.removeItem(key);
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
     }
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 // LocalStorage quota monitoring utilities
@@ -307,7 +362,9 @@ export function clearWeatherCache(): void {
     for (const key of keysToDelete) {
       localStorage.removeItem(key);
     }
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 export function setCachedWeather(key: string, weather: Weather): void {
@@ -323,7 +380,9 @@ export function setCachedWeather(key: string, weather: Weather): void {
         evictOldCacheEntries();
         try {
           localStorage.setItem(key, payload);
-        } catch {}
+        } catch {
+          /* intentionally ignored */
+        }
       }
     }
 
@@ -338,7 +397,9 @@ export function setCachedWeather(key: string, weather: Weather): void {
     // costing an extra ~6 KB per place visited for data already reachable through
     // the keyed cache. LEGACY_CACHE_KEY is still read (see findCachedWeatherFor)
     // so older installs keep working, it is simply no longer duplicated.
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 }
 
 /**
@@ -590,15 +651,18 @@ export async function fetchWeather(
       for (let idx = 0; idx < count; idx++) {
         const dataIdx = startIdx + idx;
         const prob = hourlyData.precipitation_probability?.[dataIdx] ?? 0;
-        const temp = idx === 0 && typeof current["temperature_2m"] === "number"
-          ? (current["temperature_2m"] as number)
-          : (hourlyData.temperature_2m?.[dataIdx] as number | undefined);
-        const code = idx === 0 && typeof current["weather_code"] === "number"
-          ? (current["weather_code"] as number)
-          : (hourlyData.weather_code?.[dataIdx] as number | undefined);
-        const isDay = idx === 0 && typeof current["is_day"] === "number"
-          ? (current["is_day"] as number)
-          : (hourlyData.is_day?.[dataIdx] as number | undefined);
+        const temp =
+          idx === 0 && typeof current["temperature_2m"] === "number"
+            ? (current["temperature_2m"] as number)
+            : (hourlyData.temperature_2m?.[dataIdx] as number | undefined);
+        const code =
+          idx === 0 && typeof current["weather_code"] === "number"
+            ? (current["weather_code"] as number)
+            : (hourlyData.weather_code?.[dataIdx] as number | undefined);
+        const isDay =
+          idx === 0 && typeof current["is_day"] === "number"
+            ? (current["is_day"] as number)
+            : (hourlyData.is_day?.[dataIdx] as number | undefined);
 
         hourly.push({
           time: hourlyTimes[dataIdx] ?? "",
@@ -623,7 +687,10 @@ export async function fetchWeather(
           ? (current["surface_pressure"] as number)
           : 1013;
 
-      const forecastGeneratedAt = typeof current["time"] === "string" ? (current["time"] as string) : new Date().toISOString();
+      const forecastGeneratedAt =
+        typeof current["time"] === "string"
+          ? (current["time"] as string)
+          : new Date().toISOString();
       const forecastModel = typeof j.model === "string" ? j.model : undefined;
 
       // Calculate confidence for daily forecasts: days 0-2 = high (1), days 3-4 = medium (2), days 5+ = low (3)
@@ -633,8 +700,14 @@ export async function fetchWeather(
         return 3;
       };
 
-      const currentTemp = typeof current["temperature_2m"] === "number" ? (current["temperature_2m"] as number) : null;
-      const currentFeels = typeof current["apparent_temperature"] === "number" ? (current["apparent_temperature"] as number) : (currentTemp ?? null);
+      const currentTemp =
+        typeof current["temperature_2m"] === "number"
+          ? (current["temperature_2m"] as number)
+          : null;
+      const currentFeels =
+        typeof current["apparent_temperature"] === "number"
+          ? (current["apparent_temperature"] as number)
+          : (currentTemp ?? null);
 
       const w: Weather = {
         place: safePlace,
@@ -645,7 +718,8 @@ export async function fetchWeather(
         forecastGeneratedAt,
         current: {
           temp: currentTemp,
-          code: typeof current["weather_code"] === "number" ? (current["weather_code"] as number) : 0,
+          code:
+            typeof current["weather_code"] === "number" ? (current["weather_code"] as number) : 0,
           wind: windSpeed,
           wind_speed: windSpeed,
           wind_dir:
@@ -699,6 +773,19 @@ export async function fetchWeather(
         throw err;
       if (signal?.aborted) throw err;
 
+      // VITE_ENABLE_OFFLINE IS NOW REACHED.
+      // constants.ts and src/env.d.ts both document `VITE_ENABLE_OFFLINE=false` as
+      // "keep the service worker but drop the offline / last-known-data layer", and
+      // FEATURE_FLAGS.ENABLE_OFFLINE was declared there with zero consumers anywhere
+      // in src/ — so setting it changed nothing. The three lookups below ARE that
+      // layer, so the flag belongs here.
+      //
+      // The fresh-cache short-circuit earlier in this function is deliberately NOT
+      // gated by it: that is a caching optimisation, not a stale-data fallback, and
+      // turning off "offline mode" should not make the app refetch a forecast that
+      // is provably still fresh.
+      if (!FEATURE_FLAGS.ENABLE_OFFLINE) throw err;
+
       const cached = getCachedWeather(cacheKey);
       if (cached?.weather?.current) {
         return { ...cached.weather, place: safePlace, isStale: true };
@@ -728,7 +815,9 @@ export async function fetchWeather(
             return { ...(parsed as Weather), place: safePlace, isStale: true };
           }
         }
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
 
       throw err;
     } finally {

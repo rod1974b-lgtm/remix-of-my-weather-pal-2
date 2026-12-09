@@ -9,15 +9,7 @@ interface UseScoreRunningOptions {
 }
 
 export function scoreRunning({ weatherData, t }: UseScoreRunningOptions): ActivityScore {
-  const {
-    tempC,
-    uv,
-    aqi,
-    isStormCode,
-    isRainingCode,
-    rainToday,
-    windKmh,
-  } = weatherData;
+  const { tempC, uv, aqi, isStormCode, isRainingCode, rainToday, windKmh } = weatherData;
 
   let level: ActivityScore["level"] = "ideal";
   let score = 95;

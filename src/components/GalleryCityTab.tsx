@@ -1,11 +1,12 @@
 // src/components/GalleryCityTab.tsx
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { getAllAvailableArtworks, LANDMARK_TITLES } from "@/lib/aiWatercolorGenerator";
+import { getAllAvailableArtworks, landmarkTitleFor } from "@/lib/aiWatercolorGenerator";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import type { Place } from "@/lib/weather";
+import { resolveAssetUrl, getPictureSources } from "@/lib/cdn";
 
-const LOCAL_FALLBACK_IMAGE = "/backgrounds/vibrant/ratchaburi_haze";
+const LOCAL_FALLBACK_IMAGE = "/backgrounds/vibrant/ratchaburi_haze.jpg";
 
 interface GalleryCityTabProps {
   activeCity: string;
@@ -44,7 +45,10 @@ export function GalleryCityTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {cityArtworks.map((url, idx) => {
           const title =
-            LANDMARK_TITLES[url] || `${getLocalizedCity(activeCity, i18nLanguage)} #${idx + 1}`;
+            landmarkTitleFor(url) ?? `${getLocalizedCity(activeCity, i18nLanguage)} #${idx + 1}`;
+          const cdnUrl = resolveAssetUrl(url);
+          const pictureSources = getPictureSources(url);
+          const fallbackUrl = resolveAssetUrl(LOCAL_FALLBACK_IMAGE);
           return (
             <div
               key={`${url}-${idx}`}
@@ -53,17 +57,18 @@ export function GalleryCityTab({
             >
               <div className="relative aspect-video w-full overflow-hidden bg-zinc-800">
                 <picture>
-                  <source type="image/avif" srcSet={`${url}.avif`} />
-                  <source type="image/webp" srcSet={`${url}.webp`} />
+                  {pictureSources.map((source, si) => (
+                    <source key={si} srcSet={source.srcSet} type={source.type} />
+                  ))}
                   <img
-                    src={`${url}.png`}
+                    src={cdnUrl}
                     alt={title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
                     onError={(e) => {
                       const target = e.currentTarget;
                       if (!target.src.includes("/backgrounds/vibrant/")) {
-                        target.src = LOCAL_FALLBACK_IMAGE + ".png";
+                        target.src = fallbackUrl;
                       }
                     }}
                   />

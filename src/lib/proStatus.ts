@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { parseUntilValue } from "./monetization";
 
 export interface ProPackageStatus {
   isUnlocked: boolean;
@@ -38,13 +39,28 @@ export function readProPackage(): ProPackageStatus {
     const adFreeRaw = localStorage.getItem("weather:adfree");
     const proLifetime = localStorage.getItem("weather:pro_lifetime") === "true";
 
-    // Ad-free check: true if weather:adfree is "true" or pro_until is in the future
-    let adFree = adFreeRaw === "true";
-    if (proUntil) {
-      const untilDate = new Date(proUntil);
-      if (!isNaN(untilDate.getTime()) && untilDate.getTime() > Date.now()) {
-        adFree = true;
+    // P2 fix: `weather:pro_until` is written in two formats by two different
+    // code paths - epoch milliseconds by unlockTierDirectly(), an ISO calendar
+    // date by claimPromoCode(). parseUntilValue() accepts both, and the parsed
+    // value is used consistently below instead of a partial `new Date(...)` read.
+    const untilMs = parseUntilValue(proUntil);
+    const hasExpiry = untilMs !== null;
+    const expiryActive = hasExpiry && (untilMs as number) > Date.now();
+
+    // Ad-free starts from the stored flag and is then DECIDED by the expiry when
+    // one exists. It used to be: flag true -> ad-free forever, because the tier
+    // rules below re-set adFree = true regardless of the date.
+    let adFree = expiryActive || (adFreeRaw === "true" && !hasExpiry);
+    if (adFreeRaw === "true" && hasExpiry && !expiryActive) {
+      // The period has run out but the flag is still set: revoke it in storage so
+      // monetization.isAdFreeActive() and this reader cannot disagree.
+      try {
+        localStorage.setItem("weather:adfree", "false");
+        localStorage.setItem("weather:pro_adfree", "false");
+      } catch {
+        /* intentionally ignored */
       }
+      adFree = false;
     }
 
     // Default slots
@@ -69,15 +85,24 @@ export function readProPackage(): ProPackageStatus {
     const isLarge = lowerTier.includes("large") || proTierId.includes("large");
     const isParty = lowerTier.includes("party") || proTierId.includes("party") || proLifetime;
 
+    // P2 fix: these tier rules used to set `adFree = true` unconditionally, which
+    // silently overrode the expiry computed above — a 30-day Medium stayed ad-free
+    // forever purely because its tier name contained "medium". Slots are left as
+    // they were (a supporter keeps the package they bought); only the ad-free
+    // PERIOD now expires, exactly as advertised.
+    //
+    // Party Pack / lifetime grants have no expiry by design: claimPromoCode() and
+    // unlockTierDirectly() both clear PRO_UNTIL for them, so `!hasExpiry` is what
+    // "forever" means here.
     if (isParty) {
       slots = "Unlimited";
-      adFree = true;
+      adFree = adFree || !hasExpiry;
     } else if (isLarge) {
       slots = 6;
-      adFree = true;
+      adFree = adFree || !hasExpiry;
     } else if (isMedium) {
       slots = 4;
-      adFree = true;
+      adFree = adFree || !hasExpiry;
     } else if (isSmall) {
       slots = 2;
       adFree = false; // Ads stay on for Small

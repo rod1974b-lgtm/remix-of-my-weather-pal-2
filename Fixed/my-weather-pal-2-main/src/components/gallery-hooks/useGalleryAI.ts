@@ -2,6 +2,13 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { generateWatercolorFn } from "@/lib/aiWatercolor.functions";
+import {
+  AI_GENERATE_COOLDOWN_MS,
+  AI_GENERATE_THROTTLE_KEY,
+  MAX_USER_PROMPT_CHARS,
+  codePointLength,
+  tryAcquireThrottle,
+} from "@/lib/inputGuards";
 
 interface UseGalleryAIOptions {
   activeCity: string;
@@ -32,11 +39,35 @@ export function useGalleryAI({
       return;
     }
 
+    // The server validator (src/lib/aiWatercolor.functions.ts) enforces the same
+    // cap. Checking it here too means the user gets a specific message immediately
+    // instead of a generic "could not paint", and the request never leaves the
+    // device at all. Checked BEFORE the throttle so a too-long prompt does not
+    // consume a generation slot.
+    const userPrompt = `${customPrompt}, ${atmosphere} lighting, ${styleWash} wash watercolor painting, masterpiece`;
+    if (codePointLength(userPrompt) > MAX_USER_PROMPT_CHARS) {
+      showToast(t("ai_prompt_too_long", "Your scene description is too long. Please shorten it."));
+      return;
+    }
+
+    // Every accepted call spends the owner's paid AI-gateway quota, so the client
+    // refuses rapid repeats itself. tryAcquireThrottle records the attempt, so a
+    // double-click cannot fire two requests. It is recorded even when the request
+    // later fails, because a failed call still reached the paid endpoint.
+    const slot = tryAcquireThrottle({
+      key: AI_GENERATE_THROTTLE_KEY,
+      cooldownMs: AI_GENERATE_COOLDOWN_MS,
+    });
+    if (!slot.allowed) {
+      showToast(t("ai_generate_wait", "Please wait a few seconds before painting again."));
+      return;
+    }
+
     setIsGenerating(true);
     try {
       const result = await generateWatercolorFn({
         data: {
-          userPrompt: `${customPrompt}, ${atmosphere} lighting, ${styleWash} wash watercolor painting, masterpiece`,
+          userPrompt,
           city: activeCity,
           weatherDesc: activeDesc,
         },

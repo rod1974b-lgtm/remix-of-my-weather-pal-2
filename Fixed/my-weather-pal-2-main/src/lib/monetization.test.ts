@@ -44,9 +44,9 @@ describe("monetization module", () => {
     it("should return false for invalid tier IDs", () => {
       expect(isValidTierId("invalid_tier")).toBe(false);
       expect(isValidTierId("")).toBe(false);
-      expect(isValidTierId(null as any)).toBe(false);
-      expect(isValidTierId(undefined as any)).toBe(false);
-      expect(isValidTierId(123 as any)).toBe(false);
+      expect(isValidTierId(null as unknown)).toBe(false);
+      expect(isValidTierId(undefined as unknown)).toBe(false);
+      expect(isValidTierId(123 as unknown)).toBe(false);
     });
   });
 
@@ -131,7 +131,10 @@ describe("monetization module", () => {
     });
 
     it("should default to BMAC for unknown provider", () => {
-      const url = getDonationUrl("small_root_beer_tier", "unknown" as any);
+      const url = getDonationUrl(
+        "small_root_beer_tier",
+        "unknown" as "buymeacoffee" | "paypal" | string,
+      );
       expect(url).toContain("buymeacoffee.com");
     });
   });
@@ -150,7 +153,7 @@ describe("monetization module", () => {
 
     it("should return false in non-browser environment", () => {
       const originalWindow = global.window;
-      // @ts-ignore
+      // @ts-expect-error - deleting global.window for test
       delete global.window;
       expect(setPendingDonationTier("small_root_beer_tier")).toBe(false);
       expect(getPendingDonationTier()).toBeNull();
@@ -170,7 +173,7 @@ describe("monetization module", () => {
 
     it("should return false in non-browser environment", () => {
       const originalWindow = global.window;
-      // @ts-ignore
+      // @ts-expect-error - deleting global.window for test
       delete global.window;
       expect(isThankYouBackgroundUnlocked("small_root_beer_tier")).toBe(false);
       global.window = originalWindow;
@@ -299,7 +302,7 @@ describe("monetization module", () => {
 
     it("should return false in non-browser environment", () => {
       const originalWindow = global.window;
-      // @ts-ignore
+      // @ts-expect-error - deleting global.window for test
       delete global.window;
       expect(unlockTierDirectly("small_root_beer_tier")).toBe(false);
       global.window = originalWindow;
@@ -349,7 +352,9 @@ describe("monetization module", () => {
 
     it("should handle PayPal return params", () => {
       setPendingDonationTier("medium_root_beer_tier");
-      const result = processPaymentReturnParams("?payment_status=completed&custom=medium_root_beer_tier");
+      const result = processPaymentReturnParams(
+        "?payment_status=completed&custom=medium_root_beer_tier",
+      );
       expect(result.success).toBe(true);
       expect(result.tierId).toBe("medium_root_beer_tier");
     });

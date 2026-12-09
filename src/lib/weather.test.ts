@@ -1,4 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+// The test setup (vitest.config.ts setupFiles) provides a Mock-typed localStorage,
+// but TypeScript can't see the augmentation. Use a local type to avoid `any`.
+interface MockLocalStorage {
+  getItem: { mockImplementation: (fn: (key: string) => string | null) => void };
+  setItem: { mockImplementation: (fn: (key: string, value: string) => void) => void };
+  removeItem: { mockImplementation: (fn: (key: string) => void) => void };
+  clear: { mockImplementation: (fn: () => void) => void };
+}
+const testLocalStorage = globalThis.localStorage as unknown as MockLocalStorage;
 import {
   isValidPlace,
   normalizePlace,
@@ -14,7 +23,7 @@ import {
   buildCacheKey,
   getCachedWeather,
   setCachedWeather,
-  describe as describeWeather,
+  describe as describeWeatherFn,
   uvCategory,
   aqiCategory,
   skyKey,
@@ -26,29 +35,10 @@ import {
   MAX_OFFLINE_AGE_MS,
 } from "./weather";
 
-// Mock localStorage
-const localStorageMock = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: vi.fn((key: string) => store[key] || null),
-    setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
-    removeItem: vi.fn((key: string) => { delete store[key]; }),
-    clear: vi.fn(() => { store = {}; }),
-    key: vi.fn((index: number) => Object.keys(store)[index] || null),
-    get length() { return Object.keys(store).length; },
-    _store: store,
-  };
-})();
-
-Object.defineProperty(global, "localStorage", { value: localStorageMock, writable: true });
-
-// Mock fetch globally
-global.fetch = vi.fn();
-
 describe("weather module", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorageMock.clear();
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -64,8 +54,31 @@ describe("weather module", () => {
 
   const invalidPlace = {
     name: "",
-    lat: "invalid",
-    lon: "invalid",
+    lat: "invalid" as unknown as number,
+    lon: "invalid" as unknown as number,
+  };
+
+  const mockWeather: Weather = {
+    place: validPlace,
+    fetchedAt: Date.now(),
+    unit: "metric",
+    current: {
+      temp: 30,
+      code: 0,
+      wind: 5,
+      wind_speed: 5,
+      feels: 32,
+      humidity: 70,
+      uv: 8,
+      uvIndex: 8,
+      precipitation: 0,
+      pressure: 1013,
+      vis: 10,
+      is_day: 1,
+    },
+    sun: { sunrise: "06:30", sunset: "18:30" },
+    hourly: [],
+    daily: [],
   };
 
   describe("isValidPlace", () => {
@@ -142,17 +155,20 @@ describe("weather module", () => {
 
     it("should save and load valid place", () => {
       saveLastPlace(validPlace);
-      expect(localStorage.setItem).toHaveBeenCalledWith("weather:last-place", JSON.stringify(validPlace));
+      expect(localStorage.setItem).toHaveBeenCalledWith(
+        "weather:last-place",
+        JSON.stringify(normalizePlace(validPlace)),
+      );
 
-      localStorageMock.getItem.mockImplementation((key) => {
-        if (key === "weather:last-place") return JSON.stringify(validPlace);
+      testLocalStorage.getItem.mockImplementation((key) => {
+        if (key === "weather:last-place") return JSON.stringify(normalizePlace(validPlace));
         return null;
       });
-      expect(loadLastPlace()).toEqual(validPlace);
+      expect(loadLastPlace()).toEqual(normalizePlace(validPlace));
     });
 
     it("should return null for invalid saved data", () => {
-      localStorageMock.getItem.mockImplementation((key) => {
+      testLocalStorage.getItem.mockImplementation((key) => {
         if (key === "weather:last-place") return JSON.stringify(invalidPlace);
         return null;
       });
@@ -168,21 +184,26 @@ describe("weather module", () => {
     it("should save and load valid favorites", () => {
       const favorites = [validPlace, { ...validPlace, name: "Tokyo", lat: 35.6762, lon: 139.6503 }];
       saveFavorites(favorites);
+      const expected = favorites.map(normalizePlace);
       expect(localStorage.setItem).toHaveBeenCalledWith(
         "weather:favorites:v1",
-        JSON.stringify(favorites)
+        JSON.stringify(expected),
       );
     });
 
     it("should filter out invalid places", () => {
-      const mixed = [validPlace, invalidPlace, { ...validPlace, name: "Paris", lat: 48.8566, lon: 2.3522 }];
+      const mixed = [
+        validPlace,
+        invalidPlace,
+        { ...validPlace, name: "Paris", lat: 48.8566, lon: 2.3522 },
+      ];
       saveFavorites(mixed);
-      const saved = JSON.parse(localStorageMock._store["weather:favorites:v1"]);
+      const saved = JSON.parse(localStorage.getItem("weather:favorites:v1") || "[]");
       expect(saved.length).toBe(2);
     });
 
     it("should handle non-array input", () => {
-      saveFavorites("not an array" as any);
+      saveFavorites("not an array" as unknown);
       expect(localStorage.setItem).toHaveBeenCalledWith("weather:favorites:v1", JSON.stringify([]));
     });
   });
@@ -220,7 +241,9 @@ describe("weather module", () => {
 
     it("should handle empty arrays", () => {
       expect(isFavorite([], validPlace)).toBe(false);
-      expect(isFavorite(null as any, validPlace)).toBe(false);
+      // isFavorite accepts null/undefined because the favorites list comes out
+      // of localStorage; the Array.isArray guard is what makes that safe.
+      expect(isFavorite(null, validPlace)).toBe(false);
     });
   });
 
@@ -263,29 +286,6 @@ describe("weather module", () => {
   });
 
   describe("getCachedWeather / setCachedWeather", () => {
-    const mockWeather: Weather = {
-      place: validPlace,
-      fetchedAt: Date.now(),
-      unit: "metric",
-      current: {
-        temp: 30,
-        code: 0,
-        wind: 5,
-        wind_speed: 5,
-        feels: 32,
-        humidity: 70,
-        uv: 8,
-        uvIndex: 8,
-        precipitation: 0,
-        pressure: 1013,
-        vis: 10,
-        is_day: 1,
-      },
-      sun: { sunrise: "06:30", sunset: "18:30" },
-      hourly: [],
-      daily: [],
-    };
-
     it("should return null for empty cache", () => {
       expect(getCachedWeather("nonexistent")).toBeNull();
     });
@@ -319,31 +319,59 @@ describe("weather module", () => {
 
     it("should validate weather structure", () => {
       const invalidWeather = { ...mockWeather, current: null };
-      setCachedWeather("test-key", invalidWeather as any);
+      setCachedWeather("test-key", invalidWeather as { current: null });
       expect(getCachedWeather("test-key")).toBeNull();
     });
   });
 
   describe("describe", () => {
     it("should return correct label and icon for each weather code", () => {
-      expect(describe(0)).toEqual({ label: "Clear Sky", icon: "☀", labelKey: "cond_clear" });
-      expect(describe(1)).toEqual({ label: "Mostly Clear", icon: "🌤", labelKey: "cond_mostly_clear" });
-      expect(describe(2)).toEqual({ label: "Partly Cloudy", icon: "⛅", labelKey: "cond_partly_cloudy" });
-      expect(describe(3)).toEqual({ label: "Overcast", icon: "☁", labelKey: "cond_overcast" });
-      expect(describe(45)).toEqual({ label: "Foggy", icon: "🌫", labelKey: "cond_foggy" });
-      expect(describe(61)).toEqual({ label: "Rain", icon: "🌧", labelKey: "cond_rain" });
-      expect(describe(71)).toEqual({ label: "Snow", icon: "🌨", labelKey: "cond_snow" });
-      expect(describe(80)).toEqual({ label: "Rain Showers", icon: "🌧", labelKey: "cond_showers" });
-      expect(describe(95)).toEqual({ label: "Thunderstorm", icon: "⛈", labelKey: "cond_thunderstorm" });
+      expect(describeWeatherFn(0)).toEqual({
+        label: "Clear Sky",
+        icon: "☀",
+        labelKey: "cond_clear",
+      });
+      expect(describeWeatherFn(1)).toEqual({
+        label: "Mostly Clear",
+        icon: "🌤",
+        labelKey: "cond_mostly_clear",
+      });
+      expect(describeWeatherFn(2)).toEqual({
+        label: "Partly Cloudy",
+        icon: "⛅",
+        labelKey: "cond_partly_cloudy",
+      });
+      expect(describeWeatherFn(3)).toEqual({
+        label: "Overcast",
+        icon: "☁",
+        labelKey: "cond_overcast",
+      });
+      expect(describeWeatherFn(45)).toEqual({ label: "Foggy", icon: "🌫", labelKey: "cond_foggy" });
+      expect(describeWeatherFn(61)).toEqual({ label: "Rain", icon: "🌧", labelKey: "cond_rain" });
+      expect(describeWeatherFn(71)).toEqual({ label: "Snow", icon: "🌨", labelKey: "cond_snow" });
+      expect(describeWeatherFn(80)).toEqual({
+        label: "Rain Showers",
+        icon: "🌧",
+        labelKey: "cond_showers",
+      });
+      expect(describeWeatherFn(95)).toEqual({
+        label: "Thunderstorm",
+        icon: "⛈",
+        labelKey: "cond_thunderstorm",
+      });
     });
 
     it("should return unknown for invalid code", () => {
-      expect(describe(999)).toEqual({ label: "Unknown", icon: "🌡", labelKey: "cond_unknown" });
+      expect(describeWeatherFn(999)).toEqual({
+        label: "Unknown",
+        icon: "🌡",
+        labelKey: "cond_unknown",
+      });
     });
 
     it("should use translation function when provided", () => {
       const t = vi.fn((key, fallback) => `translated_${key}`);
-      const result = describe(0, t);
+      const result = describeWeatherFn(0, t);
       expect(result.label).toBe("translated_cond_clear");
     });
   });
@@ -369,23 +397,23 @@ describe("weather module", () => {
       expect(good.level).toBe("good");
       expect(good.color).toBe("text-emerald-500");
 
-      const moderate = aqiCategory(50);
+      const moderate = aqiCategory(51);
       expect(moderate.level).toBe("moderate");
       expect(moderate.color).toBe("text-amber-500");
 
-      const sensitive = aqiCategory(100);
+      const sensitive = aqiCategory(101);
       expect(sensitive.level).toBe("sensitive");
       expect(sensitive.color).toBe("text-orange-500");
 
-      const unhealthy = aqiCategory(150);
+      const unhealthy = aqiCategory(151);
       expect(unhealthy.level).toBe("unhealthy");
       expect(unhealthy.color).toBe("text-rose-500");
 
-      const veryUnhealthy = aqiCategory(200);
+      const veryUnhealthy = aqiCategory(201);
       expect(veryUnhealthy.level).toBe("very_unhealthy");
       expect(veryUnhealthy.color).toBe("text-purple-500");
 
-      const hazardous = aqiCategory(300);
+      const hazardous = aqiCategory(301);
       expect(hazardous.level).toBe("hazardous");
       expect(hazardous.color).toBe("text-rose-900 dark:text-rose-400");
     });

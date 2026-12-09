@@ -26,7 +26,9 @@ export function useGallerySlots(isOpen: boolean) {
       if (now - bonusTime < 24 * 60 * 60 * 1000) {
         return { totalAllowed: 2, unlockedVia: "ad_reward", isUnlimited: false };
       }
-    } catch {}
+    } catch {
+      // localStorage can throw in private-browsing mode; no ad bonus is the safe fallback.
+    }
 
     return { totalAllowed: 1, unlockedVia: "free", isUnlimited: false };
   }, []);

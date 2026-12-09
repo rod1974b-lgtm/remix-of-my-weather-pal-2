@@ -1,7 +1,7 @@
 // src/components/GalleryCityTab.tsx
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { getAllAvailableArtworks, LANDMARK_TITLES } from "@/lib/aiWatercolorGenerator";
+import { getAllAvailableArtworks, landmarkTitleFor } from "@/lib/aiWatercolorGenerator";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import type { Place } from "@/lib/weather";
 import { resolveAssetUrl, getPictureSources } from "@/lib/cdn";
@@ -45,7 +45,7 @@ export function GalleryCityTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {cityArtworks.map((url, idx) => {
           const title =
-            LANDMARK_TITLES[url] || `${getLocalizedCity(activeCity, i18nLanguage)} #${idx + 1}`;
+            landmarkTitleFor(url) ?? `${getLocalizedCity(activeCity, i18nLanguage)} #${idx + 1}`;
           const cdnUrl = resolveAssetUrl(url);
           const pictureSources = getPictureSources(url);
           const fallbackUrl = resolveAssetUrl(LOCAL_FALLBACK_IMAGE);

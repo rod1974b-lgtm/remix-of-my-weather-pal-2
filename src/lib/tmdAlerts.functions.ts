@@ -29,8 +29,28 @@ export const getTmdAlertsFn = createServerFn({ method: "GET" }).handler(
       );
       if (!res.ok) return [];
 
-      const data: any = await res.json();
-      const rawList = Array.isArray(data.Warning)
+      /**
+       * One warning as TMD actually serves it. Every field is optional because
+       * TMD omits different ones depending on the warning type, and every field
+       * that can be a string can also arrive as an array of strings.
+       */
+      type TmdWarning = {
+        IssueNo?: string | number;
+        TitleEnglish?: string | unknown[];
+        TitleThai?: string | unknown[];
+      };
+      type TmdPayload = {
+        Warning?: TmdWarning | TmdWarning[];
+        Warnings?: TmdWarning[];
+        WarningNews?: TmdWarning[];
+      };
+
+      // TMD's JSON shape varies (Warning may be an object or an array, and the
+      // key itself moves between Warning / Warnings / WarningNews). Narrowing to
+      // these types instead of `any` means a field rename on their side fails
+      // here rather than silently downstream.
+      const data: TmdPayload = await res.json();
+      const rawList: unknown[] = Array.isArray(data.Warning)
         ? data.Warning
         : data.Warning && typeof data.Warning === "object" && Object.keys(data.Warning).length > 0
           ? [data.Warning]
@@ -44,23 +64,25 @@ export const getTmdAlertsFn = createServerFn({ method: "GET" }).handler(
       const alerts: TmdAlertItem[] = [];
 
       for (let idx = 0; idx < Math.min(rawList.length, 3); idx++) {
-        const w = rawList[idx];
-        if (!w) continue;
+        const w: TmdWarning =
+          rawList[idx] && typeof rawList[idx] === "object" ? (rawList[idx] as TmdWarning) : {};
 
-        let titleEn = "";
-        if (Array.isArray(w.TitleEnglish)) {
-          const en = w.TitleEnglish.find((s: any) => typeof s === "string" && /[a-zA-Z]/.test(s));
-          titleEn = en || w.TitleEnglish[0] || "";
-        } else if (typeof w.TitleEnglish === "string" && w.TitleEnglish.trim()) {
-          titleEn = w.TitleEnglish.trim();
-        }
+        // Read a field that may be a string or an array, preferring the first
+        // Latin-script entry and falling back to the first string entry.
+        const readTitle = (value: string | unknown[] | undefined): string => {
+          if (typeof value === "string") return value.trim();
+          if (Array.isArray(value)) {
+            const latin = value.find((s) => typeof s === "string" && /[a-zA-Z]/.test(s));
+            if (typeof latin === "string") return latin;
+            const first = value.find((s) => typeof s === "string");
+            if (typeof first === "string") return first;
+          }
+          return "";
+        };
 
-        let titleTh = "";
-        if (typeof w.TitleThai === "string" && w.TitleThai.trim()) {
-          titleTh = w.TitleThai.trim();
-        } else if (Array.isArray(w.TitleThai)) {
-          titleTh = w.TitleThai[0] || "";
-        }
+        const titleEn = readTitle(w.TitleEnglish);
+        const titleTh = readTitle(w.TitleThai);
+        const issueNo = w.IssueNo;
 
         // Generate full 14-language translations for Thai warnings
         const translations = translateThaiTmdTitle(titleTh || titleEn || "ประกาศเตือนภัยสภาพอากาศ");
@@ -68,7 +90,7 @@ export const getTmdAlertsFn = createServerFn({ method: "GET" }).handler(
         const resolvedTh = titleTh ? `ประกาศเตือนภัย: ${titleTh}` : translations.th;
 
         alerts.push({
-          id: `tmd-${w.IssueNo || idx}-${now}`,
+          id: `tmd-${issueNo || idx}-${now}`,
           severity: "warning",
           category: "storm",
           tag: "TMD Advisory",

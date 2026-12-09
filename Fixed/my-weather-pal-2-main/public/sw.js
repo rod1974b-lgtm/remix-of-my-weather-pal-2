@@ -10,33 +10,63 @@
 // "false" — previously it required VITE_ENABLE_PWA === "true", which no host
 // ever set, so this file was never registered at all.
 
-// Bump the version whenever precached assets or the strategies below change.
-// activate() deletes every cache that is not CACHE_NAME, so a bump is enough
-// to invalidate everything old.
-const CACHE_NAME = 'weather-pal-v2';
+// =============================================================================
+// FOUR caches, not one. (P1 fix)
+//
+// This file previously used a single CACHE_NAME for the offline shell, images
+// and API payloads alike, capped it with MAX_IMAGE_ENTRIES = 120, and trimmed it
+// oldest-first. The precached '/', '/manifest.json', '/favicon.ico' and the four
+// icons were written at install, so they were the OLDEST entries in the cache and
+// were the first things trimCache() deleted. After ~120 images the app had a
+// phone full of cached artwork and no offline shell at all — and the offline
+// fallback below (caches.match('/') ) then had nothing to serve. That is precisely
+// the installed-offline cold start this worker was written to support.
+//
+// Verified in a Node vm sandbox with a faithful Cache stub: 130 image requests
+// left 120 entries, '/' survived = false, manifest survived = false, 0 of 4
+// precached icons survived.
+//
+// The caches are now separated so image pressure can never touch the shell, and
+// each cache has its own ceiling so none of them can grow without bound.
+// =============================================================================
+const SHELL_CACHE = "weather-pal-shell-v3";
+const IMAGE_CACHE = "weather-pal-images-v3";
+const API_CACHE = "weather-pal-api-v3";
+const STATIC_CACHE = "weather-pal-static-v3";
+
+// activate() deletes every cache that is not in this list. Bump the version in
+// each name whenever precached assets or the strategies below change — that is
+// enough to invalidate everything an old install left behind.
+const CURRENT_CACHES = [SHELL_CACHE, IMAGE_CACHE, API_CACHE, STATIC_CACHE];
 
 const PRECACHE_URLS = [
-  '/',
-  '/favicon.ico',
-  '/manifest.json',
+  "/",
+  "/favicon.ico",
+  "/manifest.json",
   // Previously only one 512px icon was precached, so an installed-but-offline
   // cold start had no 192px icon and no maskable icon available at all.
-  '/icons/any-192.png',
-  '/icons/any-512.png',
-  '/icons/maskable-192.png',
-  '/icons/maskable-512.png',
+  "/icons/any-192.png",
+  "/icons/any-512.png",
+  "/icons/maskable-192.png",
+  "/icons/maskable-512.png",
 ];
+
+// Ceilings. The shell ceiling is generous but finite: a TanStack navigation can
+// carry a query string, so deep routes must not accumulate forever. trimCache()
+// is given PRECACHE_URLS as a protected set, so trimming the shell can drop an
+// old deep route but can NEVER drop the app shell itself.
+const MAX_SHELL_ENTRIES = 16;
+const MAX_IMAGE_ENTRIES = 120;
+const MAX_API_ENTRIES = 60;
+const MAX_STATIC_ENTRIES = 80;
 
 // Responses for these paths are weather data: caching a stale one is better
 // than showing nothing offline, but it must never be served for long.
 const API_MAX_AGE_MS = 10 * 60 * 1000;
-// Cap the caches so a long-lived install cannot grow without bound.
-const MAX_API_ENTRIES = 60;
-const MAX_IMAGE_ENTRIES = 120;
 
-self.addEventListener('install', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
+    caches.open(SHELL_CACHE).then((cache) => {
       // addAll() rejects if ANY entry fails, which would abort the install and
       // leave the app with no service worker at all. Precache opportunistically
       // instead: whatever is reachable gets cached, the SW still installs.
@@ -44,26 +74,26 @@ self.addEventListener('install', (event) => {
         PRECACHE_URLS.map((url) =>
           cache.add(url).catch(() => {
             /* non-fatal: the runtime strategies below still cover these URLs */
-          })
-        )
+          }),
+        ),
       );
-    })
+    }),
   );
   // Skip waiting so the installed SW becomes the active SW
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
+        cacheNames.map((name) => {
+          if (!CURRENT_CACHES.includes(name)) {
+            return caches.delete(name);
           }
-        })
+        }),
       );
-    })
+    }),
   );
   // Claim all clients so the SW controls the page immediately
   self.clients.claim();
@@ -73,26 +103,39 @@ function isImage(pathname) {
   return /\.(?:png|jpe?g|svg|webp|avif|gif|ico)$/.test(pathname);
 }
 
+// TanStack Start server functions are fetched from /_serverFn/<id>, and a GET
+// server function serialises its payload into that URL's query string — so every
+// call is a DISTINCT cacheable URL. The old isApi() matched only the /api/ prefix
+// and /.well-known/, and this app has no such route, which made MAX_API_ENTRIES
+// and API_MAX_AGE_MS
+// dead code: server-function traffic fell through to the unbounded default branch.
 function isApi(pathname) {
-  return pathname.startsWith('/api/') || pathname.startsWith('/.well-known/');
+  return (
+    pathname.startsWith("/_serverFn/") ||
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/.well-known/")
+  );
 }
 
 // Stale-while-revalidate with an age ceiling — for weather data.
 // A cached payload younger than maxAgeMs is served immediately and refreshed in
 // the background; an older one (or one with no stamp) waits for the network and
 // only falls back to the stale copy if the network fails.
-function staleWhileRevalidate(request, cache, maxAgeMs, maxEntries) {
+function staleWhileRevalidate(request, cache, maxAgeMs, maxEntries, protectedUrls) {
   return cache.match(request).then((cached) => {
     const age = cached ? Date.now() - readTimestamp(cached) : Infinity;
 
     const refresh = fetch(request)
       .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
+        if (response && response.status === 200 && response.type === "basic") {
           const toCache = tagResponse(response.clone());
-          return cache.put(request, toCache).then(() => countEntries(cache)).then((n) => {
-            if (n > maxEntries) trimCache(cache, maxEntries);
-            return response;
-          });
+          return cache
+            .put(request, toCache)
+            .then(() => countEntries(cache))
+            .then((n) => {
+              if (n > maxEntries) return trimCache(cache, maxEntries, protectedUrls);
+            })
+            .then(() => response);
         }
         return response;
       })
@@ -110,19 +153,21 @@ function staleWhileRevalidate(request, cache, maxAgeMs, maxEntries) {
 // Cache-first — for images, icons and wallpapers.
 // Artwork is effectively immutable; a network round-trip for every icon on every
 // page view is the whole point of caching it. A stale image is replaced when the
-// cache version is bumped in CACHE_NAME (activate() drops the old cache), not by
-// revalidation.
-function cacheFirst(request, cache, maxEntries) {
+// cache version is bumped (activate() drops the old cache), not by revalidation.
+function cacheFirst(request, cache, maxEntries, protectedUrls) {
   return cache.match(request).then((cached) => {
     if (cached) return cached;
     return fetch(request)
       .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
+        if (response && response.status === 200 && response.type === "basic") {
           const toCache = tagResponse(response.clone());
-          return cache.put(request, toCache).then(() => countEntries(cache)).then((n) => {
-            if (n > maxEntries) trimCache(cache, maxEntries);
-            return response;
-          });
+          return cache
+            .put(request, toCache)
+            .then(() => countEntries(cache))
+            .then((n) => {
+              if (n > maxEntries) return trimCache(cache, maxEntries, protectedUrls);
+            })
+            .then(() => response);
         }
         return response;
       })
@@ -131,14 +176,14 @@ function cacheFirst(request, cache, maxEntries) {
 }
 
 function readTimestamp(response) {
-  const raw = response.headers.get('x-cache-ts');
+  const raw = response.headers.get("x-cache-ts");
   const n = raw ? Number.parseInt(raw, 10) : NaN;
   return Number.isFinite(n) ? n : 0;
 }
 
 function tagResponse(response) {
   const headers = new Headers(response.headers);
-  headers.set('x-cache-ts', String(Date.now()));
+  headers.set("x-cache-ts", String(Date.now()));
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -150,25 +195,48 @@ function countEntries(cache) {
   return cache.keys().then((keys) => keys.length);
 }
 
-function trimCache(cache, maxEntries) {
+// Absolute URL for a path, resolved against the SW scope — browsers do the same
+// when a precached path is looked up, so the protected set must be built the
+// same way or the comparison never matches.
+function scopeUrl(pathOrUrl) {
+  try {
+    return new URL(pathOrUrl, self.location.href).href;
+  } catch {
+    return String(pathOrUrl);
+  }
+}
+
+const PROTECTED_SHELL_URLS = PRECACHE_URLS.map(scopeUrl);
+
+function trimCache(cache, maxEntries, protectedUrls = []) {
   return cache.keys().then((keys) => {
     const excess = keys.length - maxEntries;
     if (excess <= 0) return;
-    // keys() comes back oldest-first, so dropping the head keeps the newest.
-    return Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
+    // keys() comes back oldest-first, so dropping from the head keeps the newest.
+    // Protected entries are skipped entirely rather than just reordered: an
+    // entry that can never be deleted must not consume part of the budget.
+    const deletable = protectedUrls.length
+      ? keys.filter((key) => !protectedUrls.includes(urlOf(key)))
+      : keys;
+    const toDelete = deletable.slice(0, excess);
+    return Promise.all(toDelete.map((key) => cache.delete(key)));
   });
 }
 
-self.addEventListener('fetch', (event) => {
+function urlOf(key) {
+  return typeof key === "string" ? key : key.url;
+}
+
+self.addEventListener("fetch", (event) => {
   const request = event.request;
 
   // Skip non-GET requests
-  if (request.method !== 'GET') {
+  if (request.method !== "GET") {
     return;
   }
 
   // Skip full device requests
-  if (request.url.includes('__system_promise')) {
+  if (request.url.includes("__system_promise")) {
     return;
   }
 
@@ -183,46 +251,68 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Navigations: network-first so a deployed build is picked up on the next
-  // visit; fall back to the cached shell when offline.
-  if (request.mode === 'navigate') {
+  // visit; fall back to the cached copy of this route, then to the precached
+  // app shell. Shell entries are protected, so this fallback can never be
+  // starved by image caching.
+  if (request.mode === "navigate") {
     event.respondWith(
+      caches.open(SHELL_CACHE).then((cache) =>
+        fetch(request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === "basic") {
+              return cache
+                .put(request, tagResponse(response.clone()))
+                .then(() => countEntries(cache))
+                .then((n) => {
+                  if (n > MAX_SHELL_ENTRIES)
+                    return trimCache(cache, MAX_SHELL_ENTRIES, PROTECTED_SHELL_URLS);
+                })
+                .then(() => response);
+            }
+            return response;
+          })
+          .catch(() => cache.match(request).then((cached) => cached || cache.match(scopeUrl("/")))),
+      ),
+    );
+    return;
+  }
+
+  // Images: cache-first, in their own cache (see cacheFirst above)
+  if (isImage(url.pathname)) {
+    event.respondWith(
+      caches.open(IMAGE_CACHE).then((cache) => cacheFirst(request, cache, MAX_IMAGE_ENTRIES)),
+    );
+    return;
+  }
+
+  // Server functions / API requests: stale-while-revalidate, own cache
+  if (isApi(url.pathname)) {
+    event.respondWith(
+      caches
+        .open(API_CACHE)
+        .then((cache) => staleWhileRevalidate(request, cache, API_MAX_AGE_MS, MAX_API_ENTRIES)),
+    );
+    return;
+  }
+
+  // Default: network-first with cache fallback, in its own capped cache so an
+  // unexpected burst of same-origin URLs cannot inflate the shell.
+  event.respondWith(
+    caches.open(STATIC_CACHE).then((cache) =>
       fetch(request)
         .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, tagResponse(response.clone())));
+          if (response && response.status === 200 && response.type === "basic") {
+            return cache
+              .put(request, tagResponse(response.clone()))
+              .then(() => countEntries(cache))
+              .then((n) => {
+                if (n > MAX_STATIC_ENTRIES) return trimCache(cache, MAX_STATIC_ENTRIES);
+              })
+              .then(() => response);
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
-    );
-    return;
-  }
-
-  // Images: cache-first (see cacheFirst above)
-  if (isImage(url.pathname)) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) => cacheFirst(request, cache, MAX_IMAGE_ENTRIES))
-    );
-    return;
-  }
-
-  // API requests: stale-while-revalidate
-  if (isApi(url.pathname)) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) => staleWhileRevalidate(request, cache, API_MAX_AGE_MS, MAX_API_ENTRIES))
-    );
-    return;
-  }
-
-  // Default: network-first with cache fallback
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, tagResponse(response.clone())));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request))
+        .catch(() => cache.match(request)),
+    ),
   );
 });

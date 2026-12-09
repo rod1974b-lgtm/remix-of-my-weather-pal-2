@@ -3,11 +3,30 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { WeatherUnit } from "@/lib/weather";
-import { saveUnitPref, estimateStorageUsage, checkStorageQuota, clearWeatherCache } from "@/lib/weather";
+import {
+  saveUnitPref,
+  estimateStorageUsage,
+  checkStorageQuota,
+  clearWeatherCache,
+} from "@/lib/weather";
 import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE, isValidTierId } from "@/lib/monetization";
 import { PaymentModal } from "./PaymentModal";
 import { clearIndexedDBExceptEssential } from "@/lib/storage";
 import { clearWallpaperStore } from "@/lib/wallpaperStorage";
+import {
+  ALLOWED_CARD_STYLES,
+  CARD_STYLE_KEY,
+  readCardStyle,
+  type CardStyleKey,
+} from "@/lib/cardUtils";
+import { FONT_SIZE_VALUES, readFontSize } from "@/lib/storageSchema";
+import {
+  LEGACY_SKY_PREF_KEY,
+  SKY_PREF_KEY,
+  normalizeSkyPref,
+  readSkyPref,
+  type SkyValue,
+} from "@/lib/skyTheme";
 
 interface AppMenuProps {
   unit: WeatherUnit;
@@ -15,44 +34,17 @@ interface AppMenuProps {
   onToggleUnit?: () => void;
 }
 
-const SKY_PREF_KEY = "weather:sky-theme";
-const LEGACY_SKY_PREF_KEY = "weather:sky-pref";
+// Key names moved to lib/skyTheme.ts: routes/index.tsx reads the same keys and
+// must accept the same set. FONT_SIZE_KEY stays local but its allow-list is
+// shared (storageSchema.FONT_SIZE_VALUES) with routes/__root.tsx.
 const FONT_SIZE_KEY = "weather:font-size";
-export const CARD_STYLE_KEY = "weather:card-style";
 
-export type CardStyleOption =
-  "glass-dark" | "glass-deep" | "glass-light" | "glass-vibrant" | "glass-clear";
+// The key and its allow-list now live next to the styles themselves
+// (lib/cardUtils.ts), because WeatherView reads the same key and the two must
+// accept exactly the same set. Re-exported so existing imports keep working.
+export { CARD_STYLE_KEY } from "@/lib/cardUtils";
 
-const SKY_VALUES = new Set([
-  "auto",
-  "clear-day",
-  "clear-night",
-  "cloudy-day",
-  "cloudy-night",
-  "rain-day",
-  "rain-night",
-  "thunderstorm",
-  "snow-day",
-  "snow-night",
-  "mist-day",
-  "mist-night",
-]);
-
-function normalizeSkyPref(val: unknown): string {
-  if (typeof val !== "string") return "auto";
-  const trimmed = val.trim();
-  const legacyMap: Record<string, string> = {
-    cloudy: "cloudy-day",
-    rain: "rain-day",
-    snow: "snow-day",
-    fog: "mist-day",
-    mist: "mist-day",
-    clear: "clear-day",
-    night: "clear-night",
-  };
-  const remapped = legacyMap[trimmed] || trimmed;
-  return SKY_VALUES.has(remapped) ? remapped : "auto";
-}
+export type CardStyleOption = CardStyleKey;
 
 function resolveTierIdFromEventDetail(detail: unknown): string | null {
   if (!detail) return null;
@@ -76,36 +68,27 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
   const [cacheMessage, setCacheMessage] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const [skyPref, setSkyPref] = useState<string>(() => {
-    if (typeof window === "undefined") return "auto";
-    try {
-      const saved = localStorage.getItem(SKY_PREF_KEY) || localStorage.getItem(LEGACY_SKY_PREF_KEY);
-      return normalizeSkyPref(saved);
-    } catch {
-      return "auto";
-    }
-  });
+  // Same three keys and the same allow-list as routes/index.tsx, so the menu's
+  // <select> cannot show a value the gradient does not recognise.
+  const [skyPref, setSkyPref] = useState<SkyValue>(() => readSkyPref("AppMenu:skyPref"));
 
-  const [cardStyle, setCardStyle] = useState<CardStyleOption>(() => {
-    if (typeof window === "undefined") return "glass-dark";
-    try {
-      const saved = localStorage.getItem(CARD_STYLE_KEY);
-      return (saved as CardStyleOption) || "glass-dark";
-    } catch {
-      return "glass-dark";
-    }
-  });
+  // readCardStyle / readFontSize are the shared validators. The previous code did
+  // `getItem(...) as CardStyleOption` and `getItem(FONT_SIZE_KEY)` with no check,
+  // then wrote the font value into document.documentElement.style.fontSize - see
+  // lib/storageSchema.ts for why that pair was the riskiest read in the app.
+  const [cardStyle, setCardStyle] = useState<CardStyleOption>(() =>
+    readCardStyle(CARD_STYLE_KEY, "AppMenu:cardStyle"),
+  );
 
-  const [fontSize, setFontSize] = useState<string>(() => {
-    if (typeof window === "undefined") return "16px";
-    try {
-      return localStorage.getItem(FONT_SIZE_KEY) || "16px";
-    } catch {
-      return "16px";
-    }
-  });
+  const [fontSize, setFontSize] = useState<string>(() =>
+    readFontSize(FONT_SIZE_KEY, "AppMenu:fontSize"),
+  );
 
-  const [storageUsage, setStorageUsage] = useState<{ used: number; available: number; percentage: number }>({ used: 0, available: 0, percentage: 0 });
+  const [storageUsage, setStorageUsage] = useState<{
+    used: number;
+    available: number;
+    percentage: number;
+  }>({ used: 0, available: 0, percentage: 0 });
 
   const updateStorageUsage = useCallback(() => {
     setStorageUsage(estimateStorageUsage());
@@ -120,7 +103,9 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
   useEffect(() => {
     try {
       document.documentElement.style.fontSize = fontSize;
-    } catch {}
+    } catch (_) {
+      // ignore fontSize parse errors
+    }
   }, [fontSize]);
 
   useEffect(() => {
@@ -173,24 +158,37 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
       localStorage.setItem(SKY_PREF_KEY, normalized);
       try {
         localStorage.removeItem(LEGACY_SKY_PREF_KEY);
-      } catch {}
+      } catch (_) {
+        // ignore legacy key removal errors
+      }
       window.dispatchEvent(new CustomEvent("weather:sky-theme-change", { detail: normalized }));
-    } catch {}
+    } catch (_) {
+      // ignore localStorage write errors
+    }
   };
-
-  const handleCardStyleChange = (style: CardStyleOption) => {
-    setCardStyle(style);
+  // Takes a raw string (the <select> gives `e.target.value as CardStyleOption`
+  // today) and validates it instead of trusting the cast. An unknown value keeps
+  // the current style rather than storing junk.
+  const handleCardStyleChange = (style: string) => {
+    if (!(ALLOWED_CARD_STYLES as string[]).includes(style)) return;
+    const validated = style as CardStyleOption;
+    setCardStyle(validated);
     try {
-      localStorage.setItem(CARD_STYLE_KEY, style);
-      window.dispatchEvent(new CustomEvent("weather:card-style-change", { detail: style }));
-    } catch {}
+      localStorage.setItem(CARD_STYLE_KEY, validated);
+      window.dispatchEvent(new CustomEvent("weather:card-style-change", { detail: validated }));
+    } catch (_) {
+      // ignore localStorage write errors
+    }
   };
 
   const handleFontChange = (val: string) => {
+    if (!(FONT_SIZE_VALUES as readonly string[]).includes(val)) return;
     setFontSize(val);
     try {
       localStorage.setItem(FONT_SIZE_KEY, val);
-    } catch {}
+    } catch (_) {
+      // ignore localStorage write errors
+    }
   };
 
   const handleSelectTier = (tierId: string) => {
@@ -222,8 +220,12 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
         "weather:gallery-ad-bonus-time",
         "weather:favorites:v1",
       ];
-      keysToRemove.forEach(k => {
-        try { localStorage.removeItem(k); } catch {}
+      keysToRemove.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+        } catch (_) {
+          // ignore localStorage remove errors
+        }
       });
 
       setCacheMessage(t("cache_cleared_success", "Cache cleared successfully!"));
@@ -231,7 +233,7 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
         setCacheMessage(null);
         window.location.reload(); // Hard reload to reset application state
       }, 1500);
-    } catch {
+    } catch (_) {
       setCacheMessage(t("cache_clear_error", "Error clearing cache"));
       setTimeout(() => setCacheMessage(null), 3000);
     } finally {
@@ -454,18 +456,24 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
               <div className="mb-2">
                 <div className="flex items-center justify-between text-[10px] mb-1">
                   <span className="text-muted-foreground">
-                    {t("storage_usage", "LocalStorage Usage")}: {(storageUsage.used / 1024).toFixed(1)} KB / {(storageUsage.available / 1024).toFixed(1)} KB
+                    {t("storage_usage", "LocalStorage Usage")}:{" "}
+                    {(storageUsage.used / 1024).toFixed(1)} KB /{" "}
+                    {(storageUsage.available / 1024).toFixed(1)} KB
                   </span>
-                  <span className={`font-medium ${storageUsage.percentage >= 85 ? 'text-red-400' : storageUsage.percentage >= 60 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                  <span
+                    className={`font-medium ${storageUsage.percentage >= 85 ? "text-red-400" : storageUsage.percentage >= 60 ? "text-amber-400" : "text-emerald-400"}`}
+                  >
                     {storageUsage.percentage}%
                   </span>
                 </div>
                 <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      storageUsage.percentage >= 85 ? 'bg-red-500' :
-                      storageUsage.percentage >= 60 ? 'bg-amber-500' :
-                      'bg-emerald-500'
+                      storageUsage.percentage >= 85
+                        ? "bg-red-500"
+                        : storageUsage.percentage >= 60
+                          ? "bg-amber-500"
+                          : "bg-emerald-500"
                     }`}
                     style={{ width: `${Math.min(storageUsage.percentage, 100)}%` }}
                   />

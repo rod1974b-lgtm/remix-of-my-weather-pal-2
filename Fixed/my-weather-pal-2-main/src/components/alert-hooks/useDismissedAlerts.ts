@@ -2,9 +2,7 @@
 import { useState, useCallback } from "react";
 import type { DetectedHazard } from "@/components/WeatherAlertTypes";
 
-export function useDismissedAlerts(
-  detectedHazards: DetectedHazard[]
-) {
+export function useDismissedAlerts(detectedHazards: DetectedHazard[]) {
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
 
   const visibleHazards = detectedHazards.filter((h) => !dismissedIds.includes(h.id));

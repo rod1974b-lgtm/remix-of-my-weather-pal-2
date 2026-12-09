@@ -9,6 +9,38 @@ export interface SaveResult {
   message: string;
 }
 
+/**
+ * Minimal shapes for the Capacitor plugins this file uses. Capacitor is an
+ * optional runtime dependency injected into `window`, so it is not in the
+ * TypeScript lib — describing it here avoids `window as any`.
+ */
+interface CapacitorFilesystem {
+  writeFile(opts: { path: string; data: string; directory: string }): Promise<{ uri: string }>;
+}
+interface CapacitorShare {
+  share(opts: { title: string; url: string; dialogTitle: string }): Promise<void>;
+}
+interface CapacitorDirectory {
+  Cache: string;
+  Documents?: string;
+}
+interface CapacitorBridge {
+  Plugins?: {
+    Filesystem?: CapacitorFilesystem;
+    Share?: CapacitorShare;
+    /** Capacitor's Directory enum object (Directory.Cache, .Documents, …). */
+    Directory?: CapacitorDirectory;
+  };
+}
+interface CapacitorWindow extends Window {
+  Capacitor?: CapacitorBridge;
+}
+
+// navigator.share / navigator.canShare are declared on Navigator by the
+// TypeScript DOM lib, so no custom interface or `as any` is needed. Older
+// browsers that predate Web Share still lack them at runtime, which is what
+// the typeof guards in tryWebShare() handle.
+
 export function isIOS(): boolean {
   if (typeof navigator === "undefined") return false;
   return (
@@ -116,15 +148,21 @@ export async function urlToBlob(imageUrl: string): Promise<Blob | null> {
       const blob = await res.blob();
       if (blob.size > 0) return blob;
     }
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
   return await canvasFallbackBlob(imageUrl);
 }
 
 async function tryCapacitorSave(blob: Blob, fileName: string): Promise<boolean> {
   try {
-    const cap = (window as any).Capacitor;
+    const cap = (window as CapacitorWindow).Capacitor;
     if (!cap || !cap.Plugins?.Filesystem) return false;
     const { Filesystem, Directory } = cap.Plugins;
+    // Older Capacitor builds expose Filesystem without the Directory enum.
+    // Previously Directory.Cache threw and the catch returned false; guarding
+    // here keeps that outcome explicit instead of relying on a thrown TypeError.
+    if (!Directory) return false;
     const base64 = await blobToBase64(blob);
     const saved = await Filesystem.writeFile({
       path: fileName,
@@ -148,18 +186,23 @@ async function tryCapacitorSave(blob: Blob, fileName: string): Promise<boolean> 
 
 async function tryWebShare(blob: Blob, fileName: string): Promise<boolean> {
   try {
-    const nav = navigator as any;
-    if (!nav.share || !nav.canShare) return false;
+    // Web Share is declared on Navigator in the DOM lib but absent at runtime on
+    // older browsers, so guard with typeof rather than casting.
+    if (typeof navigator === "undefined") return false;
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+      return false;
+    }
     const file = new File([blob], fileName, { type: blob.type || "image/jpeg" });
-    if (!nav.canShare({ files: [file] })) return false;
-    await nav.share({
+    if (!navigator.canShare({ files: [file] })) return false;
+    await navigator.share({
       files: [file],
       title: "Weather Pal Wallpaper",
       text: "My Weather Pal wallpaper",
     });
     return true;
-  } catch (err: any) {
-    if (err?.name === "AbortError") return true;
+  } catch (err) {
+    // The user dismissing the share sheet is not a failure.
+    if (err instanceof Error && err.name === "AbortError") return true;
     return false;
   }
 }

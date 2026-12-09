@@ -1,6 +1,21 @@
 import { describe, it, expect } from "vitest";
 import { toNum, pickNum, fmtTemp, fmtInt, fmtHumidity, normalizeWeather } from "./weatherSafe";
 
+/**
+ * normalizeWeather works on loose payloads, and these tests deliberately feed it
+ * partial ones. Read the result through this narrow shape instead of `any`, so a
+ * missing field shows up as `undefined` rather than being silently swallowed.
+ */
+type LooseWeather = {
+  current?: Record<string, unknown>;
+  hourly?: unknown[];
+  daily?: unknown[];
+};
+const asWeather = (value: unknown): LooseWeather => value as LooseWeather;
+/** Read one numeric-ish field off a normalized payload. */
+const field = (obj: Record<string, unknown> | undefined, key: string): unknown =>
+  obj ? obj[key] : undefined;
+
 describe("weatherSafe", () => {
   describe("toNum", () => {
     it("should convert valid numbers and numeric strings", () => {
@@ -115,7 +130,7 @@ describe("weatherSafe", () => {
     });
 
     it("should return original data on error", () => {
-      const data = null as any;
+      const data = null;
       expect(normalizeWeather(data, "metric")).toBe(null);
     });
 
@@ -131,15 +146,14 @@ describe("weatherSafe", () => {
           weather_code: 800,
         },
       };
-      const result: any = normalizeWeather(data, "metric");
-      const cur = result.current;
-      expect(cur.temp).toBe(25);
-      expect(cur.feels).toBe(28);
-      expect(cur.humidity).toBe(65);
-      expect(cur.wind_speed).toBe(15);
-      expect(cur.uv).toBe(7);
-      expect(cur.pressure).toBe(1013);
-      expect(cur.code).toBe(800);
+      const cur = asWeather(normalizeWeather(data, "metric")).current;
+      expect(field(cur, "temp")).toBe(25);
+      expect(field(cur, "feels")).toBe(28);
+      expect(field(cur, "humidity")).toBe(65);
+      expect(field(cur, "wind_speed")).toBe(15);
+      expect(field(cur, "uv")).toBe(7);
+      expect(field(cur, "pressure")).toBe(1013);
+      expect(field(cur, "code")).toBe(800);
     });
 
     it("should convert temp_c to imperial when unit is imperial", () => {
@@ -148,8 +162,8 @@ describe("weatherSafe", () => {
           temp_c: 20,
         },
       };
-      const result: any = normalizeWeather(data, "imperial");
-      expect(result.current.temp).toBeCloseTo(68, 1); // 20 * 9/5 + 32
+      const result = asWeather(normalizeWeather(data, "imperial"));
+      expect(field(result.current, "temp")).toBeCloseTo(68, 1); // 20 * 9/5 + 32
     });
 
     it("should convert temp_f to metric when unit is metric", () => {
@@ -158,8 +172,8 @@ describe("weatherSafe", () => {
           temp_f: 68,
         },
       };
-      const result: any = normalizeWeather(data, "metric");
-      expect(result.current.temp).toBeCloseTo(20, 1); // (68 - 32) * 5/9
+      const result = asWeather(normalizeWeather(data, "metric"));
+      expect(field(result.current, "temp")).toBeCloseTo(20, 1); // (68 - 32) * 5/9
     });
 
     it("should fallback feels to temp when no alias found", () => {
@@ -168,8 +182,8 @@ describe("weatherSafe", () => {
           temp: 30,
         },
       };
-      const result: any = normalizeWeather(data, "metric");
-      expect(result.current.feels).toBe(30);
+      const result = asWeather(normalizeWeather(data, "metric"));
+      expect(field(result.current, "feels")).toBe(30);
     });
 
     it("should normalize hourly array", () => {
@@ -181,11 +195,12 @@ describe("weatherSafe", () => {
           null,
         ],
       };
-      const result: any = normalizeWeather(data, "metric");
-      expect(result.hourly[0].temp).toBe(22);
-      expect(result.hourly[0].code).toBe(800);
-      expect(result.hourly[1].temp).toBe(18);
-      expect(result.hourly[2]).toBe(null);
+      const result = asWeather(normalizeWeather(data, "metric"));
+      const hourly = result.hourly as Record<string, unknown>[];
+      expect(field(hourly[0], "temp")).toBe(22);
+      expect(field(hourly[0], "code")).toBe(800);
+      expect(field(hourly[1], "temp")).toBe(18);
+      expect(hourly[2]).toBe(null);
     });
 
     it("should normalize daily array", () => {
@@ -196,33 +211,34 @@ describe("weatherSafe", () => {
           { max: 28, min: 18, code: 801 },
         ],
       };
-      const result: any = normalizeWeather(data, "metric");
-      expect(result.daily[0].max).toBe(30);
-      expect(result.daily[0].min).toBe(20);
-      expect(result.daily[0].code).toBe(800);
-      expect(result.daily[1].max).toBe(28);
-      expect(result.daily[1].min).toBe(18);
-      expect(result.daily[1].code).toBe(801);
+      const result = asWeather(normalizeWeather(data, "metric"));
+      const daily = result.daily as Record<string, unknown>[];
+      expect(field(daily[0], "max")).toBe(30);
+      expect(field(daily[0], "min")).toBe(20);
+      expect(field(daily[0], "code")).toBe(800);
+      expect(field(daily[1], "max")).toBe(28);
+      expect(field(daily[1], "min")).toBe(18);
+      expect(field(daily[1], "code")).toBe(801);
     });
 
     it("should handle is_day flag from aliases", () => {
       const data = {
         current: { temp: 25, isDay: 1 },
       };
-      const result: any = normalizeWeather(data, "metric");
-      expect(result.current.is_day).toBe(1);
+      const result = asWeather(normalizeWeather(data, "metric"));
+      expect(field(result.current, "is_day")).toBe(1);
 
       const data2 = {
         current: { temp: 25, daytime: 0 },
       };
-      const result2: any = normalizeWeather(data2, "metric");
-      expect(result2.current.is_day).toBe(0);
+      const result2 = asWeather(normalizeWeather(data2, "metric"));
+      expect(field(result2.current, "is_day")).toBe(0);
 
       const data3 = {
         current: { temp: 25 },
       };
-      const result3: any = normalizeWeather(data3, "metric");
-      expect(result3.current.is_day).toBe(1);
+      const result3 = asWeather(normalizeWeather(data3, "metric"));
+      expect(field(result3.current, "is_day")).toBe(1);
     });
 
     it("should handle empty or missing arrays", () => {
@@ -231,7 +247,7 @@ describe("weatherSafe", () => {
         hourly: undefined,
         daily: undefined,
       };
-      const result: any = normalizeWeather(data, "metric");
+      const result = asWeather(normalizeWeather(data, "metric"));
       expect(result.hourly).toBe(undefined);
       expect(result.daily).toBe(undefined);
     });
@@ -240,23 +256,23 @@ describe("weatherSafe", () => {
       const data = {
         current: { temp: 25, air_quality: 85 },
       };
-      const result: any = normalizeWeather(data, "metric");
-      expect(result.current.aqi).toBe(85);
+      const result = asWeather(normalizeWeather(data, "metric"));
+      expect(field(result.current, "aqi")).toBe(85);
 
       const data2 = {
         current: { temp: 25, airQuality: 120 },
       };
-      const result2: any = normalizeWeather(data2, "metric");
-      expect(result2.current.aqi).toBe(120);
+      const result2 = asWeather(normalizeWeather(data2, "metric"));
+      expect(field(result2.current, "aqi")).toBe(120);
     });
 
     it("should handle wind from multiple aliases", () => {
       const data = {
         current: { temp: 25, wind: 20 },
       };
-      const result: any = normalizeWeather(data, "metric");
-      expect(result.current.wind_speed).toBe(20);
-      expect(result.current.wind).toBe(20);
+      const result = asWeather(normalizeWeather(data, "metric"));
+      expect(field(result.current, "wind_speed")).toBe(20);
+      expect(field(result.current, "wind")).toBe(20);
     });
   });
 });

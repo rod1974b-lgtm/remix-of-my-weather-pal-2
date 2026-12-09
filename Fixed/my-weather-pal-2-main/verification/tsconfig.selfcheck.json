@@ -17,9 +17,9 @@
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": true,
     "verbatimModuleSyntax": false,
-    "outDir": "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\verification\\out",
-    "rootDir": "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src",
-    "baseUrl": "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src",
+    "outDir": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/verification/out",
+    "rootDir": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src",
+    "baseUrl": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src",
     "paths": {
       "@/*": [
         "*"
@@ -27,11 +27,11 @@
     }
   },
   "include": [
-    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.ts",
-    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.tsx"
+    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.ts",
+    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.tsx"
   ],
   "exclude": [
-    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.test.ts",
-    "C:\\Users\\LENOVO\\Downloads\\My Projects\\My weather pal\\Fixed\\my-weather-pal-2-main\\src/**/*.test.tsx"
+    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.test.ts",
+    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.test.tsx"
   ]
 }

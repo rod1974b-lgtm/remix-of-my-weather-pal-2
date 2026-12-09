@@ -17,6 +17,7 @@ import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import { loadLastPlace } from "@/lib/weather";
 import { getPaidTier, hasActiveAdSlotBonus, TIER_PAYMENT_CONFIG } from "@/lib/monetization";
 import { useProStatus } from "@/lib/proStatus";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 interface SlotLimitInfo {
   baseSlots: number;
@@ -55,7 +56,9 @@ export const Route = createFileRoute("/gallery")({
         applyPersistedLanguage();
         title = i18nSingleton.t("art_gallery_meta_title", title);
         desc = i18nSingleton.t("art_gallery_meta_desc", desc);
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
     }
     const jsonLd = {
       "@context": "https://schema.org",
@@ -66,11 +69,16 @@ export const Route = createFileRoute("/gallery")({
       publisher: {
         "@type": "Organization",
         name: "My Weather Pal",
-        url: getCanonicalUrl("/"),
+        url: canonicalUrl,
       },
       potentialAction: {
         "@type": "ViewAction",
         target: canonicalUrl,
+      },
+      mainEntity: {
+        "@type": "CreativeWork",
+        name: title,
+        description: desc,
       },
     };
     return {
@@ -140,7 +148,9 @@ function ArtGalleryPage() {
       getSavedArtworks()
         .then((items: SavedItem[]) => setSavedArtworks(items))
         .catch(() => {});
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
   }, []);
 
   useEffect(() => {
@@ -253,57 +263,59 @@ function ArtGalleryPage() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
-        {activeTab === "curated" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {curatedList.map((art) => (
-              <div
-                key={art.id}
-                className="rounded-2xl border border-border/70 overflow-hidden bg-card shadow-xs flex flex-col"
-              >
-                <div className="aspect-16/10 w-full overflow-hidden bg-muted relative">
-                  <img
-                    src={art.url}
-                    alt={art.title}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      if (!target.src.includes("/backgrounds/vibrant/")) {
-                        target.src = LOCAL_FALLBACK_IMAGE;
-                      }
-                    }}
-                  />
-                </div>
-                <div className="p-3.5 flex flex-col justify-between flex-1 gap-2">
-                  <div>
-                    <h3 className="text-sm font-bold truncate">{art.title}</h3>
-                    <p className="text-[11px] text-muted-foreground truncate">
-                      {(art.tags || []).join(" • ") ||
-                        t("watercolor_artwork", "Watercolor Artwork")}
-                    </p>
+        <ErrorBoundary section="Art Gallery">
+          {activeTab === "curated" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {curatedList.map((art) => (
+                <div
+                  key={art.id}
+                  className="rounded-2xl border border-border/70 overflow-hidden bg-card shadow-xs flex flex-col"
+                >
+                  <div className="aspect-16/10 w-full overflow-hidden bg-muted relative">
+                    <img
+                      src={art.url}
+                      alt={art.title}
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.src.includes("/backgrounds/vibrant/")) {
+                          target.src = LOCAL_FALLBACK_IMAGE;
+                        }
+                      }}
+                    />
                   </div>
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handleApply(art.url)}
-                      className="flex-1 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition cursor-pointer"
-                    >
-                      {t("btn_set_wallpaper", "Apply")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDownload(art.url, `${art.title}.png`)}
-                      className="p-1.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold transition cursor-pointer"
-                      title={t("btn_download", "Save to device")}
-                    >
-                      ⬇️
-                    </button>
+                  <div className="p-3.5 flex flex-col justify-between flex-1 gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold truncate">{art.title}</h3>
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {(art.tags || []).join(" • ") ||
+                          t("watercolor_artwork", "Watercolor Artwork")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleApply(art.url)}
+                        className="flex-1 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition cursor-pointer"
+                      >
+                        {t("btn_set_wallpaper", "Apply")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownload(art.url, `${art.title}.png`)}
+                        className="p-1.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold transition cursor-pointer"
+                        title={t("btn_download", "Save to device")}
+                      >
+                        ⬇️
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </ErrorBoundary>
       </main>
 
       {/* Pay Modal */}

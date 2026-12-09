@@ -8,12 +8,7 @@ interface UseScoreLaundryOptions {
 }
 
 export function scoreLaundry({ weatherData, t }: UseScoreLaundryOptions): ActivityScore {
-  const {
-    humidity,
-    isStormCode,
-    isRainingCode,
-    rainToday,
-  } = weatherData;
+  const { humidity, isStormCode, isRainingCode, rainToday } = weatherData;
 
   let level: ActivityScore["level"] = "ideal";
   let score = 95;
@@ -43,7 +38,7 @@ export function scoreLaundry({ weatherData, t }: UseScoreLaundryOptions): Activi
     summary: tip,
     metrics: [
       { label: t("humidity"), value: `${humidity}%`, positive: humidity < 65 },
-      { label: t("rain_risk_48h"), value: `${rainToday}%`, positive: rainToday < 30 },
+      { label: t("rain_today"), value: `${rainToday}%`, positive: rainToday < 30 },
     ],
   };
 }

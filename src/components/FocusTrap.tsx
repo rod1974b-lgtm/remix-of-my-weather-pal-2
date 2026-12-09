@@ -54,6 +54,10 @@ export function FocusTrap({
     // Store the element that had focus before the trap activated
     previousActiveElement.current = document.activeElement as HTMLElement;
 
+    // Captured at activation: the refs may point at nodes that no longer exist
+    // by the time this effect's cleanup runs, so the cleanup must not read them.
+    const restoreTarget = returnFocusRef?.current ?? previousActiveElement.current;
+
     // Announce activation for screen readers
     if (activationMessage) {
       announce(activationMessage);
@@ -101,7 +105,11 @@ export function FocusTrap({
     };
 
     const handleClickOutside = (e: MouseEvent) => {
-      if (closeOnOutsideClick && containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        closeOnOutsideClick &&
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         onDeactivate?.();
       }
     };
@@ -117,22 +125,24 @@ export function FocusTrap({
         document.removeEventListener("mousedown", handleClickOutside);
       }
       // Restore focus to the element that had it before
-      if (returnFocusRef?.current) {
-        returnFocusRef.current.focus({ preventScroll: true });
-      } else if (previousActiveElement.current) {
-        previousActiveElement.current.focus({ preventScroll: true });
+      if (restoreTarget) {
+        restoreTarget.focus({ preventScroll: true });
       }
     };
-  }, [active, initialFocusRef, onDeactivate, returnFocusRef, activationMessage, closeOnOutsideClick, getFocusableElements, announce]);
+  }, [
+    active,
+    initialFocusRef,
+    onDeactivate,
+    returnFocusRef,
+    activationMessage,
+    closeOnOutsideClick,
+    getFocusableElements,
+    announce,
+  ]);
 
   return (
     <>
-      <div
-        ref={containerRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-      >
+      <div ref={containerRef} tabIndex={-1} role="dialog" aria-modal="true">
         {children}
       </div>
       {/* Live region for screen reader announcements */}

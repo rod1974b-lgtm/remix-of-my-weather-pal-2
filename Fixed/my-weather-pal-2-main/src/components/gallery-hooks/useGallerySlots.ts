@@ -21,7 +21,7 @@ export function useGallerySlots(isOpen: boolean) {
         adHoursLeft: 0,
         unlockedTierName: "Free",
         unlockedVia: "free",
-        isUnlimited: false
+        isUnlimited: false,
       };
     }
 
@@ -36,7 +36,7 @@ export function useGallerySlots(isOpen: boolean) {
           adHoursLeft: 0,
           unlockedTierName: "Supporter",
           unlockedVia: "supporter",
-          isUnlimited: true
+          isUnlimited: true,
         };
       }
       return {
@@ -47,7 +47,7 @@ export function useGallerySlots(isOpen: boolean) {
         adHoursLeft: 0,
         unlockedTierName: "Supporter",
         unlockedVia: "supporter",
-        isUnlimited: false
+        isUnlimited: false,
       };
     }
 
@@ -63,10 +63,12 @@ export function useGallerySlots(isOpen: boolean) {
           adHoursLeft: 24,
           unlockedTierName: "Ad Reward",
           unlockedVia: "ad_reward",
-          isUnlimited: false
+          isUnlimited: false,
         };
       }
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
 
     return {
       baseSlots: 1,
@@ -76,7 +78,7 @@ export function useGallerySlots(isOpen: boolean) {
       adHoursLeft: 0,
       unlockedTierName: "Free",
       unlockedVia: "free",
-      isUnlimited: false
+      isUnlimited: false,
     };
   }, []);
 

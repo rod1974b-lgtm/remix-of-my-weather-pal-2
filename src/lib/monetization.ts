@@ -264,7 +264,7 @@ export function getPayPalUrl(tierId: string): string {
   if (!cfg) {
     return `https://www.paypal.com/paypalme/${DONATION_CONFIG.payPalRecipient}/10`;
   }
-  const appOrigin = getAppOrigin();
+  const appOrigin = getAppOriginLocal();
   const returnUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&paid=true`;
   const cancelUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&cancelled=true`;
 
@@ -319,7 +319,9 @@ export const clearPendingDonationTier = () => {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(STORAGE_KEYS.PENDING_DONATION_TIER);
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 };
 
 export const isThankYouBackgroundUnlocked = (tierId: string): boolean => {
@@ -360,26 +362,89 @@ export const getPaidTier = (): string | null => {
   }
 };
 
+/**
+ * Parse the `weather:pro_until` value into an absolute timestamp.
+ *
+ * P2 fix. Two different writers put two different formats in this one key:
+ *   unlockTierDirectly() writes epoch milliseconds  (String(Date.now() + 30d))
+ *   claimPromoCode()      wrote a bare calendar date (until.toISOString().slice(0,10))
+ * This reader used `Number(raw)`, which is NaN for a date string -> null -> the
+ * expiry branch in isAdFreeActive() never ran, so a 30-day Medium tier stayed
+ * ad-free forever. Proven: 31 days after a promo-claimed Medium, isAdFreeActive()
+ * returned true.
+ *
+ * Both formats are accepted now, and any unparseable value is treated as "no
+ * expiry information" rather than as an error - which is the safe direction only
+ * because isAdFreeActive() no longer treats a missing expiry as "ads off".
+ */
+export const parseUntilValue = (raw: string | null): number | null => {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Epoch milliseconds, as written by unlockTierDirectly().
+  if (/^\d+$/.test(trimmed)) {
+    const ms = Number(trimmed);
+    return Number.isSafeInteger(ms) ? ms : null;
+  }
+
+  // ISO calendar date or date-time, as written by claimPromoCode().
+  // A bare "YYYY-MM-DD" is read as UTC midnight; callers that mean "through the
+  // end of that day" use toEndOfDayUtc() below so a code does not die 07:00 too
+  // early for an Asia/Bangkok user.
+  const parsed = Date.parse(trimmed);
+  return Number.isNaN(parsed) ? null : parsed;
+};
+
+/** End of the given UTC calendar day, as an absolute timestamp. */
+export const toEndOfDayUtc = (calendarDate: string): number => {
+  const parsed = Date.parse(calendarDate);
+  if (Number.isNaN(parsed)) return NaN;
+  return parsed + 24 * 60 * 60 * 1000 - 1;
+};
+
 export const getPaidTierExpiry = (): number | null => {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PRO_UNTIL);
-    if (!raw) return null;
-    const num = Number(raw);
-    return isNaN(num) ? null : num;
+    return parseUntilValue(localStorage.getItem(STORAGE_KEYS.PRO_UNTIL));
   } catch {
     return null;
   }
 };
 
+/**
+ * Is the paid ad-free period still running?
+ *
+ * P2 fix. The boolean flags `weather:adfree` / `weather:pro_adfree` used to be
+ * checked FIRST and returned true unconditionally, so even after pro_until had
+ * passed the user kept an ad-free app: writing the flag was effectively a
+ * permanent grant. The expiry is now the authority whenever it exists, and the
+ * flags only matter when there is no expiry at all (which means lifetime).
+ *
+ * Expired entitlements are also cleaned out of storage, so a later read - and
+ * proStatus.ts, which reads the same keys - cannot still see the old grant.
+ */
 export const isAdFreeActive = (): boolean => {
   if (typeof window === "undefined") return false;
   try {
-    if (localStorage.getItem(STORAGE_KEYS.ADFREE) === "true") return true;
-    if (localStorage.getItem(STORAGE_KEYS.PRO_ADFREE) === "true") return true;
     const expiry = getPaidTierExpiry();
-    if (expiry !== null && expiry > Date.now()) return true;
-    return false;
+
+    if (expiry !== null) {
+      if (expiry > Date.now()) return true;
+      // Past its end date: revoke the stored flags so no other reader can honour
+      // an expired grant.
+      localStorage.setItem(STORAGE_KEYS.ADFREE, "false");
+      localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "false");
+      localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
+      return false;
+    }
+
+    // No expiry recorded at all -> the grant was lifetime (Party Pack clears
+    // PRO_UNTIL on purpose).
+    return (
+      localStorage.getItem(STORAGE_KEYS.ADFREE) === "true" ||
+      localStorage.getItem(STORAGE_KEYS.PRO_ADFREE) === "true"
+    );
   } catch {
     return false;
   }
@@ -570,7 +635,7 @@ export async function purchaseViaGooglePay(
       window.location.href = bmacUrl;
     }
     onSuccess();
-  } catch (err: any) {
+  } catch (err) {
     clearPendingDonationTier();
     onError(err instanceof Error ? err : new Error(String(err)));
   }
@@ -592,21 +657,50 @@ export function hasActiveAdSlotBonus(): boolean {
   return Date.now() - ts < 24 * 60 * 60 * 1000;
 }
 
-export const isMedianAndroidApp = (): boolean => {
-  if (typeof window === "undefined") return false;
-  return Boolean((window as any).median || (window as any).gonative);
-};
+/**
+ * Shape of the native-app bridges injected into `window` by Median / GoNative.
+ * Typed here so the code does not need `window as any`.
+ */
+interface MedianPurchaseResult {
+  success?: boolean;
+  error?: string;
+}
+interface MedianAdResult {
+  rewarded?: boolean;
+}
+interface MedianBridge {
+  iap?: {
+    purchase: (opts: { productId: string; callback: (res: MedianPurchaseResult) => void }) => void;
+  };
+  admob?: {
+    showRewardVideo: (opts: { callback: (res: MedianAdResult) => void }) => void;
+  };
+}
+interface BridgedWindow extends Window {
+  median?: MedianBridge;
+  gonative?: MedianBridge;
+}
+
+/** Return the injected native bridge, or undefined when running in a plain browser. */
+function getMedianBridge(): MedianBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  const w = window as BridgedWindow;
+  return w.median ?? w.gonative;
+}
+
+/** Normalise anything thrown into an Error. */
+function toError(err: unknown, fallback: string): Error {
+  return err instanceof Error ? err : new Error(fallback);
+}
+
+export const isMedianAndroidApp = (): boolean => getMedianBridge() !== undefined;
 
 export const purchaseTierViaGooglePlay = (
   productId: string,
   onSuccess: () => void,
   onError: (err: Error) => void,
 ) => {
-  if (typeof window === "undefined") {
-    onError(new Error("Not in browser environment"));
-    return;
-  }
-  const median = (window as any).median || (window as any).gonative;
+  const median = getMedianBridge();
   if (!median?.iap) {
     onError(new Error("In-app purchases are only available in the Android app"));
     return;
@@ -614,34 +708,30 @@ export const purchaseTierViaGooglePlay = (
   try {
     median.iap.purchase({
       productId,
-      callback: (res: any) => {
+      callback: (res: MedianPurchaseResult) => {
         if (res?.success) onSuccess();
         else onError(new Error(res?.error || "Purchase failed"));
       },
     });
-  } catch (err: any) {
-    onError(err instanceof Error ? err : new Error("Failed to trigger in-app purchase"));
+  } catch (err) {
+    onError(toError(err, "Failed to trigger in-app purchase"));
   }
 };
 
 export const showRewardedAdViaMedian = (onRewarded: () => void, onError: (err: Error) => void) => {
-  if (typeof window === "undefined") {
-    onError(new Error("Not in browser environment"));
-    return;
-  }
-  const median = (window as any).median || (window as any).gonative;
+  const median = getMedianBridge();
   if (!median?.admob) {
     onError(new Error("Rewarded ads are only available in the mobile app"));
     return;
   }
   try {
     median.admob.showRewardVideo({
-      callback: (res: any) => {
+      callback: (res: MedianAdResult) => {
         if (res?.rewarded) onRewarded();
         else onError(new Error("Ad not completed"));
       },
     });
-  } catch (err: any) {
-    onError(err instanceof Error ? err : new Error("Failed to display rewarded ad"));
+  } catch (err) {
+    onError(toError(err, "Failed to display rewarded ad"));
   }
 };

@@ -29,7 +29,7 @@ export const cardStyles = {
   "glass-vibrant": {
     card: cn(
       BASE_CARD_STYLES,
-      "bg-gradient-to-br from-amber-500/20 via-sky-500/20 to-purple-500/20 border-white/25"
+      "bg-gradient-to-br from-amber-500/20 via-sky-500/20 to-purple-500/20 border-white/25",
     ),
     button: "bg-white/15 hover:bg-white/25 border-white/25 text-white",
     surface: "bg-white/10 border-white/15",
@@ -63,7 +63,10 @@ export function isCardStyleKey(value: unknown): value is CardStyleKey {
   return typeof value === "string" && (ALLOWED_CARD_STYLES as string[]).includes(value);
 }
 
-export function readCardStyle(key: string = CARD_STYLE_KEY, context = "readCardStyle"): CardStyleKey {
+export function readCardStyle(
+  key: string = CARD_STYLE_KEY,
+  context = "readCardStyle",
+): CardStyleKey {
   return readString(key, ALLOWED_CARD_STYLES, DEFAULT_CARD_STYLE, context) as CardStyleKey;
 }
 
@@ -82,43 +85,58 @@ export const cardVariants = {
 
   // Small metric cards (UV, AQI in CurrentMetricsGrid)
   metric: (style: CardStyleKey = "glass-dark") =>
-    cn("rounded-2xl p-3.5 border transition cursor-pointer hover:border-amber-400/50", getCardClasses(style).card),
+    cn(
+      "rounded-2xl p-3.5 border transition cursor-pointer hover:border-amber-400/50",
+      getCardClasses(style).card,
+    ),
 
   // Activity cards
-  activity: "p-3.5 rounded-xl bg-background/60 border border-border/60 hover:border-border transition flex flex-col justify-between gap-2.5",
+  activity:
+    "p-3.5 rounded-xl bg-background/60 border border-border/60 hover:border-border transition flex flex-col justify-between gap-2.5",
 
   // Wallpaper card
-  wallpaper: "group relative overflow-hidden rounded-3xl p-3 border transition-all cursor-pointer shadow-lg hover:border-amber-400/60",
+  wallpaper:
+    "group relative overflow-hidden rounded-3xl p-3 border transition-all cursor-pointer shadow-lg hover:border-amber-400/60",
 
   // Quick action buttons
   quickAction: (style: CardStyleKey = "glass-dark") =>
-    cn("flex flex-col items-center justify-center p-2.5 rounded-2xl active:scale-95 backdrop-blur-md border transition-all cursor-pointer shadow-sm", getCardClasses(style).button),
+    cn(
+      "flex flex-col items-center justify-center p-2.5 rounded-2xl active:scale-95 backdrop-blur-md border transition-all cursor-pointer shadow-sm",
+      getCardClasses(style).button,
+    ),
 
   // Hourly forecast items
-  hourlyItem: "flex flex-col items-center min-w-[56px] py-2 px-1.5 rounded-xl hover:bg-white/10 cursor-pointer transition-colors",
+  hourlyItem:
+    "flex flex-col items-center min-w-[56px] py-2 px-1.5 rounded-xl hover:bg-white/10 cursor-pointer transition-colors",
 
   // Daily forecast items
-  dailyItem: "flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer",
+  dailyItem:
+    "flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer",
 
   // Modal content cards
   modal: "bg-zinc-900 border border-white/20 rounded-3xl shadow-2xl",
 
   // Gallery item cards
-  gallery: "group relative rounded-2xl overflow-hidden bg-black/40 border border-white/10 hover:border-white/30 transition shadow-lg flex flex-col",
+  gallery:
+    "group relative rounded-2xl overflow-hidden bg-black/40 border border-white/10 hover:border-white/30 transition shadow-lg flex flex-col",
 
   // Slot cards
   slot: (unlocked: boolean) =>
     cn(
       "relative aspect-square rounded-2xl overflow-hidden border p-3 flex flex-col items-center justify-center text-center transition",
-      unlocked ? "border-white/20 bg-black/40" : "border-white/5 bg-black/20 opacity-60"
+      unlocked ? "border-white/20 bg-black/40" : "border-white/5 bg-black/20 opacity-60",
     ),
 
   // Input/select styling
-  input: "w-full rounded-lg border border-border bg-muted px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer",
+  input:
+    "w-full rounded-lg border border-border bg-muted px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer",
 
   // Button base
   button: (style: CardStyleKey = "glass-dark") =>
-    cn("flex items-center justify-center gap-2 p-2.5 rounded-xl transition cursor-pointer", getCardClasses(style).button),
+    cn(
+      "flex items-center justify-center gap-2 p-2.5 rounded-xl transition cursor-pointer",
+      getCardClasses(style).button,
+    ),
 
   // Tag/badge
   tag: "inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 border border-white/20",

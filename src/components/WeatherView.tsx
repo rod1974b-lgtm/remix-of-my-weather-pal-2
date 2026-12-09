@@ -68,6 +68,7 @@ export function WeatherView({
     conditionLabel,
     tempC,
     isRaining,
+    windKmh,
     galleryOpen,
     setGalleryOpen,
     postcardOpen,
@@ -116,8 +117,25 @@ export function WeatherView({
     );
   }
 
+  const w: Weather = weather!;
+  const curr = w.current;
   return (
     <div className="space-y-4">
+      {/* 0. Offline / stale-data notice */}
+      {w.isStale && (
+        <div
+          role="status"
+          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-200"
+        >
+          <span aria-hidden="true">📴</span>
+          <span>
+            {t(
+              "offline_cached",
+              "Offline — showing cached weather. Pull to refresh when back online.",
+            )}
+          </span>
+        </div>
+      )}
       {/* 1. Header Card: City Name & Favorite Star */}
       <WeatherHeader
         place={place}
@@ -169,10 +187,18 @@ export function WeatherView({
       <HourlyForecastStrip weather={weather} onOpenDetail={handleOpenHourly} />
 
       {/* 6. What to Wear Recommendation Section */}
-      <OutfitRecommendation tempC={tempC} weatherCode={weather.current.code} isRaining={isRaining} />
+      <OutfitRecommendation
+        tempC={tempC}
+        weatherCode={weather.current.code}
+        isRaining={isRaining}
+        windKmh={windKmh}
+      />
 
       {/* 7. Current Metrics Grid */}
-      <CurrentMetricsGrid weather={weather as { current: { uv: number; aqi?: number | undefined } }} onOpenGuide={handleOpenGuide} />
+      <CurrentMetricsGrid
+        weather={weather as { current: { uv: number; aqi?: number | undefined } }}
+        onOpenGuide={handleOpenGuide}
+      />
 
       {/* 8. 7-Day Forecast */}
       <DailyForecast weather={weather} onOpenDetail={handleOpenDaily} />

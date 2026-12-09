@@ -17,7 +17,9 @@ interface DailyForecastProps {
 }
 
 export function DailyForecast({ weather, onOpenDetail }: DailyForecastProps) {
-  const { t } = useTranslation();
+  // `i18n` comes from the same hook call ForecastDetailModal uses, so both
+  // components read the weekday in the language the app is displaying.
+  const { t, i18n } = useTranslation();
   const { daily, unit } = weather;
 
   return (
@@ -36,11 +38,24 @@ export function DailyForecast({ weather, onOpenDetail }: DailyForecastProps) {
       </div>
       <div className="space-y-2">
         {daily?.slice(0, 7).map((d, i) => {
-          const dateObj = new Date(d.date);
+          // Open-Meteo's `date` is a LOCAL calendar date ("2026-12-07") with no
+          // time and no zone, and `new Date("2026-12-07")` reads it as UTC
+          // midnight. West of UTC that instant is still the previous evening
+          // locally, so the weekday rendered a day early: for 2026-12-07,
+          // TZ=America/New_York gave "Sun" here while ForecastDetailModal (which
+          // appends T12:00:00) gave "Mon" - two components disagreeing about the
+          // same day. Bangkok hides it, because UTC midnight there is 07:00 local.
+          // Local noon is the safe middle: no zone on Earth is ±12h from it.
+          const dateObj = new Date(`${d.date}T12:00:00`);
           const dayName =
             i === 0
               ? t("today", "Today")
-              : dateObj.toLocaleDateString(undefined, { weekday: "short" });
+              : // `undefined` meant "the device's locale", not the language the app
+                // is displaying. A Thai user on an en-US device got English weekday
+                // names here while every other label on the card was Thai.
+                // ForecastDetailModal and WeatherPostcardModal already pass the app
+                // language; this now matches them.
+                dateObj.toLocaleDateString(i18n.language || "en", { weekday: "short" });
           const condName = describe(d.code, t).label;
           return (
             <div

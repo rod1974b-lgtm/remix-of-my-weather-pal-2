@@ -39,7 +39,9 @@ export function WeatherHeader({
             type="button"
             onClick={onToggleFavorite}
             className="text-lg hover:scale-125 transition-transform active:scale-95 cursor-pointer"
-            aria-label={isFavorite ? t("unfavorite", "Remove favorite") : t("favorite", "Add favorite")}
+            aria-label={
+              isFavorite ? t("unfavorite", "Remove favorite") : t("favorite", "Add favorite")
+            }
           >
             {isFavorite ? "⭐" : "☆"}
           </button>

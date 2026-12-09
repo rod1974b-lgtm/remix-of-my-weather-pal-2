@@ -8,13 +8,7 @@ interface UseScorePicnicOptions {
 }
 
 export function scorePicnic({ weatherData, t }: UseScorePicnicOptions): ActivityScore {
-  const {
-    windKmh,
-    tempC,
-    isStormCode,
-    isRainingCode,
-    rainToday,
-  } = weatherData;
+  const { windKmh, tempC, isStormCode, isRainingCode, rainToday } = weatherData;
 
   let level: ActivityScore["level"] = "ideal";
   let score = 90;
@@ -44,7 +38,7 @@ export function scorePicnic({ weatherData, t }: UseScorePicnicOptions): Activity
     summary: tip,
     metrics: [
       { label: t("wind_speed"), value: `${Math.round(windKmh)} km/h`, positive: windKmh < 25 },
-      { label: t("rain_risk_48h"), value: `${rainToday}%`, positive: rainToday < 25 },
+      { label: t("rain_today"), value: `${rainToday}%`, positive: rainToday < 25 },
     ],
   };
 }

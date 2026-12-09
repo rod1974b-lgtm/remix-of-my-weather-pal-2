@@ -13,11 +13,7 @@ import type {
   DetectedHazard,
 } from "./WeatherAlertTypes";
 
-import {
-  useAlertConfig,
-  useAlertNotifications,
-  useDismissedAlerts,
-} from "./alert-hooks";
+import { useAlertConfig, useAlertNotifications, useDismissedAlerts } from "./alert-hooks";
 
 export function WeatherAlertWatcher({
   weather,

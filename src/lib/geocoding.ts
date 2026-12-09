@@ -14,7 +14,7 @@
 // - Reverse geocoding gets a fallback (Open-Meteo has no reverse endpoint, so
 //   BigDataCloud's client-side endpoint is used).
 
-import { isAppError, logWarn, safeFetch, safeJsonParse } from "@/lib/errorHandling";
+import { AppError, isAppError, logWarn, safeFetch, safeJsonParse } from "@/lib/errorHandling";
 
 type PlaceResult = {
   name: string;
@@ -91,26 +91,20 @@ function now(): number {
  * Rate-limit failures are recognised from the HTTP status that safeFetch()
  * attaches, rather than from a message string.
  */
-function isRateLimited(err: unknown): boolean {
-  if (isAppError(err) && err.status === 429) return true;
-  return err instanceof Error && err.message === "rate_limited";
+function isRateLimited(err: unknown): err is AppError {
+  return isAppError(err) && err.status === 429;
 }
 
 /**
- * Read Retry-After (delta-seconds or HTTP date) and park the provider until then.
+ * Park the provider until the cooldown expires.
+ * `retryAfter` is already parsed to seconds (from AppError.retryAfter).
  * Falls back to a minute, and never parks longer than MAX_COOLDOWN_MS.
  */
-function startCooldown(provider: Provider, retryAfter: string | null): number {
+function startCooldown(provider: Provider, retryAfter: number | undefined): number {
   let waitMs = DEFAULT_COOLDOWN_MS;
 
-  if (retryAfter) {
-    const seconds = Number(retryAfter);
-    if (Number.isFinite(seconds) && seconds >= 0) {
-      waitMs = seconds * 1000;
-    } else {
-      const date = Date.parse(retryAfter);
-      if (!Number.isNaN(date)) waitMs = Math.max(0, date - Date.now());
-    }
+  if (retryAfter !== undefined && Number.isFinite(retryAfter) && retryAfter >= 0) {
+    waitMs = retryAfter * 1000;
   }
 
   waitMs = Math.min(waitMs, MAX_COOLDOWN_MS);
@@ -169,15 +163,6 @@ async function throttle(): Promise<void> {
   }
 }
 
-function readRetryAfter(res: Response | null): string | null {
-  if (!res) return null;
-  try {
-    return res.headers.get("Retry-After");
-  } catch {
-    return null;
-  }
-}
-
 function cachedResults(key: string): PlaceResult[] | null {
   const hit = resultCache.get(key);
   if (!hit) return null;
@@ -227,8 +212,8 @@ async function searchPhoton(query: string): Promise<PlaceResult[]> {
       { context: "geocoding:searchPhoton" },
     );
     if (err || !res) {
-      if (isRateLimited(err)) {
-        const waited = startCooldown("photon", readRetryAfter(res));
+      if (err && isRateLimited(err)) {
+        const waited = startCooldown("photon", err.retryAfter);
         logWarn("geocoding:searchPhoton", "Photon rate limited; falling back", {
           cooldownMs: waited,
         });
@@ -262,8 +247,8 @@ async function searchOpenMeteo(query: string): Promise<PlaceResult[]> {
       { context: "geocoding:searchOpenMeteo" },
     );
     if (err || !res) {
-      if (isRateLimited(err)) {
-        const waited = startCooldown("open-meteo", readRetryAfter(res));
+      if (err && isRateLimited(err)) {
+        const waited = startCooldown("open-meteo", err.retryAfter);
         logWarn("geocoding:searchOpenMeteo", "Open-Meteo rate limited", {
           cooldownMs: waited,
         });
@@ -292,12 +277,11 @@ async function reversePhoton(lat: number, lon: number): Promise<PlaceResult | nu
 
   const promise = (async () => {
     await throttle();
-    const [err, res] = await safeFetch(
-      `https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}`,
-      { context: "geocoding:reversePhoton" },
-    );
+    const [err, res] = await safeFetch(`https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}`, {
+      context: "geocoding:reversePhoton",
+    });
     if (err || !res) {
-      if (isRateLimited(err)) startCooldown("photon", readRetryAfter(res));
+      if (err && isRateLimited(err)) startCooldown("photon", err.retryAfter);
       throw err ?? new Error("Reverse geocode failed");
     }
     const [parseErr, json] = await safeJsonParse<PhotonResponse>(
@@ -337,7 +321,7 @@ async function reverseBigDataCloud(lat: number, lon: number): Promise<PlaceResul
       { context: "geocoding:reverseBigDataCloud" },
     );
     if (err || !res) {
-      if (isRateLimited(err)) startCooldown("bigdatacloud", readRetryAfter(res));
+      if (err && isRateLimited(err)) startCooldown("bigdatacloud", err.retryAfter);
       throw err ?? new Error("Reverse geocode failed");
     }
     const [parseErr, json] = await safeJsonParse<BigDataCloudResponse>(

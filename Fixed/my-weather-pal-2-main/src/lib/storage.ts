@@ -98,7 +98,9 @@ function estimateCurrentUsage(): number {
         // An empty-string value still occupies the key, so count it.
         const value = window.localStorage.getItem(key);
         total += (key.length + (value?.length ?? 0)) * 2; // UTF-16
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
     }
   } catch {
     return 0;
@@ -115,7 +117,11 @@ export function getStorageUsageBreakdown(): Array<{
 }> {
   if (typeof window === "undefined") return [];
 
-  const entries: Array<{ key: string; bytes: number; category: "cache" | "artwork" | "user" | "other" }> = [];
+  const entries: Array<{
+    key: string;
+    bytes: number;
+    category: "cache" | "artwork" | "user" | "other";
+  }> = [];
 
   try {
     for (let i = 0; i < window.localStorage.length; i++) {
@@ -129,7 +135,9 @@ export function getStorageUsageBreakdown(): Array<{
           bytes: (key.length + value.length) * 2,
           category: categorizeKey(key),
         });
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
     }
   } catch {
     return [];
@@ -196,7 +204,9 @@ function evictNonEssential(): string | null {
       try {
         const raw = window.localStorage.getItem(key);
         if (raw) fetchedAt = (JSON.parse(raw) as { fetchedAt?: number }).fetchedAt ?? 0;
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
       cacheKeys.push({ key, fetchedAt });
     }
     if (cacheKeys.length > 1) {
@@ -206,7 +216,9 @@ function evictNonEssential(): string | null {
       const oldest = cacheKeys[0];
       if (oldest && remove(oldest.key)) return oldest.key;
     }
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 
   // 3. Artwork mirrors that duplicate a payload already held in IndexedDB.
   for (const key of [
@@ -232,7 +244,9 @@ function evictNonEssential(): string | null {
     cityArt.sort((a, b) => b.bytes - a.bytes);
     const biggest = cityArt[0];
     if (biggest && remove(biggest.key)) return biggest.key;
-  } catch {}
+  } catch {
+    /* intentionally ignored */
+  }
 
   // 5. Last resort, and only the app's own transient bonus marker - never favorites.
   if (remove("weather:gallery-ad-bonus-time")) return "weather:gallery-ad-bonus-time";
@@ -328,11 +342,22 @@ export function safeRemoveItem(key: string): { success: boolean } {
   }
 }
 
-export function safeGetItem<T>(key: string, defaultValue: T = null as any): T {
+/**
+ * Read a key from localStorage without throwing.
+ *
+ * The default is `null`, and the return type admits `null` too — previously the
+ * signature claimed `T` while the default was `null as any`, which let
+ * `safeGetItem<AlertWatcherConfig>(key)` type-check and hand back a string (or
+ * null) at runtime. Callers must now handle the null case explicitly. Note this
+ * helper does NOT JSON.parse; see storageSchema.ts `readJsonPref` for that.
+ */
+export function safeGetItem<T>(key: string, defaultValue: T | null = null): T | null {
   if (typeof window === "undefined") return defaultValue;
   try {
     const item = window.localStorage.getItem(key);
     if (item === null) return defaultValue;
+    // localStorage always yields a string; `as unknown as T` is the honest
+    // narrowing here (the caller chose T) instead of an `any` escape hatch.
     return item as unknown as T;
   } catch {
     return defaultValue;
@@ -369,7 +394,9 @@ export function useStorageQuota(options: UseStorageQuotaOptions = {}) {
             const actual = item.length * 2;
             if (actual > estimated * 1.5) keysOverLimit.push(info.key);
           }
-        } catch {}
+        } catch {
+          /* intentionally ignored */
+        }
       }
 
       if (stat === "warning" && onWarning) {
@@ -401,13 +428,17 @@ export function useStorageQuota(options: UseStorageQuotaOptions = {}) {
       // openDatabase() above cannot see.
       try {
         await clearWallpaperStore();
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
 
       for (const info of STORAGE_KEY_INFO) {
         if (info.prefersIndexedDB) {
           try {
             window.localStorage.removeItem(info.key);
-          } catch {}
+          } catch {
+            /* intentionally ignored */
+          }
         }
       }
 

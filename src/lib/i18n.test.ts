@@ -7,8 +7,17 @@ describe("i18n module", () => {
   describe("namespaces", () => {
     it("should have all required namespaces", () => {
       const expectedNamespaces = [
-        "common", "alerts", "astronomy", "gallery", "outfits",
-        "activities", "promo", "thankyou", "guide", "comparison", "weather"
+        "common",
+        "alerts",
+        "astronomy",
+        "gallery",
+        "outfits",
+        "activities",
+        "promo",
+        "thankyou",
+        "guide",
+        "comparison",
+        "weather",
       ];
       expect(namespaces).toEqual(expectedNamespaces);
     });
@@ -90,8 +99,9 @@ describe("i18n module", () => {
       expect(normalizeLangCode("xx")).toBeNull();
       expect(normalizeLangCode("fr-CA")).toBeNull(); // Not in supported list
       expect(normalizeLangCode("")).toBeNull();
-      expect(normalizeLangCode(null as any)).toBeNull();
-      expect(normalizeLangCode(123 as any)).toBeNull();
+      // normalizeLangCode accepts unknown, so these need no cast.
+      expect(normalizeLangCode(null)).toBeNull();
+      expect(normalizeLangCode(123)).toBeNull();
     });
   });
 

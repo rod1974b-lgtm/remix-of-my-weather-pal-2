@@ -9,7 +9,7 @@ beforeAll(() => {
     const buf = createHash("sha256").update(Buffer.from(data)).digest();
     return new Uint8Array(buf);
   };
-  (globalThis as any).window = globalThis;
+  (globalThis as { window?: typeof globalThis }).window = globalThis;
   Object.defineProperty(globalThis, "crypto", {
     value: {
       subtle: { digest },

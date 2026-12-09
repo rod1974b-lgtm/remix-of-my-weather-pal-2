@@ -8,13 +8,7 @@ interface UseScoreDogWalkingOptions {
 }
 
 export function scoreDogWalking({ weatherData, t }: UseScoreDogWalkingOptions): ActivityScore {
-  const {
-    tempC,
-    isStormCode,
-    isRainingCode,
-    precipitation,
-    aqi,
-  } = weatherData;
+  const { tempC, isStormCode, isRainingCode, precipitation, aqi } = weatherData;
 
   let level: ActivityScore["level"] = "ideal";
   let score = 92;

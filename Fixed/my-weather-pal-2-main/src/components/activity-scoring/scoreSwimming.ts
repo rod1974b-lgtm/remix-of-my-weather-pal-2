@@ -8,13 +8,7 @@ interface UseScoreSwimmingOptions {
 }
 
 export function scoreSwimming({ weatherData, t }: UseScoreSwimmingOptions): ActivityScore {
-  const {
-    tempC,
-    isStormCode,
-    isRainingCode,
-    uv,
-    windKmh,
-  } = weatherData;
+  const { tempC, isStormCode, isRainingCode, uv, windKmh } = weatherData;
 
   let level: ActivityScore["level"] = "ideal";
   let score = 88;

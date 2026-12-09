@@ -13,32 +13,74 @@ import { scoreSwimming } from "./scoreSwimming";
 export function useActivityScoring(weatherData: ComputedWeatherData): ActivityScore[] {
   const { t } = useTranslation();
 
+  // Destructure to primitives so the memo can depend on the values it actually
+  // reads. Previously the dep array listed weatherData.tempC, .humidity, … while
+  // the body passed the whole `weatherData` object to every scorer - exhaustive-deps
+  // correctly flagged that the object identity was a dependency nobody listed, and
+  // a caller passing a fresh object each render would have been silently ignored.
+  // Rebuilding the payload inside the memo keeps the precise field-level deps AND
+  // makes them complete.
+  const {
+    temp,
+    tempC,
+    humidity,
+    windKmh,
+    uv,
+    aqi,
+    isDay,
+    rainToday,
+    rainNext48h,
+    isStormCode,
+    isRainingCode,
+    code,
+    precipitation,
+    unit,
+  } = weatherData;
+
   return useMemo(() => {
+    const data: ComputedWeatherData = {
+      temp,
+      tempC,
+      humidity,
+      windKmh,
+      uv,
+      aqi,
+      isDay,
+      rainToday,
+      rainNext48h,
+      isStormCode,
+      isRainingCode,
+      code,
+      precipitation,
+      unit,
+    };
+
     const activities: ActivityScore[] = [
-      scoreRunning({ weatherData, t }),
-      scoreLaundry({ weatherData, t }),
-      scoreCarwash({ weatherData, t }),
-      scorePicnic({ weatherData, t }),
-      scoreStargazing({ weatherData, t }),
-      scoreDogWalking({ weatherData, t }),
-      scoreSwimming({ weatherData, t }),
+      scoreRunning({ weatherData: data, t }),
+      scoreLaundry({ weatherData: data, t }),
+      scoreCarwash({ weatherData: data, t }),
+      scorePicnic({ weatherData: data, t }),
+      scoreStargazing({ weatherData: data, t }),
+      scoreDogWalking({ weatherData: data, t }),
+      scoreSwimming({ weatherData: data, t }),
     ];
 
     return activities;
   }, [
-    weatherData.tempC,
-    weatherData.humidity,
-    weatherData.windKmh,
-    weatherData.uv,
-    weatherData.aqi,
-    weatherData.isDay,
-    weatherData.rainToday,
-    weatherData.rainNext48h,
-    weatherData.isStormCode,
-    weatherData.isRainingCode,
-    weatherData.code,
-    weatherData.precipitation,
-    weatherData.unit,
+    temp,
+    tempC,
+    humidity,
+    windKmh,
+    uv,
+    aqi,
+    isDay,
+    rainToday,
+    rainNext48h,
+    isStormCode,
+    isRainingCode,
+    code,
+    precipitation,
+    unit,
     t,
   ]);
 }

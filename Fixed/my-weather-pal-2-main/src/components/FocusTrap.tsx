@@ -26,6 +26,14 @@ export function FocusTrap({
     // Store the element that had focus before the trap activated
     previousActiveElement.current = document.activeElement as HTMLElement;
 
+    // Read the caller-supplied return-focus target ONCE, at activation. Reading
+    // `returnFocusRef.current` inside the cleanup is what react-hooks/exhaustive-deps
+    // flags: a ref pointing at a React-rendered node may have moved (or been
+    // nulled) by the time cleanup runs, and the trap would then restore focus to
+    // the wrong element or to nothing. Capturing here means the trap returns
+    // focus to wherever it was when the trap opened, which is the intent.
+    const capturedReturnTarget = returnFocusRef?.current ?? null;
+
     // Focus the initial element or the first focusable element
     const focusTarget = initialFocusRef?.current || containerRef.current;
     if (focusTarget) {
@@ -75,9 +83,10 @@ export function FocusTrap({
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      // Restore focus to the element that had it before
-      if (returnFocusRef?.current) {
-        returnFocusRef.current.focus({ preventScroll: true });
+      // Restore focus to the element captured at activation (see above), falling
+      // back to whatever had focus before the trap opened.
+      if (capturedReturnTarget) {
+        capturedReturnTarget.focus({ preventScroll: true });
       } else if (previousActiveElement.current) {
         previousActiveElement.current.focus({ preventScroll: true });
       }

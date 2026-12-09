@@ -36,9 +36,7 @@ export interface AiGalleryModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentPlace?:
-    | Place
-    | { name?: string; country?: string; lat?: number; lon?: number }
-    | undefined;
+    Place | { name?: string; country?: string; lat?: number; lon?: number } | undefined;
   city?: string | undefined;
   cityName?: string | undefined;
   currentCity?: string | undefined;
@@ -102,7 +100,8 @@ export function AiGalleryModal({
   };
 
   // Compose hooks
-  const { slotLimits, savedArtworks, setSavedArtworks, getUserSlotLimits, setSlotLimits } = useGallerySlots(isOpen);
+  const { slotLimits, savedArtworks, setSavedArtworks, getUserSlotLimits, setSlotLimits } =
+    useGallerySlots(isOpen);
   const { applySelectedWallpaper, handleDownload, handleSaveToSlot } = useGalleryActions({
     activeCity,
     activeCountry,

@@ -23,44 +23,10 @@ import {
   RootBeerTier,
 } from "./monetization";
 
-// Mock localStorage
-const localStorageMock = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: vi.fn((key: string) => store[key] || null),
-    setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
-    removeItem: vi.fn((key: string) => { delete store[key]; }),
-    clear: vi.fn(() => { store = {}; }),
-    key: vi.fn((index: number) => Object.keys(store)[index] || null),
-    get length() { return Object.keys(store).length; },
-    _store: store,
-  };
-})();
-
-Object.defineProperty(global, "localStorage", { value: localStorageMock, writable: true });
-
-// Mock window.dispatchEvent
-const dispatchEventMock = vi.fn();
-Object.defineProperty(global, "window", {
-  value: { dispatchEvent: dispatchEventMock, location: { origin: "http://localhost:3000" } },
-  writable: true,
-});
-
-// Mock import.meta.env
-vi.stubGlobal("import.meta", {
-  env: {
-    VITE_APP_URL: "https://test.app",
-    VITE_GOOGLE_PAY_GATEWAY: "test-gateway",
-    VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID: "test-merchant",
-    VITE_GOOGLE_PAY_MERCHANT_ID: "test-merchant-id",
-  },
-});
-
 describe("monetization module", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorageMock.clear();
-    dispatchEventMock.mockClear();
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -78,9 +44,9 @@ describe("monetization module", () => {
     it("should return false for invalid tier IDs", () => {
       expect(isValidTierId("invalid_tier")).toBe(false);
       expect(isValidTierId("")).toBe(false);
-      expect(isValidTierId(null as any)).toBe(false);
-      expect(isValidTierId(undefined as any)).toBe(false);
-      expect(isValidTierId(123 as any)).toBe(false);
+      expect(isValidTierId(null as unknown)).toBe(false);
+      expect(isValidTierId(undefined as unknown)).toBe(false);
+      expect(isValidTierId(123 as unknown)).toBe(false);
     });
   });
 
@@ -144,7 +110,7 @@ describe("monetization module", () => {
       expect(url).toContain("amount=3.00");
       expect(url).toContain("currency_code=USD");
       expect(url).toContain("custom=medium_root_beer_tier");
-      expect(url).toContain("tier=medium_root_beer_tier");
+      expect(url).toContain("return=");
     });
 
     it("should return fallback URL for invalid tier", () => {
@@ -165,7 +131,10 @@ describe("monetization module", () => {
     });
 
     it("should default to BMAC for unknown provider", () => {
-      const url = getDonationUrl("small_root_beer_tier", "unknown" as any);
+      const url = getDonationUrl(
+        "small_root_beer_tier",
+        "unknown" as "buymeacoffee" | "paypal" | string,
+      );
       expect(url).toContain("buymeacoffee.com");
     });
   });
@@ -173,21 +142,18 @@ describe("monetization module", () => {
   describe("pending donation tier", () => {
     it("should set and get pending tier", () => {
       expect(setPendingDonationTier("small_root_beer_tier")).toBe(true);
-      expect(localStorage.setItem).toHaveBeenCalledWith("weather:pending_donation_tier", "small_root_beer_tier");
       expect(getPendingDonationTier()).toBe("small_root_beer_tier");
     });
 
     it("should clear pending tier", () => {
       setPendingDonationTier("small_root_beer_tier");
       clearPendingDonationTier();
-      expect(localStorage.removeItem).toHaveBeenCalledWith("weather:pending_donation_tier");
       expect(getPendingDonationTier()).toBeNull();
     });
 
     it("should return false in non-browser environment", () => {
-      // Temporarily remove window
       const originalWindow = global.window;
-      // @ts-ignore
+      // @ts-expect-error - deleting global.window for test
       delete global.window;
       expect(setPendingDonationTier("small_root_beer_tier")).toBe(false);
       expect(getPendingDonationTier()).toBeNull();
@@ -197,7 +163,7 @@ describe("monetization module", () => {
 
   describe("isThankYouBackgroundUnlocked", () => {
     it("should return true when background is unlocked", () => {
-      localStorageMock._store["weather:thankyou_bg:small_root_beer_tier"] = "true";
+      localStorage.setItem("weather:thankyou_bg:small_root_beer_tier", "true");
       expect(isThankYouBackgroundUnlocked("small_root_beer_tier")).toBe(true);
     });
 
@@ -207,7 +173,7 @@ describe("monetization module", () => {
 
     it("should return false in non-browser environment", () => {
       const originalWindow = global.window;
-      // @ts-ignore
+      // @ts-expect-error - deleting global.window for test
       delete global.window;
       expect(isThankYouBackgroundUnlocked("small_root_beer_tier")).toBe(false);
       global.window = originalWindow;
@@ -216,8 +182,8 @@ describe("monetization module", () => {
 
   describe("getAllUnlockedThankYouBackgrounds", () => {
     it("should return array of unlocked tier IDs", () => {
-      localStorageMock._store["weather:thankyou_bg:small_root_beer_tier"] = "true";
-      localStorageMock._store["weather:thankyou_bg:medium_root_beer_tier"] = "true";
+      localStorage.setItem("weather:thankyou_bg:small_root_beer_tier", "true");
+      localStorage.setItem("weather:thankyou_bg:medium_root_beer_tier", "true");
       const unlocked = getAllUnlockedThankYouBackgrounds();
       expect(unlocked).toContain("small_root_beer_tier");
       expect(unlocked).toContain("medium_root_beer_tier");
@@ -227,13 +193,13 @@ describe("monetization module", () => {
 
   describe("getPaidTier", () => {
     it("should return tier ID from PRO_TIER_ID", () => {
-      localStorageMock._store["weather:pro_tier_id"] = "medium_root_beer_tier";
+      localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
       expect(getPaidTier()).toBe("medium_root_beer_tier");
     });
 
     it("should return highest unlocked tier", () => {
-      localStorageMock._store["weather:monetization:large_root_beer_tier"] = "true";
-      localStorageMock._store["weather:monetization:small_root_beer_tier"] = "true";
+      localStorage.setItem("weather:monetization:large_root_beer_tier", "true");
+      localStorage.setItem("weather:monetization:small_root_beer_tier", "true");
       expect(getPaidTier()).toBe("large_root_beer_tier");
     });
 
@@ -242,7 +208,7 @@ describe("monetization module", () => {
     });
 
     it("should ignore invalid tier in PRO_TIER_ID", () => {
-      localStorageMock._store["weather:pro_tier_id"] = "invalid_tier";
+      localStorage.setItem("weather:pro_tier_id", "invalid_tier");
       expect(getPaidTier()).toBeNull();
     });
   });
@@ -250,7 +216,7 @@ describe("monetization module", () => {
   describe("getPaidTierExpiry", () => {
     it("should return expiry timestamp", () => {
       const expiry = Date.now() + 86400000;
-      localStorageMock._store["weather:pro_until"] = String(expiry);
+      localStorage.setItem("weather:pro_until", String(expiry));
       expect(getPaidTierExpiry()).toBe(expiry);
     });
 
@@ -259,31 +225,31 @@ describe("monetization module", () => {
     });
 
     it("should return null for invalid number", () => {
-      localStorageMock._store["weather:pro_until"] = "invalid";
+      localStorage.setItem("weather:pro_until", "invalid");
       expect(getPaidTierExpiry()).toBeNull();
     });
   });
 
   describe("isAdFreeActive", () => {
     it("should return true when ADFREE is true", () => {
-      localStorageMock._store["weather:adfree"] = "true";
+      localStorage.setItem("weather:adfree", "true");
       expect(isAdFreeActive()).toBe(true);
     });
 
     it("should return true when PRO_ADFREE is true", () => {
-      localStorageMock._store["weather:pro_adfree"] = "true";
+      localStorage.setItem("weather:pro_adfree", "true");
       expect(isAdFreeActive()).toBe(true);
     });
 
     it("should return true when tier has valid expiry", () => {
-      localStorageMock._store["weather:pro_until"] = String(Date.now() + 86400000);
-      localStorageMock._store["weather:pro_tier_id"] = "medium_root_beer_tier";
+      localStorage.setItem("weather:pro_until", String(Date.now() + 86400000));
+      localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
       expect(isAdFreeActive()).toBe(true);
     });
 
     it("should return false when expired", () => {
-      localStorageMock._store["weather:pro_until"] = String(Date.now() - 86400000);
-      localStorageMock._store["weather:pro_tier_id"] = "medium_root_beer_tier";
+      localStorage.setItem("weather:pro_until", String(Date.now() - 86400000));
+      localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
       expect(isAdFreeActive()).toBe(false);
     });
 
@@ -296,37 +262,38 @@ describe("monetization module", () => {
     it("should unlock small tier correctly", () => {
       const result = unlockTierDirectly("small_root_beer_tier");
       expect(result).toBe(true);
-      expect(localStorageMock._store["weather:pro_tier"]).toBe("Small Root Beer");
-      expect(localStorageMock._store["weather:pro_tier_id"]).toBe("small_root_beer_tier");
-      expect(localStorageMock._store["weather:pro_slots"]).toBe("2");
-      expect(localStorageMock._store["weather:pro_adfree"]).toBe("false");
-      expect(localStorageMock._store["weather:adfree"]).toBe("false");
-      expect(dispatchEventMock).toHaveBeenCalled();
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_TIER)).toBe("Small Root Beer");
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID)).toBe("small_root_beer_tier");
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_SLOTS)).toBe("2");
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_ADFREE)).toBe("false");
+      expect(localStorage.getItem(STORAGE_KEYS.ADFREE)).toBe("false");
     });
 
     it("should unlock medium tier with 30-day expiry", () => {
+      const beforeTime = Date.now();
       const result = unlockTierDirectly("medium_root_beer_tier");
       expect(result).toBe(true);
-      expect(localStorageMock._store["weather:pro_adfree"]).toBe("true");
-      expect(localStorageMock._store["weather:adfree"]).toBe("true");
-      expect(localStorageMock._store["weather:pro_until"]).toBeDefined();
-      const expiry = parseInt(localStorageMock._store["weather:pro_until"]);
-      expect(expiry).toBeGreaterThan(Date.now());
-      expect(expiry).toBeLessThanOrEqual(Date.now() + 31 * 24 * 60 * 60 * 1000);
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_ADFREE)).toBe("true");
+      expect(localStorage.getItem(STORAGE_KEYS.ADFREE)).toBe("true");
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_UNTIL)).toBeDefined();
+      const expiry = parseInt(localStorage.getItem(STORAGE_KEYS.PRO_UNTIL) || "0");
+      expect(expiry).toBeGreaterThan(beforeTime);
+      expect(expiry).toBeLessThanOrEqual(beforeTime + 31 * 24 * 60 * 60 * 1000);
     });
 
     it("should unlock large tier with 365-day expiry", () => {
+      const beforeTime = Date.now();
       const result = unlockTierDirectly("large_root_beer_tier");
       expect(result).toBe(true);
-      const expiry = parseInt(localStorageMock._store["weather:pro_until"]);
-      expect(expiry).toBeGreaterThan(Date.now() + 364 * 24 * 60 * 60 * 1000);
+      const expiry = parseInt(localStorage.getItem(STORAGE_KEYS.PRO_UNTIL) || "0");
+      expect(expiry).toBeGreaterThan(beforeTime + 364 * 24 * 60 * 60 * 1000);
     });
 
     it("should unlock party pack with no expiry", () => {
       const result = unlockTierDirectly("party_pack_root_beer_tier");
       expect(result).toBe(true);
-      expect(localStorageMock._store["weather:pro_until"]).toBeUndefined();
-      expect(localStorageMock._store["weather:pro_adfree"]).toBe("true");
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_UNTIL)).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_ADFREE)).toBe("true");
     });
 
     it("should return false for invalid tier", () => {
@@ -335,7 +302,7 @@ describe("monetization module", () => {
 
     it("should return false in non-browser environment", () => {
       const originalWindow = global.window;
-      // @ts-ignore
+      // @ts-expect-error - deleting global.window for test
       delete global.window;
       expect(unlockTierDirectly("small_root_beer_tier")).toBe(false);
       global.window = originalWindow;
@@ -345,7 +312,7 @@ describe("monetization module", () => {
   describe("saveThankYouBackgroundForever", () => {
     it("should save background as unlocked", () => {
       expect(saveThankYouBackgroundForever("small_root_beer_tier")).toBe(true);
-      expect(localStorageMock._store["weather:thankyou_bg:small_root_beer_tier"]).toBe("true");
+      expect(localStorage.getItem("weather:thankyou_bg:small_root_beer_tier")).toBe("true");
     });
   });
 
@@ -369,7 +336,7 @@ describe("monetization module", () => {
     });
 
     it("should return tier_mismatch when pending differs", () => {
-      localStorageMock._store["weather:pending_donation_tier"] = "medium_root_beer_tier";
+      localStorage.setItem("weather:pending_donation_tier", "medium_root_beer_tier");
       const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
       expect(result.success).toBe(false);
       expect(result.error).toBe("tier_mismatch");
@@ -385,7 +352,9 @@ describe("monetization module", () => {
 
     it("should handle PayPal return params", () => {
       setPendingDonationTier("medium_root_beer_tier");
-      const result = processPaymentReturnParams("?payment_status=completed&custom=medium_root_beer_tier");
+      const result = processPaymentReturnParams(
+        "?payment_status=completed&custom=medium_root_beer_tier",
+      );
       expect(result.success).toBe(true);
       expect(result.tierId).toBe("medium_root_beer_tier");
     });

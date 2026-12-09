@@ -61,20 +61,23 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((t) => t.id === tierId);
-
-  // Early return if tier not found - but after all hooks are called
-  if (!tier) return null;
-
+  const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((tierItem) => tierItem.id === tierId);
   const assets = TIER_ASSETS[tierId];
-  const thankYouText = t(`thank_you_${tierId}`, `Thank you for the ${tier.name}! 🍺`);
 
   // Strictly lazy load video only after component mount, and never on a
   // metered connection: these MP4s are 4.9 MB and 8.0 MB, and the static tier
   // image already carries the visual. navigator.connection is Chromium-only, so
   // its absence is treated as "may load" rather than as a reason to block.
   useEffect(() => {
-    if (!assets.video || !videoRef.current) return;
+    // The `if (!tier) return null` guard used to sit ABOVE this useEffect, which
+    // made the hook conditional: a render with a recognised tierId called 4 hooks,
+    // a render with an unknown one called 3. React matches hooks by call order, not
+    // name, so a tierId change between renders would desynchronise every hook after
+    // this point — the react-hooks/rules-of-hooks error this file reported. The
+    // guard now lives inside the effect so the hook count is constant, and `assets?`
+    // also covers TIER_ASSETS[tierId] being undefined, which `assets.video` alone
+    // would have thrown on.
+    if (!assets?.video || !videoRef.current) return;
 
     const connection = (
       navigator as Navigator & {
@@ -83,9 +86,9 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
     ).connection;
     const metered =
       connection?.saveData === true ||
-      (connection?.effectiveType === "slow-2g" ||
-        connection?.effectiveType === "2g" ||
-        connection?.effectiveType === "3g");
+      connection?.effectiveType === "slow-2g" ||
+      connection?.effectiveType === "2g" ||
+      connection?.effectiveType === "3g";
 
     if (metered) {
       // Keep the still image; skip the multi-megabyte animation entirely.
@@ -116,7 +119,13 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
       video.removeAttribute("src");
       video.load();
     };
-  }, [assets.video]);
+  }, [assets?.video]);
+
+  // Every hook above now runs on every render, whatever tierId arrives, and this
+  // guard sits after them. That is what keeps the hook order stable.
+  if (!tier) return null;
+
+  const thankYouText = t(`thank_you_${tierId}`, `Thank you for the ${tier.name}! 🍺`);
 
   const handleUnlock = () => {
     saveThankYouBackgroundForever(tierId);
@@ -148,14 +157,8 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
       {/* Mascot & Mug Graphic — lazy, async-decoded, smallest supported format */}
       <div className="p-6 flex items-center justify-center min-h-[220px]">
         <picture>
-          <source
-            srcSet={resolveAssetUrl(`${assets.imageBase}.avif`)}
-            type="image/avif"
-          />
-          <source
-            srcSet={resolveAssetUrl(`${assets.imageBase}.webp`)}
-            type="image/webp"
-          />
+          <source srcSet={resolveAssetUrl(`${assets.imageBase}.avif`)} type="image/avif" />
+          <source srcSet={resolveAssetUrl(`${assets.imageBase}.webp`)} type="image/webp" />
           <img
             src={resolveAssetUrl(`${assets.imageBase}.png`)}
             alt={thankYouText}

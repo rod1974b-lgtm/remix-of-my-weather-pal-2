@@ -5,7 +5,7 @@ import type { IconGuideItem } from "@/components/WeatherGuideTypes";
 
 export function useMatchedIcon(
   selectedWeatherCode: number | undefined,
-  lang: string
+  lang: string,
 ): IconGuideItem | undefined {
   return useMemo(() => {
     if (selectedWeatherCode === undefined) return undefined;

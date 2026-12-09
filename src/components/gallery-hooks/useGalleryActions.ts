@@ -39,7 +39,7 @@ export function useGalleryActions({
         showToast(t("wallpaper_apply_failed", "Failed to apply wallpaper."));
       }
     },
-    [activeCity, onApplyBackground, showToast, t]
+    [activeCity, onApplyBackground, showToast, t],
   );
 
   const handleDownload = useCallback(
@@ -47,14 +47,14 @@ export function useGalleryActions({
       try {
         await saveArtImageToDevice(
           url,
-          `${title.toLowerCase().replace(/\s+/g, "_")}_wallpaper.jpg`
+          `${title.toLowerCase().replace(/\s+/g, "_")}_wallpaper.jpg`,
         );
         showToast(t("wallpaper_downloaded", "Image saved to device! 📥"));
       } catch {
         showToast(t("download_failed", "Could not download image."));
       }
     },
-    [showToast, t]
+    [showToast, t],
   );
 
   const handleSaveToSlot = useCallback(
@@ -66,17 +66,12 @@ export function useGalleryActions({
         timestamp: Date.now(),
         slotIndex: slotIdx,
       };
-      const updated = [
-        ...savedArtworks.filter((item) => item.slotIndex !== slotIdx),
-        newItem,
-      ];
+      const updated = [...savedArtworks.filter((item) => item.slotIndex !== slotIdx), newItem];
       await saveSavedArtworks(updated);
       setSavedArtworks(updated);
-      showToast(
-        t("slot_saved", "Saved to Wallpaper Slot {{slot}}! 🖼️", { slot: slotIdx + 1 })
-      );
+      showToast(t("slot_saved", "Saved to Wallpaper Slot {{slot}}! 🖼️", { slot: slotIdx + 1 }));
     },
-    [savedArtworks, setSavedArtworks, showToast, t]
+    [savedArtworks, setSavedArtworks, showToast, t],
   );
 
   return { applySelectedWallpaper, handleDownload, handleSaveToSlot };

@@ -119,16 +119,19 @@ export function AiGalleryModal({
         active={true}
         onDeactivate={onClose}
         initialFocusRef={closeButtonRef}
-        activationMessage={t("gallery_modal_opened", "Art gallery opened. Browse city landmarks, wallpaper slots, or create custom AI art.")}
+        activationMessage={t(
+          "gallery_modal_opened",
+          "Art gallery opened. Browse city landmarks, wallpaper slots, or create custom AI art.",
+        )}
         closeOnOutsideClick
       >
-        <div
-          className="relative w-full max-w-2xl bg-zinc-900 border border-white/20 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-white"
-        >
+        <div className="relative w-full max-w-2xl bg-zinc-900 border border-white/20 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-white">
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="text-2xl" aria-hidden="true">🎨</span>
+              <span className="text-2xl" aria-hidden="true">
+                🎨
+              </span>
               <div>
                 <h2 id="gallery-modal-title" className="font-extrabold text-base sm:text-lg">
                   {t("gallery_title", "Atmospheric Art Studio")}
@@ -152,7 +155,11 @@ export function AiGalleryModal({
           </div>
 
           {/* Tab Selector */}
-          <GalleryTabs activeTab={activeTab} onTabChange={setActiveTab} slotLimits={gallerySlots.slotLimits} />
+          <GalleryTabs
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            slotLimits={gallerySlots.slotLimits}
+          />
 
           {/* Body Content */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">

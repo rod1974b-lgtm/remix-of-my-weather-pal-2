@@ -101,7 +101,7 @@ function RootShell({ children }: { children: ReactNode }) {
   // FIXED: Register service worker for PWA functionality and offline support
   // We register the SW after the first render to ensure DOM is ready
   useEffect(() => {
-    registerSW('/sw.js');
+    registerSW("/sw.js");
   }, []);
 
   return (
@@ -134,7 +134,9 @@ function RootComponent() {
       try {
         document.documentElement.lang = lng || "en";
         document.documentElement.dir = getDir(lng || "en");
-      } catch {}
+      } catch {
+        /* intentionally ignored */
+      }
     };
     syncLangDir(i18n.language || "en");
     const onLangChanged = (lng: string) => syncLangDir(lng);
@@ -148,7 +150,9 @@ function RootComponent() {
   useEffect(() => {
     try {
       document.documentElement.style.fontSize = getPersistedFontSize();
-    } catch {}
+    } catch {
+      /* intentionally ignored */
+    }
   }, []);
 
   // Remove any offline copy left by older versions so devices never run a stale build.
