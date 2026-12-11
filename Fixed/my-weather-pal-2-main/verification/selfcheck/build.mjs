@@ -16,14 +16,24 @@
  * Safety: every path stays inside the given outDir. It never writes into src/.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, normalize, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const project = resolve(here, "..", ".."); // <project>/verification/selfcheck -> <project>
 const argOut = process.argv.indexOf("--out");
-const outDir = argOut !== -1 ? resolve(process.argv[argOut + 1]) : join(project, "verification", "out");
+const outDir =
+  argOut !== -1 ? resolve(process.argv[argOut + 1]) : join(project, "verification", "out");
 const tscBin = join(project, "node_modules", "typescript", "bin", "tsc");
 const srcDir = join(project, "src");
 
@@ -87,7 +97,9 @@ try {
     .filter((l) => !l.includes(".test.ts") && !l.includes(".test.tsx"))
     .filter((l) => !l.includes("src/router.tsx") && !l.includes("src/routeTree.gen.ts"));
   if (real.length) {
-    console.warn("[build] " + real.length + " pre-existing tsc error(s) (not fatal for the runner):");
+    console.warn(
+      "[build] " + real.length + " pre-existing tsc error(s) (not fatal for the runner):",
+    );
     console.warn(real.slice(0, 6).join("\n"));
   }
 }
@@ -149,8 +161,14 @@ let rewritten = 0;
       continue;
     }
     const orig = s;
-    s = s.replace(/from\s+"(@\/[^"]+)"/g, (_, spec) => 'from "' + (relTarget(p, spec) ?? spec) + '"');
-    s = s.replace(/import\s+"(@\/[^"]+)"/g, (_, spec) => 'import "' + (relTarget(p, spec) ?? spec) + '"');
+    s = s.replace(
+      /from\s+"(@\/[^"]+)"/g,
+      (_, spec) => 'from "' + (relTarget(p, spec) ?? spec) + '"',
+    );
+    s = s.replace(
+      /import\s+"(@\/[^"]+)"/g,
+      (_, spec) => 'import "' + (relTarget(p, spec) ?? spec) + '"',
+    );
     s = s.replace(/(from|import)\s+"(\.\/[^"]+)"/g, (m, kw, spec) => {
       if (spec.endsWith(".mjs")) return m;
       const abs = normalize(join(dirname(p), spec + ".mjs"));
@@ -177,16 +195,22 @@ let rewritten = 0;
 // ---------------------------------------------------------------------------
 if (process.platform === "win32") {
   try {
-    execFileSync("cmd", ["/c", "mklink", "/J", join(outDir, "node_modules"), join(project, "node_modules")], {
-      stdio: "ignore",
-    });
+    execFileSync(
+      "cmd",
+      ["/c", "mklink", "/J", join(outDir, "node_modules"), join(project, "node_modules")],
+      {
+        stdio: "ignore",
+      },
+    );
   } catch {
     // junction already exists (e.g. out dir not fully cleaned) — acceptable
   }
 } else {
   try {
     rmSync(join(outDir, "node_modules"), { recursive: true, force: true });
-    execFileSync("ln", ["-s", join(project, "node_modules"), join(outDir, "node_modules")], { stdio: "ignore" });
+    execFileSync("ln", ["-s", join(project, "node_modules"), join(outDir, "node_modules")], {
+      stdio: "ignore",
+    });
   } catch {
     // best-effort
   }

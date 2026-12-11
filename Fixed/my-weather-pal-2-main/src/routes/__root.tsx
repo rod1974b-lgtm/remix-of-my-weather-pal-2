@@ -156,22 +156,34 @@ function RootComponent() {
   }, []);
 
   // Remove any offline copy left by older versions so devices never run a stale build.
-  // Only clear caches if PWA is NOT enabled - if PWA is enabled, we want the SW to manage caches
+  //
+  // Guarded on FEATURE_FLAGS.ENABLE_PWA, and the guard is the whole point of this
+  // effect. Unconditional, it unregisters the service worker and deletes every cache
+  // on every page load - while a different effect in this same component calls
+  // registerSW("/sw.js"). The two raced and this one won, so the worker the app had
+  // just installed was torn down moments later. That is why the four-cache worker,
+  // the corrected manifest and the new icons could all be present, tracked and
+  // pushed, and still produce no offline behaviour in Lovable's preview.
+  //
+  // When PWA is enabled the worker owns its own caches: public/sw.js keys them by
+  // version and its activate() deletes the ones that are not current. Clearing
+  // caches from app code on top of that discards the shell it just precached.
   useEffect(() => {
-    if (!FEATURE_FLAGS.ENABLE_PWA) {
-      if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
-      navigator.serviceWorker
-        .getRegistrations()
-        .then((regs) => {
-          regs.forEach((r) => void r.unregister());
-          // Always clear caches — a previous run may have unregistered the SW
-          // but left its caches, and regs.length would be 0 on the next load.
-          if ("caches" in window) {
-            void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
-          }
-        })
-        .catch(() => {});
-    }
+    if (FEATURE_FLAGS.ENABLE_PWA) return;
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => {
+        regs.forEach((r) => void r.unregister());
+        // Always clear caches — a previous run may have unregistered the SW
+        // but left its caches, and regs.length would be 0 on the next load.
+        if ("caches" in window) {
+          void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
+        }
+      })
+      .catch(() => {
+        /* intentionally ignored - getRegistrations can reject in private mode */
+      });
   }, []);
 
   return (

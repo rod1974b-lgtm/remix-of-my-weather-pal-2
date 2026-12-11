@@ -2,6 +2,7 @@
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { SavedItem } from "@/lib/wallpaperStorage";
+import { computeSlotTileCount } from "@/lib/slotLayout";
 import type { UserSlotLimits } from "./AiGalleryModal";
 import { resolveAssetUrl, getPictureSources } from "@/lib/cdn";
 
@@ -36,6 +37,20 @@ export function GallerySlotsTab({
 }: GallerySlotsTabProps) {
   const { t } = useTranslation();
 
+  // How many slot tiles to render. This used to be a literal `Array.from({ length: 6 })`,
+  // which is why the unlimited tier showed six squares, four of them locked.
+  // The rule itself lives in src/lib/slotLayout.ts and is tested in slotLayout.test.ts;
+  // keeping it out of the JSX means it cannot regress just because markup is edited,
+  // and the two trees cannot disagree about it again.
+  const tileCount = computeSlotTileCount({
+    totalAllowed: slotLimits.totalAllowed,
+    isUnlimited: slotLimits.isUnlimited,
+    unlockedVia: slotLimits.unlockedVia,
+    savedCount: savedArtworks.length,
+    // `-1` for "no explicit slot": slotLayout ignores negatives.
+    savedSlotIndexes: savedArtworks.map((s) => s.slotIndex ?? -1),
+  });
+
   return (
     <div className="space-y-4" role="list" aria-label={t("your_slots", "Your Wallpaper Slots")}>
       <div className="flex items-center justify-between p-3 rounded-2xl bg-white/10">
@@ -62,7 +77,7 @@ export function GallerySlotsTab({
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" role="list">
-        {Array.from({ length: 6 }).map((_, slotIdx) => {
+        {Array.from({ length: tileCount }).map((_, slotIdx) => {
           const isUnlocked = slotLimits.isUnlimited || slotIdx < slotLimits.totalAllowed;
           const item = savedArtworks.find((s) => s.slotIndex === slotIdx);
           const slotNumber = slotIdx + 1;

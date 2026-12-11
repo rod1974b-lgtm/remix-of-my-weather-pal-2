@@ -1,0 +1,131 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+// src/components/OutdoorActivityPlanner.tsx
+import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { ActivityScoringLogic } from "./ActivityScoringLogic.mjs";
+import { ActivityTabs } from "./ActivityTabs.mjs";
+import { ActivityCard } from "./ActivityCard.mjs";
+export const OutdoorActivityPlanner = ({ weather, unit }) => {
+  const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState("all");
+  // Core weather metrics
+  const cur = weather?.current ?? {};
+  const num = (v, fb) => (typeof v === "number" && !isNaN(v) ? v : fb);
+  const now = {
+    temp: num(cur.temp, 0),
+    humidity: num(cur.humidity, 0),
+    wind: num(cur.wind ?? cur.wind_speed, 0),
+    uv: num(cur.uv ?? cur.uvIndex, 0),
+    aqi: typeof cur.aqi === "number" ? cur.aqi : undefined,
+    is_day: num(cur.is_day, 1),
+    code: num(cur.code, 0),
+    precipitation: num(cur.precipitation, 0),
+  };
+  const daily = Array.isArray(weather?.daily) ? weather.daily : [];
+  const temp = now.temp; // in active unit
+  const tempC = unit === "imperial" ? ((temp - 32) * 5) / 9 : temp;
+  const humidity = now.humidity;
+  const windKmh = unit === "imperial" ? now.wind * 1.60934 : now.wind;
+  const uv = Math.round(now.uv * 10) / 10;
+  const aqi = now.aqi ?? 30;
+  const isDay = now.is_day === 1;
+  // Rain probability today and over the next 48 hours.
+  //
+  // "48h" means "it rains at some point in the next two days", which combines two
+  // independent-ish daily chances: 1 - (1 - today) x (1 - tomorrow). The previous
+  // line used Math.max(d0, d1) - the single worst day - and called it a 48-hour
+  // figure. That understates the risk in the case that matters: today 10 % and
+  // tomorrow 70 % used to be reported as 70 % for "next 48 hours", which happens to
+  // look right, but today 45 % / tomorrow 45 % reported 45 % when the real chance of
+  // rain somewhere in the window is 70 %. Card-wash "avoid" was therefore triggered
+  // by one bad day and suppressed by two moderately bad ones.
+  const rainToday = daily[0]?.precipProbMax ?? 0;
+  const rainTomorrow = daily[1]?.precipProbMax ?? 0;
+  const rainNext48h = Math.round(100 * (1 - (1 - rainToday / 100) * (1 - rainTomorrow / 100)));
+  const isStormCode = [95, 96, 99].includes(now.code);
+  const isRainingCode = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(now.code);
+  const weatherData = useMemo(
+    () => ({
+      temp,
+      tempC,
+      humidity,
+      windKmh,
+      uv,
+      aqi,
+      isDay,
+      rainToday,
+      rainNext48h,
+      isStormCode,
+      isRainingCode,
+      code: now.code,
+      precipitation: now.precipitation,
+      unit,
+    }),
+    [
+      temp,
+      tempC,
+      humidity,
+      windKmh,
+      uv,
+      aqi,
+      isDay,
+      rainToday,
+      rainNext48h,
+      isStormCode,
+      isRainingCode,
+      now.code,
+      now.precipitation,
+      unit,
+    ],
+  );
+  // Filter activities by activeTab - computed outside render prop to avoid hook rules violation
+  const filteredActivities = useMemo(() => {
+    return (activities) => {
+      if (activeTab === "all") return activities;
+      return activities.filter((a) => a.category === activeTab);
+    };
+  }, [activeTab]);
+  return _jsx(ActivityScoringLogic, {
+    weatherData: weatherData,
+    children: (activities) => {
+      const filtered = filteredActivities(activities);
+      return _jsxs("section", {
+        className:
+          "p-4 rounded-2xl bg-card border border-border/70 shadow-xs text-card-foreground space-y-4",
+        children: [
+          _jsxs("div", {
+            className:
+              "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-border/50 pb-3",
+            children: [
+              _jsxs("div", {
+                className: "flex items-center gap-2",
+                children: [
+                  _jsx("span", { className: "text-xl", children: "\uD83C\uDFC3" }),
+                  _jsxs("div", {
+                    children: [
+                      _jsx("h3", {
+                        className:
+                          "text-xs font-semibold uppercase tracking-wider text-muted-foreground",
+                        children: t("title"),
+                      }),
+                      _jsx("p", {
+                        className: "text-[11px] text-muted-foreground/80 mt-0.5",
+                        children: t("subtitle"),
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+              _jsx(ActivityTabs, { activeTab: activeTab, onTabChange: setActiveTab }),
+            ],
+          }),
+          _jsx("div", {
+            className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+            children: filtered.map((item) => _jsx(ActivityCard, { item: item }, item.id)),
+          }),
+        ],
+      });
+    },
+  });
+};
+export default OutdoorActivityPlanner;

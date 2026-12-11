@@ -15,9 +15,7 @@ import postcss from "postcss";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 // Optional argument lets the self-test feed deliberately broken fixtures.
-const file = process.argv[2]
-  ? path.resolve(process.argv[2])
-  : path.join(ROOT, "src/styles.css");
+const file = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "src/styles.css");
 const css = readFileSync(file, "utf8");
 
 const fail = [];
@@ -52,44 +50,71 @@ if (touchLayer) {
     coarse.walkRules((r) => {
       selectors.push(r.selector);
       const found = {};
-      r.walkDecls((d) => { found[d.prop] = d.value; });
+      r.walkDecls((d) => {
+        found[d.prop] = d.value;
+      });
       decls.set(r.selector, found);
     });
   }
-  const wants = ["button", "[role=\"button\"]", "[role=\"tab\"]", "input", "select", "textarea"];
+  const wants = ["button", '[role="button"]', '[role="tab"]', "input", "select", "textarea"];
   for (const w of wants) {
     const sel = selectors.find((s) => s.includes(w));
     const d = sel ? decls.get(sel) : null;
-    assert(d && d["min-height"] === "44px", `${w} gets min-height: 44px  (selector: ${sel ?? "MISSING"})`);
+    assert(
+      d && d["min-height"] === "44px",
+      `${w} gets min-height: 44px  (selector: ${sel ?? "MISSING"})`,
+    );
   }
   const btnSel = selectors.find((s) => s === "button" || s.startsWith("button:"));
   assert(btnSel && decls.get(btnSel)?.["min-width"] === "44px", "button gets min-width: 44px");
-  assert(selectors.some((s) => s.includes(':has(input[type="checkbox"]')
-    || s.includes(":has(input[type=checkbox]")), "label:has(input[type=checkbox]) row minimum present");
-  assert([...decls.values()].some((d) => d["touch-action"] === "manipulation"), "touch-action: manipulation present (inside the coarse-pointer query)");
+  assert(
+    selectors.some(
+      (s) => s.includes(':has(input[type="checkbox"]') || s.includes(":has(input[type=checkbox]"),
+    ),
+    "label:has(input[type=checkbox]) row minimum present",
+  );
+  assert(
+    [...decls.values()].some((d) => d["touch-action"] === "manipulation"),
+    "touch-action: manipulation present (inside the coarse-pointer query)",
+  );
 
   // The tap-highlight reset is intentionally outside the media query — it is
   // harmless on desktop and WebKit-only — so it is scanned at layer level.
   const layerDecls = new Map();
   touchLayer.walkRules((r) => {
     const found = {};
-    r.walkDecls((d) => { found[d.prop] = d.value; });
+    r.walkDecls((d) => {
+      found[d.prop] = d.value;
+    });
     layerDecls.set(r.selector.replace(/\s+/g, " "), found);
   });
-  assert([...layerDecls.entries()].some(([sel, d]) => d["-webkit-tap-highlight-color"] === "transparent" && sel.includes("*")), "tap highlight suppressed (universal selector, layer level)");
+  assert(
+    [...layerDecls.entries()].some(
+      ([sel, d]) => d["-webkit-tap-highlight-color"] === "transparent" && sel.includes("*"),
+    ),
+    "tap highlight suppressed (universal selector, layer level)",
+  );
 
   // Escape hatch exists and is documented in the selector list
-  assert(selectors.some((s) => s.includes(".touch-tiny")), "escape hatch .touch-tiny is honoured");
+  assert(
+    selectors.some((s) => s.includes(".touch-tiny")),
+    "escape hatch .touch-tiny is honoured",
+  );
 }
 
 // Regression guard: the base layer that the design system depends on must survive.
 let base = false;
-root.walkAtRules((at) => { if (at.name === "layer" && at.params === "base") base = true; });
+root.walkAtRules((at) => {
+  if (at.name === "layer" && at.params === "base") base = true;
+});
 assert(base, "@layer base still present (design system untouched)");
 
 // Nothing in the new block may use !important (it would fight Tailwind utilities).
 let importantCount = 0;
-if (touchLayer) touchLayer.walkDecls((d) => { if (d.important) importantCount++; });
+if (touchLayer)
+  touchLayer.walkDecls((d) => {
+    if (d.important) importantCount++;
+  });
 assert(importantCount === 0, `no !important in the touch-targets layer (found ${importantCount})`);
 
 for (const p of pass) console.log(`PASS  ${p}`);

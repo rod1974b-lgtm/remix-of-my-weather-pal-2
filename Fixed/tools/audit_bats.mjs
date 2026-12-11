@@ -110,8 +110,9 @@ for (const label of rel) {
   const bareLF = (s.match(/(^|[^\r])\n/g) || []).length;
   const bareCR = (s.match(/\r(?!\n)/g) || []).length;
   const bom = b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf;
-  const nonAsciiChars = [...new Set((s.match(/[^\x00-\x7F]/g) || []))]
-    .map((c) => "U+" + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0"));
+  const nonAsciiChars = [...new Set(s.match(/[^\x00-\x7F]/g) || [])].map(
+    (c) => "U+" + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0"),
+  );
 
   const badFlags = [];
   // Only inspect EXECUTABLE lines - a comment mentioning a removed flag is not a defect.
@@ -123,10 +124,13 @@ for (const label of rel) {
     })
     .join("\n");
   if (/--no-warn(?!-ignored)/.test(executable)) badFlags.push("--no-warn (invalid on eslint 9)");
-  if (/\beslint\b[^\n]*--no-eslintrc/.test(executable)) badFlags.push("--no-eslintrc (invalid on eslint 9)");
+  if (/\beslint\b[^\n]*--no-eslintrc/.test(executable))
+    badFlags.push("--no-eslintrc (invalid on eslint 9)");
 
   const labels = [...s.matchAll(/^\s*(:[A-Za-z]\w*)/gm)].map((m) => m[1].toLowerCase());
-  const gotos = [...s.matchAll(/\bgoto\s+(:[A-Za-z]\w*|[A-Za-z]\w*)/gi)].map((m) => m[1].toLowerCase());
+  const gotos = [...s.matchAll(/\bgoto\s+(:[A-Za-z]\w*|[A-Za-z]\w*)/gi)].map((m) =>
+    m[1].toLowerCase(),
+  );
   // :eof is a cmd builtin (it returns from a CALL), so it needs no label of its own.
   const BUILTIN = [":eof"];
   const unresolved = [...new Set(gotos)].filter((g) => {
@@ -167,7 +171,9 @@ for (const label of rel) {
   console.log(
     `   CRLF=${crlf} bareLF=${bareLF} bareCR=${bareCR} BOM=${bom} labels=${labels.length} gotos=${gotos.length} call:label=${calls}`,
   );
-  console.log(`   ${verdict.length ? "ISSUES: " + verdict.join(" | ") : "no structural issues detected"}`);
+  console.log(
+    `   ${verdict.length ? "ISSUES: " + verdict.join(" | ") : "no structural issues detected"}`,
+  );
 }
 
 console.log("---");

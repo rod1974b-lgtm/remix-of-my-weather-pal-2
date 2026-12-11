@@ -13,7 +13,15 @@
  *
  * Run: node verification/selfcheck/selftest.mjs
  */
-import { stripComments, splitArgs, classifyArgs, scanSource, visibleText, findLeaks, decodeEntities } from "./lib/tokens.mjs";
+import {
+  stripComments,
+  splitArgs,
+  classifyArgs,
+  scanSource,
+  visibleText,
+  findLeaks,
+  decodeEntities,
+} from "./lib/tokens.mjs";
 
 let fails = 0;
 let runs = 0;
@@ -22,7 +30,9 @@ function check(label, actual, expected) {
   const ok = JSON.stringify(actual) === JSON.stringify(expected);
   if (!ok) {
     fails++;
-    console.log(`  FAIL ${label}\n        got      ${JSON.stringify(actual)}\n        expected ${JSON.stringify(expected)}`);
+    console.log(
+      `  FAIL ${label}\n        got      ${JSON.stringify(actual)}\n        expected ${JSON.stringify(expected)}`,
+    );
   }
 }
 
@@ -61,24 +71,31 @@ console.log("\n=== 2. argument splitting ===");
 check("no args", splitArgs(""), [""]);
 check("one arg", splitArgs('"key"'), ['"key"']);
 check("two args", splitArgs('"key", "Fallback text"'), ['"key"', '"Fallback text"']);
-check("comma inside a string is not a separator",
-  splitArgs('"key", "a, b, c"'), ['"key"', '"a, b, c"']);
-check("commas inside an object are not separators",
-  splitArgs('"key", { h: String(3), m: 4 }'), ['"key"', '{ h: String(3), m: 4 }']);
-check("nested call commas are not separators",
-  splitArgs('"key", fn(a, b), "x"'), ['"key"', 'fn(a, b)', '"x"']);
+check("comma inside a string is not a separator", splitArgs('"key", "a, b, c"'), [
+  '"key"',
+  '"a, b, c"',
+]);
+check("commas inside an object are not separators", splitArgs('"key", { h: String(3), m: 4 }'), [
+  '"key"',
+  "{ h: String(3), m: 4 }",
+]);
+check("nested call commas are not separators", splitArgs('"key", fn(a, b), "x"'), [
+  '"key"',
+  "fn(a, b)",
+  '"x"',
+]);
 
 console.log("\n=== 3. fallback classification (the bug that produced a wrong headline number) ===");
 const fbCases = [
-  ['"key"',                                   "key", false, "bare key"],
-  ['"key", "English fallback"',               "key", true,  "string fallback"],
-  ['"key",\n   "English fallback"\n',        "key", true,  "prettier multi-line style"],
-  ['\n   "key",\n   "fb"\n',                 "key", true,  "leading newline"],
-  ['"key", { h: String(x) }',                "key", true,  "interpolation object"],
-  ['`thank_you_${tier}`',                     null, false, "template key is not a literal"],
-  ['keyVar',                                  null, false, "variable key"],
-  ['"key", "text with {braces} inside"',     "key", true,  "braces in fallback"],
-  ['"7_day_forecast", "7-Day Forecast"',     "7_day_forecast", true, "digit-leading key"],
+  ['"key"', "key", false, "bare key"],
+  ['"key", "English fallback"', "key", true, "string fallback"],
+  ['"key",\n   "English fallback"\n', "key", true, "prettier multi-line style"],
+  ['\n   "key",\n   "fb"\n', "key", true, "leading newline"],
+  ['"key", { h: String(x) }', "key", true, "interpolation object"],
+  ["`thank_you_${tier}`", null, false, "template key is not a literal"],
+  ["keyVar", null, false, "variable key"],
+  ['"key", "text with {braces} inside"', "key", true, "braces in fallback"],
+  ['"7_day_forecast", "7-Day Forecast"', "7_day_forecast", true, "digit-leading key"],
 ];
 for (const [arg, key, fb, label] of fbCases) {
   const r = classifyArgs(arg);
@@ -101,12 +118,19 @@ console.log("\n=== 4. scanning whole call sites ===");
   ].join("\n");
   const { sites, dynamic } = scanSource(src, "test.tsx");
   const keys = sites.map((s) => s.key);
-  check("literal keys found", keys.sort(),
-    ["7_day_forecast", "multiline_key", "nested_call_key", "simple", "via_i18n_obj"].sort());
+  check(
+    "literal keys found",
+    keys.sort(),
+    ["7_day_forecast", "multiline_key", "nested_call_key", "simple", "via_i18n_obj"].sort(),
+  );
   check("commented key excluded", keys.includes("in_a_comment"), false);
   check("block comment key excluded", keys.includes("in_block"), false);
   check("obj.t( excluded", keys.includes("not_a_translation_call"), false);
-  check("template key reported as dynamic", dynamic.some((d) => d.expr.includes("templated_")), true);
+  check(
+    "template key reported as dynamic",
+    dynamic.some((d) => d.expr.includes("templated_")),
+    true,
+  );
   const mk = sites.find((s) => s.key === "7_day_forecast");
   check("digit-leading key HAS fallback detected", mk?.hasFallback, true);
   const sl = sites.find((s) => s.key === "simple");
@@ -122,19 +146,36 @@ console.log("\n=== 5. leak detection against rendered markup ===");
   check("English labels are NOT leaks", findLeaks(goodHtml, keys), []);
 
   const badHtml = `<span>zoomIn</span><span>loadingRadar</span><span>Now</span><span>moderateRain</span>`;
-  check("raw keys ARE leaks", findLeaks(badHtml, keys).sort(), ["loadingRadar", "moderateRain", "zoomIn"]);
-  check("case-sensitive: 'Now' is a label, 'now' would be a leak",
-    findLeaks(`<span>Now</span><span>now</span>`, keys), ["now"]);
+  check("raw keys ARE leaks", findLeaks(badHtml, keys).sort(), [
+    "loadingRadar",
+    "moderateRain",
+    "zoomIn",
+  ]);
+  check(
+    "case-sensitive: 'Now' is a label, 'now' would be a leak",
+    findLeaks(`<span>Now</span><span>now</span>`, keys),
+    ["now"],
+  );
 }
 {
   const html = `<div aria-label="Radar frame scrubber" title="Don&apos;t vanish">&amp;more</div>`;
-  check("entity decoding", decodeEntities(html), `<div aria-label="Radar frame scrubber" title="Don't vanish">&more</div>`);
+  check(
+    "entity decoding",
+    decodeEntities(html),
+    `<div aria-label="Radar frame scrubber" title="Don't vanish">&more</div>`,
+  );
   const toks = visibleText(html);
-  check("visibleText does not report attribute values as text", toks.includes("Radar frame scrubber"), false);
+  check(
+    "visibleText does not report attribute values as text",
+    toks.includes("Radar frame scrubber"),
+    false,
+  );
 }
 
 console.log(`\n${fails === 0 ? "SELFTEST PASSED" : `SELFTEST FAILED (${fails} of ${runs})`}`);
-console.log(fails === 0
-  ? "Scanning helpers validated. Downstream checks may be trusted."
-  : "STOP: fix the helpers before believing any other check's numbers.");
+console.log(
+  fails === 0
+    ? "Scanning helpers validated. Downstream checks may be trusted."
+    : "STOP: fix the helpers before believing any other check's numbers.",
+);
 process.exit(fails === 0 ? 0 : 1);

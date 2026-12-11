@@ -35,7 +35,23 @@ const BLOCK = 4;
 const LINE = 5;
 
 /** Characters that can legally precede the start of a single-quoted string in code. */
-const STRING_OPENERS = new Set(["(", "[", "{", ",", "=", ":", ">", "<", "+", "-", "!", "&", "|", "?", "return"]);
+const STRING_OPENERS = new Set([
+  "(",
+  "[",
+  "{",
+  ",",
+  "=",
+  ":",
+  ">",
+  "<",
+  "+",
+  "-",
+  "!",
+  "&",
+  "|",
+  "?",
+  "return",
+]);
 
 /**
  * Replace comments with spaces, preserving length and line offsets exactly.
@@ -54,14 +70,32 @@ export function stripComments(src) {
     const n = src[i + 1];
 
     if (state === CODE) {
-      if (c === "/" && n === "*") { state = BLOCK; start = i; i++; out[i] = " "; continue; }
-      if (c === "/" && n === "/") { state = LINE; start = i; continue; }
-      if (c === '"') { state = DQ; continue; }
-      if (c === "`") { state = TMPL; tmplDepth = 0; continue; }
+      if (c === "/" && n === "*") {
+        state = BLOCK;
+        start = i;
+        i++;
+        out[i] = " ";
+        continue;
+      }
+      if (c === "/" && n === "/") {
+        state = LINE;
+        start = i;
+        continue;
+      }
+      if (c === '"') {
+        state = DQ;
+        continue;
+      }
+      if (c === "`") {
+        state = TMPL;
+        tmplDepth = 0;
+        continue;
+      }
       if (c === "'") {
         // Only treat an apostrophe as a string if it clearly opens one and closes on this line.
         const prev = src.slice(0, i).match(/(\S)\s*$/)?.[1] ?? "";
-        const openerish = prev === "" || STRING_OPENERS.has(prev) || /[;({[=,<>!&|?+\-*/]/.test(prev);
+        const openerish =
+          prev === "" || STRING_OPENERS.has(prev) || /[;({[=,<>!&|?+\-*/]/.test(prev);
         const closeIdx = src.indexOf("'", i + 1);
         const lineEnd = src.indexOf("\n", i);
         sqSafe = openerish && closeIdx !== -1 && (lineEnd === -1 || closeIdx < lineEnd);
@@ -72,36 +106,73 @@ export function stripComments(src) {
     }
 
     if (state === DQ) {
-      if (c === "\\") { i++; continue; }
+      if (c === "\\") {
+        i++;
+        continue;
+      }
       if (c === '"') state = CODE;
       else if (c === "\n") state = CODE; // unterminated string: bail out safely
       continue;
     }
 
     if (state === SQ) {
-      if (c === "\\") { i++; continue; }
-      if (c === "'") { state = CODE; continue; }
-      if (c === "\n") { state = CODE; continue; }
+      if (c === "\\") {
+        i++;
+        continue;
+      }
+      if (c === "'") {
+        state = CODE;
+        continue;
+      }
+      if (c === "\n") {
+        state = CODE;
+        continue;
+      }
       out[i] = " ";
       continue;
     }
 
     if (state === TMPL) {
-      if (c === "\\") { i++; continue; }
-      if (c === "${") { tmplDepth++; i++; out[i] = " "; continue; }
-      if (c === "}" && tmplDepth > 0) { tmplDepth--; continue; }
-      if (c === "`" && tmplDepth === 0) { state = CODE; continue; }
+      if (c === "\\") {
+        i++;
+        continue;
+      }
+      if (c === "${") {
+        tmplDepth++;
+        i++;
+        out[i] = " ";
+        continue;
+      }
+      if (c === "}" && tmplDepth > 0) {
+        tmplDepth--;
+        continue;
+      }
+      if (c === "`" && tmplDepth === 0) {
+        state = CODE;
+        continue;
+      }
       continue;
     }
 
     if (state === BLOCK) {
-      if (c === "*" && n === "/") { out[i] = " "; i++; out[i] = " "; state = CODE; removed.push([start, i + 1]); continue; }
+      if (c === "*" && n === "/") {
+        out[i] = " ";
+        i++;
+        out[i] = " ";
+        state = CODE;
+        removed.push([start, i + 1]);
+        continue;
+      }
       if (c !== "\n") out[i] = " ";
       continue;
     }
 
     if (state === LINE) {
-      if (c === "\n") { state = CODE; removed.push([start, i]); continue; }
+      if (c === "\n") {
+        state = CODE;
+        removed.push([start, i]);
+        continue;
+      }
       out[i] = " ";
       continue;
     }
@@ -118,24 +189,83 @@ export function splitArgs(argText) {
   const parts = [];
   let depth = 0;
   let cur = "";
-  let inDQ = false, inSQ = false, inTMPL = false, tmplDepth = 0;
+  let inDQ = false,
+    inSQ = false,
+    inTMPL = false,
+    tmplDepth = 0;
   for (let i = 0; i < argText.length; i++) {
     const c = argText[i];
-    if (inDQ) { if (c === "\\") { cur += c + (argText[i + 1] ?? ""); i++; continue; } if (c === '"') inDQ = false; cur += c; continue; }
-    if (inSQ) { if (c === "\\") { cur += c + (argText[i + 1] ?? ""); i++; continue; } if (c === "'") inSQ = false; cur += c; continue; }
-    if (inTMPL) {
-      if (c === "\\") { cur += c + (argText[i + 1] ?? ""); i++; continue; }
-      if (c === "${") { tmplDepth++; cur += "${"; i++; continue; }
-      if (c === "}" && tmplDepth > 0) { tmplDepth--; cur += c; continue; }
-      if (c === "`" && tmplDepth === 0) inTMPL = false;
-      cur += c; continue;
+    if (inDQ) {
+      if (c === "\\") {
+        cur += c + (argText[i + 1] ?? "");
+        i++;
+        continue;
+      }
+      if (c === '"') inDQ = false;
+      cur += c;
+      continue;
     }
-    if (c === '"') { inDQ = true; cur += c; continue; }
-    if (c === "'") { inSQ = true; cur += c; continue; }
-    if (c === "`") { inTMPL = true; cur += c; continue; }
-    if (c === "(" || c === "{" || c === "[") { depth++; cur += c; continue; }
-    if (c === ")" || c === "}" || c === "]") { depth--; cur += c; continue; }
-    if (c === "," && depth === 0) { parts.push(cur); cur = ""; continue; }
+    if (inSQ) {
+      if (c === "\\") {
+        cur += c + (argText[i + 1] ?? "");
+        i++;
+        continue;
+      }
+      if (c === "'") inSQ = false;
+      cur += c;
+      continue;
+    }
+    if (inTMPL) {
+      if (c === "\\") {
+        cur += c + (argText[i + 1] ?? "");
+        i++;
+        continue;
+      }
+      if (c === "${") {
+        tmplDepth++;
+        cur += "${";
+        i++;
+        continue;
+      }
+      if (c === "}" && tmplDepth > 0) {
+        tmplDepth--;
+        cur += c;
+        continue;
+      }
+      if (c === "`" && tmplDepth === 0) inTMPL = false;
+      cur += c;
+      continue;
+    }
+    if (c === '"') {
+      inDQ = true;
+      cur += c;
+      continue;
+    }
+    if (c === "'") {
+      inSQ = true;
+      cur += c;
+      continue;
+    }
+    if (c === "`") {
+      inTMPL = true;
+      cur += c;
+      continue;
+    }
+    if (c === "(" || c === "{" || c === "[") {
+      depth++;
+      cur += c;
+      continue;
+    }
+    if (c === ")" || c === "}" || c === "]") {
+      depth--;
+      cur += c;
+      continue;
+    }
+    if (c === "," && depth === 0) {
+      parts.push(cur);
+      cur = "";
+      continue;
+    }
     cur += c;
   }
   parts.push(cur);
@@ -155,26 +285,67 @@ export function classifyArgs(argText) {
 }
 
 /** Match bare `t(`, `<...>i18n.t(` (object name ends in "i18n"), or `getFixedT(`, but never `obj.t(`. */
-const CALL_RE = /(?<![A-Za-z0-9_$.\-])(?:t|(?:(?:[A-Za-z_$][A-Za-z0-9_$]*\.)*i18n)\.t|getFixedT)\s*\(/g;
+const CALL_RE =
+  /(?<![A-Za-z0-9_$.\-])(?:t|(?:(?:[A-Za-z_$][A-Za-z0-9_$]*\.)*i18n)\.t|getFixedT)\s*\(/g;
 
 /** Collect the balanced argument text of a call whose `(` ends at parenOpenIndex. */
 function readArgs(src, parenOpenIndex) {
   let depth = 1;
   let i = parenOpenIndex + 1;
-  let inDQ = false, inSQ = false, sqSafe = false, inTMPL = false, tmplDepth = 0;
+  let inDQ = false,
+    inSQ = false,
+    sqSafe = false,
+    inTMPL = false,
+    tmplDepth = 0;
   while (i < src.length && depth > 0) {
     const c = src[i];
-    if (inDQ) { if (c === "\\") { i += 2; continue; } if (c === '"') inDQ = false; i++; continue; }
-    if (inSQ) { if (c === "\\") { i += 2; continue; } if (c === "'") inSQ = false; i++; continue; }
-    if (inTMPL) {
-      if (c === "\\") { i += 2; continue; }
-      if (c === "${") { tmplDepth++; i += 2; continue; }
-      if (c === "}" && tmplDepth > 0) { tmplDepth--; i++; continue; }
-      if (c === "`" && tmplDepth === 0) inTMPL = false;
-      i++; continue;
+    if (inDQ) {
+      if (c === "\\") {
+        i += 2;
+        continue;
+      }
+      if (c === '"') inDQ = false;
+      i++;
+      continue;
     }
-    if (c === '"') { inDQ = true; i++; continue; }
-    if (c === "`") { inTMPL = true; i++; continue; }
+    if (inSQ) {
+      if (c === "\\") {
+        i += 2;
+        continue;
+      }
+      if (c === "'") inSQ = false;
+      i++;
+      continue;
+    }
+    if (inTMPL) {
+      if (c === "\\") {
+        i += 2;
+        continue;
+      }
+      if (c === "${") {
+        tmplDepth++;
+        i += 2;
+        continue;
+      }
+      if (c === "}" && tmplDepth > 0) {
+        tmplDepth--;
+        i++;
+        continue;
+      }
+      if (c === "`" && tmplDepth === 0) inTMPL = false;
+      i++;
+      continue;
+    }
+    if (c === '"') {
+      inDQ = true;
+      i++;
+      continue;
+    }
+    if (c === "`") {
+      inTMPL = true;
+      i++;
+      continue;
+    }
     if (c === "'") {
       const prev = src.slice(0, i).match(/(\S)\s*$/)?.[1] ?? "";
       const openerish = prev === "" || /[;({[=,<>!&|?+\-*/]/.test(prev);
@@ -182,7 +353,8 @@ function readArgs(src, parenOpenIndex) {
       const lineEnd = src.indexOf("\n", i);
       sqSafe = openerish && closeIdx !== -1 && (lineEnd === -1 || closeIdx < lineEnd);
       if (sqSafe) inSQ = true;
-      i++; continue;
+      i++;
+      continue;
     }
     if (c === "(" || c === "{" || c === "[") depth++;
     else if (c === ")" || c === "}" || c === "]") depth--;
@@ -219,7 +391,11 @@ export function scanSource(src, file = "<source>") {
         argPreview: argText.replace(/\s+/g, " ").trim().slice(0, 90),
       });
     } else {
-      dynamic.push({ file, line, expr: (info.first || argText).replace(/\s+/g, " ").trim().slice(0, 70) });
+      dynamic.push({
+        file,
+        line,
+        expr: (info.first || argText).replace(/\s+/g, " ").trim().slice(0, 70),
+      });
     }
   }
   return { sites, dynamic, stats: { removedCommentRanges: removedRanges.length } };
@@ -246,7 +422,11 @@ export function decodeEntities(s) {
 
 export function visibleText(html) {
   return decodeEntities(
-    html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").split(/<[^>]*>/).join(" "),
+    html
+      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .split(/<[^>]*>/)
+      .join(" "),
   )
     .split(/\s+/)
     .map((t) => t.trim())

@@ -16,5 +16,5 @@ export function buildCspHeader(scriptHashes: readonly string[]): string {
     "manifest-src 'self'",
     "worker-src 'self' blob:",
     "child-src 'self' blob:",
-  ].join('; ');
+  ].join("; ");
 }

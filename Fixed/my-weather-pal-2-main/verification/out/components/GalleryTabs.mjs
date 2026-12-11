@@ -1,0 +1,49 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useTranslation } from "react-i18next";
+export function GalleryTabs({ activeTab, onTabChange, slotLimits }) {
+  const { t } = useTranslation();
+  const tabs = [
+    { id: "city", label: t("tab_city_landmarks", "Landmarks"), icon: "🏛️" },
+    {
+      id: "slots",
+      label: t("tab_saved_slots", "Wallpaper Slots"),
+      icon: "🖼️",
+      count: slotLimits.totalAllowed,
+    },
+    { id: "studio", label: t("tab_ai_studio", "AI Painter"), icon: "✨" },
+  ];
+  return _jsx("div", {
+    role: "tablist",
+    "aria-label": t("gallery_tabs_label", "Gallery Tabs"),
+    className: "flex border-b border-white/10 p-2 gap-2 bg-black/20",
+    children: tabs.map((tab) =>
+      _jsxs(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": activeTab === tab.id,
+          "aria-controls": `gallery-panel-${tab.id}`,
+          id: `gallery-tab-${tab.id}`,
+          onClick: () => onTabChange(tab.id),
+          className: `flex-1 py-2 px-3 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === tab.id ? "bg-white/20 text-white" : "text-white/60 hover:text-white"}`,
+          children: [
+            _jsx("span", { "aria-hidden": "true", children: tab.icon }),
+            _jsxs("span", {
+              children: [
+                tab.label,
+                tab.count !== undefined &&
+                  _jsxs("span", {
+                    className: "text-[10px] opacity-75",
+                    children: [" (", tab.count, ")"],
+                  }),
+              ],
+            }),
+          ],
+        },
+        tab.id,
+      ),
+    ),
+  });
+}
+export default GalleryTabs;

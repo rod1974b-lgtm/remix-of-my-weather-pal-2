@@ -32,8 +32,18 @@ import { resolve, relative, join } from "node:path";
 
 const root = resolve(process.argv[2] || process.cwd());
 
-function git(args) {
-  return execFileSync("git", args, { cwd: root, encoding: "latin1", maxBuffer: 64 * 1024 * 1024 });
+function git(args, input) {
+  return execFileSync("git", args, {
+    cwd: root,
+    encoding: "latin1",
+    maxBuffer: 64 * 1024 * 1024,
+    ...(input !== undefined ? { input } : {}),
+  });
+}
+function lines(s) {
+  return String(s || "")
+    .split(/\r?\n/)
+    .filter((l) => l.trim() !== "");
 }
 
 let listing;
@@ -64,12 +74,91 @@ function blobHash(buf) {
   return createHash("sha1").update(`blob ${buf.length}\0`).update(buf).digest("hex");
 }
 
+// ------------------------------------------------------------------ line endings
+// Hashing the raw bytes used to be the whole story, and it produced a report that
+// disagreed with git. On 2026-12-09 this listed 34 "MODIFIED" files and git listed
+// 22, and every gap was a file whose ONLY difference was CRLF in the working tree
+// against LF in the blob. The practical cost was noise: the user was told 12 files
+// had changed when none had, and 300+ "LF will be replaced by CRLF" warnings
+// appeared next to them, which made the real 2 look just as doubtful as the rest.
+//
+// git's own answer is what matters, because git is what will be committed. So apply
+// the same conversion git applies before hashing:
+//   text unset + core.autocrlf=true  -> CRLF becomes LF on add
+//   text unset + core.autocrlf=input -> CRLF becomes LF on add
+//   text unset + core.autocrlf=false -> stored as-is
+//   eol=crlf / eol=lf                -> forced, regardless of autocrlf
+// The user's core.autocrlf is not visible from this sandbox, so it is READ from
+// config here rather than assumed. If it is unset the behaviour is git's default
+// (false) and the raw hash is used, which is the previous behaviour.
+let autocrlf = "";
+try {
+  autocrlf = String(git(["config", "--get", "core.autocrlf"]) || "")
+    .trim()
+    .toLowerCase();
+} catch {
+  autocrlf = "";
+}
+
+// check-attr is read-only: it consults .gitattributes, never the index.
+const attr = new Map();
+try {
+  const out = git(["check-attr", "text", "eol", "--stdin"], tracked.join("\n"));
+  for (const l of lines(out)) {
+    const m = /^(.*) - (text|eol): (.*)$/.exec(l);
+    if (!m) continue;
+    const rec = attr.get(m[1]) || {};
+    rec[m[2]] = m[3];
+    attr.set(m[1], rec);
+  }
+} catch {
+  // Old git without --stdin, or no .gitattributes: fall back to autocrlf alone.
+}
+
+// Config-independent by design. Whether "CRLF in the working tree vs LF in the blob"
+// counts as a change depends on core.autocrlf, which is the USER's setting and is not
+// readable from this sandbox - so deciding it here would just move the guesswork.
+// Instead: test the EOL-normalised bytes directly. If they match the blob, the file's
+// CONTENT is identical and the only difference is line endings. That statement is true
+// whatever the config says, and it is the statement the report actually needs.
+// autocrlf and .gitattributes are still read and printed, so the user can see whether
+// committing those files would restore the blob or leave it alone.
+function classify(rel, buf) {
+  const raw = blobHash(buf);
+  const want = headHash.get(rel);
+  if (raw === want) return { hash: raw, eolOnly: false };
+  const s = buf.toString("latin1");
+  const asLF = s.replace(/\r\n/g, "\n");
+  if (asLF !== s && blobHash(Buffer.from(asLF, "latin1")) === want) {
+    // Working tree is CRLF, blob is LF.
+    return { hash: raw, eolOnly: true };
+  }
+  const asCRLF = asLF.replace(/\n/g, "\r\n");
+  if (asCRLF !== s && blobHash(Buffer.from(asCRLF, "latin1")) === want) {
+    // Working tree is LF, blob is CRLF.
+    return { hash: raw, eolOnly: true };
+  }
+  return { hash: raw, eolOnly: false };
+}
+
 // Walk the working tree, mirroring what a `git add -A` would consider.
-const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".output", ".vinxi", ".wrangler", ".tanstack"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  ".output",
+  ".vinxi",
+  ".wrangler",
+  ".tanstack",
+]);
 const workFiles = [];
 (function walk(dir) {
   let entries;
-  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
   for (const e of entries) {
     const full = join(dir, e.name);
     const rel = relative(root, full).replace(/\\/g, "/");
@@ -85,18 +174,40 @@ const workFiles = [];
 const workSet = new Set(workFiles.map((f) => f.rel));
 
 const modified = [];
+const eolOnly = [];
 const identical = [];
 for (const p of tracked) {
   const full = join(root, p);
   if (!existsSync(full)) continue;
   let buf;
-  try { buf = readFileSync(full); } catch { continue; }
-  if (blobHash(buf) === headHash.get(p)) identical.push(p);
+  try {
+    buf = readFileSync(full);
+  } catch {
+    continue;
+  }
+  const c = classify(p, buf);
+  if (c.hash === headHash.get(p)) identical.push(p);
+  else if (c.eolOnly) eolOnly.push({ path: p, bytes: buf.length });
   else modified.push({ path: p, bytes: buf.length });
 }
 
 const deleted = tracked.filter((p) => !workSet.has(p));
-const untracked = workFiles.filter((f) => !headHash.has(f.rel));
+
+// Respect .gitignore. An earlier version listed every file that git had never
+// tracked, including ones the new ignore rules deliberately exclude, which made
+// the "248 untracked" number look alarming and hid what a `git add -A` would
+// actually stage. `git check-ignore --stdin` answers for a batch of paths in one
+// call and, unlike status/add, does not take .git\index.lock.
+const candidates = workFiles.filter((f) => !headHash.has(f.rel));
+let ignoredSet = new Set();
+try {
+  const out = git(["check-ignore", "--stdin"], candidates.map((f) => f.rel).join("\n"));
+  ignoredSet = new Set(lines(out));
+} catch {
+  // No .gitignore, or an old git without check-ignore --stdin: fall back to
+  // listing everything, which is the previous behaviour.
+}
+const untracked = candidates.filter((f) => !ignoredSet.has(f.rel));
 
 function human(n) {
   if (n > 1048576) return `${(n / 1048576).toFixed(1)} MB`;
@@ -119,31 +230,87 @@ console.log(`Tracked files MODIFIED          : ${modified.length}`);
 for (const m of modified.slice(0, 60)) console.log(`  M  ${m.path}  (${human(m.bytes)})`);
 if (modified.length > 60) console.log(`  ... and ${modified.length - 60} more`);
 
+// Line-ending-only differences are reported separately and NOT counted as modified.
+// Committing them changes nothing: git applies the same conversion on the way in, so
+// the blob it stores is already the blob these files would produce. Listing them as
+// MODIFIED is what made a 2-file change look like a 36-file change.
+if (eolOnly.length) {
+  console.log(
+    `\nTracked files whose CONTENT is identical to HEAD, differing only in line endings: ${eolOnly.length}`,
+  );
+  for (const m of eolOnly.slice(0, 20)) console.log(`  ~  ${m.path}`);
+  if (eolOnly.length > 20) console.log(`  ... and ${eolOnly.length - 20} more`);
+  console.log(
+    "  No text differs in these files. They are listed separately so a small edit is not",
+  );
+  console.log(
+    "  mistaken for a large one - on 2026-12-09 this tool called 34 files MODIFIED where",
+  );
+  console.log("  only 2 had any text change, and git itself listed 22.");
+  console.log(
+    "  Whether committing them rewrites the stored blob depends on what git is told to do:",
+  );
+  console.log(
+    "    a text/eol rule in .gitattributes wins outright (*.bat and *.ps1 have eol=crlf here);",
+  );
+  console.log(
+    "    otherwise core.autocrlf=true normalises them and the blobs stay as they already are,",
+  );
+  console.log(
+    "    while core.autocrlf=false stores these bytes and this commit does rewrite them.",
+  );
+  console.log(
+    `  Read yours with: git config --get core.autocrlf   (this tool saw: ${autocrlf || "not set / not readable from here"})`,
+  );
+}
+
 console.log(`\nTracked files DELETED from the working tree: ${deleted.length}`);
 for (const d of deleted) console.log(`  D  ${d}`);
 
-console.log(`\nFiles git has NEVER tracked (these need an explicit git add): ${untracked.length}`);
-let bigBytes = 0;
+console.log(
+  `\nFiles git has NEVER tracked, that a \`git add -A\` WOULD stage: ${untracked.length}`,
+);
 for (const u of untracked) {
   let size = 0;
-  try { size = statSync(u.full).size; } catch { }
-  if (size > 1048576) bigBytes += size;
-  console.log(`  ?  ${u.path}  (${human(size)})`);
+  try {
+    size = statSync(u.full).size;
+  } catch {}
+  console.log(`  ?  ${u.rel}  (${human(size)})`);
 }
 
-console.log("\nWhat a blind `git add -A` would sweep in:");
-const risky = untracked.filter((u) => /backups|\.zip$|\.output|screenshot|\.png$/i.test(u.rel));
-if (risky.length === 0) {
-  console.log("  nothing oversized detected");
+const ignored = candidates.filter((f) => ignoredSet.has(f.rel));
+let ignoredBytes = 0;
+for (const g of ignored) {
+  try {
+    ignoredBytes += statSync(g.full).size;
+  } catch {}
+}
+console.log(`\nExcluded by .gitignore: ${ignored.length} file(s), about ${human(ignoredBytes)}`);
+for (const g of ignored.slice(0, 12))
+  console.log(`  !  ${g.rel}  (${human(statSync(g.full).size)})`);
+if (ignored.length > 12) console.log(`  ... and ${ignored.length - 12} more`);
+if (ignored.length) {
+  console.log("  These are the backup archives and tool scratch. They stay on disk as your");
+  console.log("  recovery copies and are not pushed. Force one in with: git add -f <path>");
+}
+
+const oversized = untracked.filter((u) =>
+  /backups|\.zip$|\.tar\.gz$|screenshot|\.png$/i.test(u.rel),
+);
+console.log("\nOversized files a blind `git add -A` would still stage:");
+if (oversized.length === 0) {
+  console.log("  none - .gitignore covers the backup archives");
 } else {
   let total = 0;
-  for (const r of risky) { try { total += statSync(r.full).size; } catch { } }
-  console.log(`  ${risky.length} backup/archive/image file(s), about ${human(total)} total`);
-  for (const r of risky.slice(0, 25)) console.log(`     ${r.rel}`);
-  if (risky.length > 25) console.log(`     ... and ${risky.length - 25} more`);
-  console.log("  root's .gitignore does NOT mention Fixed, backups or zip files, so these");
-  console.log("  would be pushed to GitHub AND into Lovable. Add an ignore rule, or stage");
-  console.log("  an explicit path list.");
+  for (const r of oversized) {
+    try {
+      total += statSync(r.full).size;
+    } catch {}
+  }
+  console.log(`  ${oversized.length} file(s), about ${human(total)} total`);
+  for (const r of oversized.slice(0, 25)) console.log(`     ${r.rel}`);
+  if (oversized.length > 25) console.log(`     ... and ${oversized.length - 25} more`);
+  console.log("  Review these before committing - they go to GitHub AND into Lovable.");
 }
 
 console.log("\nReminder: this tool never runs git status, git add, git commit, git push or");

@@ -16,7 +16,22 @@ const fs = require("fs");
 const path = require("path");
 
 const LOCALES_DIR = path.join(__dirname, "src", "locales");
-const LOCALES = ["en", "th", "es", "ja", "zh", "hi", "fr", "de", "pt", "ru", "ar", "ko", "id", "vi"];
+const LOCALES = [
+  "en",
+  "th",
+  "es",
+  "ja",
+  "zh",
+  "hi",
+  "fr",
+  "de",
+  "pt",
+  "ru",
+  "ar",
+  "ko",
+  "id",
+  "vi",
+];
 
 function escapeString(str) {
   return str
@@ -45,7 +60,13 @@ function convertJsonToTs(jsonContent, locale) {
 
   const entries = Object.entries(obj).map(([key, value]) => formatValue(key, value));
 
-  return "/**\n * " + locale.toUpperCase() + " translations for My Weather Pal\n * Auto-generated from JSON - DO NOT EDIT MANUALLY\n */\nexport default {\n" + entries.join("\n") + "\n} as const;";
+  return (
+    "/**\n * " +
+    locale.toUpperCase() +
+    " translations for My Weather Pal\n * Auto-generated from JSON - DO NOT EDIT MANUALLY\n */\nexport default {\n" +
+    entries.join("\n") +
+    "\n} as const;"
+  );
 }
 
 function convertAll() {

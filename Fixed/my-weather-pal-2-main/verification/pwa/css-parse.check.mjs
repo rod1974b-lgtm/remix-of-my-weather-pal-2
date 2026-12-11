@@ -11,8 +11,10 @@ try {
   const res = transform({ filename: file, code, minify: false, sourceMap: false });
   const out = res.code.toString();
   const errors = res.errors ?? [];
-  if (errors.length) { ok = false; console.log("PARSE ERRORS:", errors.map(e=>e.message||JSON.stringify(e)).join("\n")); }
-  else console.log("LIGHTNING CSS: parsed OK, no errors.");
+  if (errors.length) {
+    ok = false;
+    console.log("PARSE ERRORS:", errors.map((e) => e.message || JSON.stringify(e)).join("\n"));
+  } else console.log("LIGHTNING CSS: parsed OK, no errors.");
   const checks = [
     ["touch-targets layer", /@layer touch-targets/],
     ["coarse-pointer media query", /@media \(any-pointer: coarse\)/],
@@ -24,9 +26,9 @@ try {
     ["base layer still present", /@layer base/],
   ];
   for (const [name, re] of checks) console.log(`${re.test(out) ? "PASS" : "FAIL"}  ${name}`);
-  if (!checks.every(([,re])=>re.test(out))) ok = false;
+  if (!checks.every(([, re]) => re.test(out))) ok = false;
   // Layer order sanity: touch-targets must be its own layer, not nested in base
-  const layers = [...out.matchAll(/@layer\s+([a-z-]+)/g)].map(m=>m[1]);
+  const layers = [...out.matchAll(/@layer\s+([a-z-]+)/g)].map((m) => m[1]);
   console.log("layers seen:", layers.join(", "));
 } catch (e) {
   ok = false;

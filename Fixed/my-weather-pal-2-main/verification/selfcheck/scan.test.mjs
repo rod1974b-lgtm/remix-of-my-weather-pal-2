@@ -41,8 +41,15 @@ const files = [];
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
     let st;
-    try { st = statSync(p); } catch { continue; }
-    if (st.isDirectory()) { if (f !== "node_modules") walk(p); continue; }
+    try {
+      st = statSync(p);
+    } catch {
+      continue;
+    }
+    if (st.isDirectory()) {
+      if (f !== "node_modules") walk(p);
+      continue;
+    }
     if (/[.](tsx?|ts)$/.test(f) && !/[.]test[.]tsx?$/.test(f)) files.push(p);
   }
 })(SRC);
@@ -115,7 +122,9 @@ const radarShadowing = radarBareCalls.filter((s) => radarOwnedKeys.has(s.key));
 // ---------------------------------------------------------------------------
 // 5. Report.
 // ---------------------------------------------------------------------------
-console.log(`call sites: ${sites.length}  distinct keys: ${byKey.size}  dynamic-key calls: ${dynamicCount}`);
+console.log(
+  `call sites: ${sites.length}  distinct keys: ${byKey.size}  dynamic-key calls: ${dynamicCount}`,
+);
 console.log(`resolve via translation stack (en): ${ok.length}`);
 console.log(`missing + no inline fallback (WOULD RENDER RAW): ${missingNoFallback.length}`);
 console.log(`missing + inline fallback (English-only): ${missingWithFallback.length}`);

@@ -1,0 +1,529 @@
+// src/lib/promoCodes.ts
+// Offline Hash-list verifier - NO SECRET, NO BACKEND, NO ENV NEEDED.
+export async function computeCodeHash(code) {
+  const enc = new TextEncoder();
+  const buf = await window.crypto.subtle.digest("SHA-256", enc.encode(code.trim().toUpperCase()));
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+function isCodeAlreadyClaimed(codeHash) {
+  try {
+    return localStorage.getItem(`weather:claimed_code:${codeHash}`) === "true";
+  } catch {
+    return false;
+  }
+}
+/**
+ * Map a promo tier name to its tier id.
+ *
+ * P2 fix: this used to fall through to `party_pack_root_beer_tier` for ANY string
+ * it did not recognise — unlimited slots plus a lifetime grant. A typo in a code
+ * entry, or a tier name added to the hash table without adding a line here, handed
+ * out the most expensive tier. An unknown tier now returns null and the caller
+ * refuses the redemption.
+ */
+function tierIdForTier(tier) {
+  if (!tier) return null;
+  const normalised = tier.trim().toLowerCase();
+  if (normalised === "small root beer") return "small_root_beer_tier";
+  if (normalised === "medium root beer") return "medium_root_beer_tier";
+  if (normalised === "large root beer") return "large_root_beer_tier";
+  if (normalised === "party pack root beer") return "party_pack_root_beer_tier";
+  return null;
+}
+/**
+ * Normalise a code the same way in every place it is hashed.
+ *
+ * P2 fix: verifyPromoCode() hashed `code.trim().toUpperCase().replace(/\s+/g,"")`
+ * but claimPromoCode() hashed `rawCode.trim().toUpperCase()` WITHOUT the whitespace
+ * strip, so "WPL LARGE ABC" and "WPLLARGEABC" produced different claimed-code keys.
+ * The first check said 'not yet used', the claim recorded a different key, and the
+ * same code could be redeemed again. One function, used by both paths.
+ */
+export function normalizePromoCode(rawCode) {
+  return String(rawCode ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+}
+/**
+ * Last instant of a `YYYY-MM-DD` calendar date **in the user's own timezone**.
+ *
+ * P2 fix: the expiry check used `entry.redeemBy + "T23:59:59Z"`, i.e. midnight UTC.
+ * For an Asia/Bangkok user (UTC+7) a "redeemBy: 2026-12-24" code stopped working at
+ * 06:59 on 25 December — they had the whole of the 24th but none of the 25th, and a
+ * New York user got none of their 24th evening. The date is a calendar deadline, so
+ * it should mean the end of *their* day.
+ *
+ * The Y/M/D is taken from the STRING itself, not from `Date.parse(...)` viewed in
+ * the local zone. Reading the instant back is wrong: `Date.parse("2026-12-24")` is
+ * UTC midnight, which in New York renders as the evening of 23 December, so an
+ * Intl round-trip would silently move a western user's deadline a whole day earlier.
+ * Parsing the literal is unambiguous.
+ */
+const CALENDAR_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})/;
+export function endOfDayLocal(calendarDate) {
+  const m = CALENDAR_DATE_RE.exec(String(calendarDate ?? "").trim());
+  if (m) {
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const localEnd = new Date(year, month - 1, day, 23, 59, 59, 999);
+      const ms = localEnd.getTime();
+      if (!Number.isNaN(ms)) return ms;
+    }
+  }
+  // Anything else (a full ISO timestamp, or an unexpected format): take the instant
+  // and give it the rest of that UTC day, which is no worse than the old behaviour.
+  const base = Date.parse(String(calendarDate ?? ""));
+  return Number.isNaN(base) ? NaN : base + 24 * 60 * 60 * 1000 - 1;
+}
+export const VALID_CODE_HASHES = {
+  // ===== PARTY PACK - KEEP AS IS - ALREADY WORKING =====
+  "219349f74b014c3c39a19e4e708f1f8b246d2bd422eec843b1463de496739976": {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  "45606187aef68e7d0820fce1374b0969159557cd1802b8290536b32dea4f4e27": {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  f651faa2de74277093cccfcd8fa2978a17cc50e2517e69ab1c0f0a0bbfb5a22b: {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  "287268b03c4ecbc30eb8f01e54a21a80c80cc32ad6e50b6697bc190136d408fa": {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  ac3a96f7a9f2e841e8fabcad62c0383eae06674aba509aa98fcaed72a4322b60: {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  "44cb369a2c9bc71a9731015e89f4d3a974bc3a96ff958575feb303c3345d9455": {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  b53d3c067be183d05f9d859bde11fa928f2088f86bce97c0f029e6f15d4f7267: {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  "3516345c58afb7be2a8960d601ce1444afd14a76e670bcdf9403e0ec60f86753": {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  "1f5084ad19205406bc814358aae1025e25e2645b5d4d2ad07b53a472870fe18b": {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  ada517a04dcfb9db178905648c8ff0973fd900094d52551c04873eee2f0eedc3: {
+    plan: "PARTY",
+    campaign: "PARTY",
+    tier: "Party Pack Root Beer",
+    slots: "Unlimited",
+    adFree: "FOREVER",
+    redeemBy: "2026-12-24",
+  },
+  // ===== SMALL ROOT BEER - $1.00 / 2 slots / 0 days ad-free =====
+  "57216b7c780277541405ede967dae8624643b81c41ba13e308faffd7de391baf": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "4024bb5c8bd389f68532bf6cb83b67a75c5943599aac254a4f50c55768e3b4fd": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "8ee571a044a97b48eedaa25ef9df2740e209a8ba81e38221b68dff3cba165024": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "85041e04b5a587dfbf90bbe65315a7bfe01f0cbc4334cae54cac4c6867f269c8": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  a4ba6804322ac2318f8ca07e50a2081014c0a970f26e8768253e47f4f9d03582: {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "4af5041537f45bb413be5d80372fc370cbab8443d432a799acc603f58258fcbd": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "54f87709fd8979033c3ec1601bf58619771cb2ca26047922dbf4660343d9335a": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "47bd6a13105b6c143da35e799be859a163e81a254945972ee5f8b9f697506cc8": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "5f26b2c6a9f3fdcb551413826b549082a43aa92578adbd28334128ac22cb740b": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  "6e017819139acdcafa615bc70dcdd813ef17c7a5547d9b2988a6b7953997f3cf": {
+    plan: "SMALL",
+    campaign: "SMALL",
+    tier: "Small Root Beer",
+    slots: "2",
+    adFree: "0 days",
+    redeemBy: "2026-12-24",
+  },
+  // ===== MEDIUM ROOT BEER - $3.00 / 4 slots / 30 days ad-free =====
+  "0ad37f79941a035a3942f7675254a5dfa0d6f95b1f2d3f93388c03a7193fc90d": {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  c2c4bf759057773b49a00092249c2700f920f120916311264320cfce9bfc6f3e: {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  fe6508fc12162f18c38ff5d62790cc42889bba98ebb2c11668a458bf60174eff: {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  "214803b0a3a771f796cece45348dd77d845f1cf61172167a23f3e1c17bcbd4a3": {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  dd1e35dbfbe822ec40615d30f3f6679e66da35b72861a644caff94c1b51e895c: {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  c9df71d4af034333e8c9ddcb59a6f45b97d5d9655a55d45bfbab69854c8348b5: {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  "5170714359e1dfe4aea294a0dee4aee65dfda5ec04e6464c8ba4119dce9c1e59": {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  efc53ca7765f274924759d462eccbea57d8333c521cc58fec6af03c618972c2a: {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  "1da0f64a9336081938e2a17420a11211ccacf3742d046ef1f1a75435c5e9eea3": {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  f44e393571e037f099de40b4a9e6861b74099f84a9c672d766ba142b889d90fa: {
+    plan: "MEDIUM",
+    campaign: "MEDIUM",
+    tier: "Medium Root Beer",
+    slots: "4",
+    adFree: "30 days",
+    redeemBy: "2026-12-24",
+  },
+  // ===== LARGE ROOT BEER - $5.00 / 6 slots / 365 days ad-free =====
+  "84468fa9cad6652c33737deeda265b1900d8f287ff92b14e8c7c212c20f6613a": {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  "9b5b1dce49f7e7cceb90efed21c7c127ae2b9780af5804cec67803b8fdf7156d": {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  c1e9ba6bb42414e7788f57b73c72c1d68b04062a8d548defd224e473c2d72bbd: {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  b2207c074ed777081aa4302fa401d980c270b9c35777ea8ee498346164f96977: {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  "5b3c90f7f86e82d1f71bd484d2e1aad5e2a12f377f3e87b5b1c5ca4c42ed00ff": {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  bfa829906107868421243cab8cee702bcd5096f1357a3f6b50833c6e8706f78b: {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  "65d0636139b3970b47b5ef54ccd6567fee90389e43f6d8ac0459041641825065": {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  "7ff912fc388a57f9ffa0ec89cab32cfb8352e4a9c33cdf775f827d713c78bc8d": {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  "0aad0ba92dbe601829559570fba428acae0ecb0f5a5108e4c36cad47736cde6b": {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+  d5c6ffdc083bd8bfc7b6ad0d18deb9415e65cc143bdb1d3fde85c144f5632219: {
+    plan: "LARGE",
+    campaign: "LARGE",
+    tier: "Large Root Beer",
+    slots: "6",
+    adFree: "365 days",
+    redeemBy: "2026-12-24",
+  },
+};
+export async function verifyPromoCode(rawCode, expectedTier) {
+  const code = normalizePromoCode(rawCode);
+  const hash = await computeCodeHash(code);
+  if (isCodeAlreadyClaimed(hash)) {
+    return { valid: false, message: "This code has already been used." };
+  }
+  const entry = VALID_CODE_HASHES[hash];
+  if (!entry) {
+    return { valid: false, message: "Invalid promo code." };
+  }
+  if (Date.now() > endOfDayLocal(entry.redeemBy)) {
+    return { valid: false, message: "Giveaway / Party Pack has ended" };
+  }
+  if (expectedTier && entry.tier !== expectedTier) {
+    return { valid: false, message: `This code is for ${entry.tier}, not ${expectedTier}.` };
+  }
+  return {
+    valid: true,
+    isLifetime: entry.plan === "PARTY" || entry.plan === "LI",
+    formattedDate: entry.redeemBy,
+    plan: entry.plan,
+    campaign: entry.campaign,
+    tier: entry.tier,
+    slots: entry.slots,
+    adFree: entry.adFree,
+    redeemBy: entry.redeemBy,
+  };
+}
+export async function claimPromoCode(rawCode, expectedTier) {
+  const check = await verifyPromoCode(rawCode, expectedTier);
+  if (!check.valid) return { success: false, message: check.message || "Invalid promo code." };
+  // Must be the SAME normalisation verifyPromoCode() used, or the "already used"
+  // guard below records a different key than the one the check looked up.
+  const codeHash = await computeCodeHash(normalizePromoCode(rawCode));
+  if (isCodeAlreadyClaimed(codeHash)) {
+    return { success: false, message: "This code has already been used." };
+  }
+  // Hoisted into a local so the guard below NARROWS it. `PromoValidationResult.tier`
+  // is optional, and TypeScript cannot infer "tier was valid" from the fact that
+  // tierIdForTier() returned a tier id - so writing check.tier straight into
+  // localStorage is a `string | undefined` error. The guard is also the honest one:
+  // a code that validated without a tier name must not be claimed at all.
+  const tierName = check.tier;
+  const tierId = tierIdForTier(tierName);
+  if (!tierId || !tierName) {
+    // Unrecognised tier name in the hash table. Previously this fell through to the
+    // Party Pack tier — unlimited slots and a lifetime ad-free grant.
+    return {
+      success: false,
+      message: "This code's tier is not recognised. Contact the organiser.",
+    };
+  }
+  try {
+    // Core package - what the UI should read
+    localStorage.setItem("weather:pro_tier", tierName);
+    localStorage.setItem(
+      "weather:pro_slots",
+      check.slots == null ? "Unlimited" : String(check.slots),
+    );
+    localStorage.setItem("weather:pro_adfree", check.adFree || "FOREVER");
+    localStorage.setItem("weather:pro_plan", check.plan || "PARTY");
+    localStorage.setItem("weather:pro_tier_id", tierId);
+    localStorage.setItem("weather:pro_unlocked", "true");
+    // Per-tier unlock key - so each tier unlocks its own package
+    localStorage.setItem(`weather:monetization:${tierId}`, "true");
+    localStorage.setItem(`weather:unlocked:${tierId}`, "true");
+    // P2 fix: `weather:pro_until` is shared with monetization.ts, which writes it
+    // as epoch milliseconds. This writer used to store a bare calendar date, and the
+    // reader did Number(raw) on it — NaN, no expiry, ad-free forever. Everything
+    // here now writes epoch milliseconds so both writers agree.
+    // Lifetime grants clear the key entirely, which is how "no expiry" is expressed.
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    if (check.isLifetime || check.tier === "Party Pack Root Beer") {
+      localStorage.setItem("weather:monetization:party_pack_root_beer_tier", "true");
+      localStorage.setItem("weather:pro_lifetime", "true");
+      localStorage.removeItem("weather:pro_until"); // no expiry = lifetime
+      localStorage.setItem("weather:adfree", "true");
+      localStorage.setItem("weather:pro_adfree", "FOREVER");
+    } else if (check.adFree?.toLowerCase().includes("30")) {
+      localStorage.setItem("weather:pro_until", String(Date.now() + 30 * DAY_MS));
+      localStorage.setItem("weather:adfree", "true");
+      localStorage.removeItem("weather:pro_lifetime");
+    } else if (check.adFree?.toLowerCase().includes("365")) {
+      localStorage.setItem("weather:pro_until", String(Date.now() + 365 * DAY_MS));
+      localStorage.setItem("weather:adfree", "true");
+      localStorage.removeItem("weather:pro_lifetime");
+    } else {
+      // Small - 2 slots, 0 days ad-free
+      localStorage.setItem("weather:adfree", "false");
+      localStorage.removeItem("weather:pro_lifetime");
+      localStorage.removeItem("weather:pro_until");
+    }
+    localStorage.setItem(`weather:claimed_code:${codeHash}`, "true");
+    window.dispatchEvent(
+      new CustomEvent("weather:pro-unlocked", {
+        detail: {
+          plan: check.plan,
+          tier: check.tier,
+          tierId,
+          slots: check.slots,
+          adFree: check.adFree,
+        },
+      }),
+    );
+  } catch {
+    /* intentionally ignored */
+  }
+  return {
+    success: true,
+    message: `${check.tier} unlocked. This code is now deactivated.`,
+    tierId,
+  };
+}
+export async function redeemPromoCode(inputCode, expectedTier) {
+  const res = await claimPromoCode(inputCode, expectedTier);
+  return {
+    success: res.success,
+    message: res.message,
+    tierId: res.tierId || tierIdForTier(expectedTier),
+  };
+}

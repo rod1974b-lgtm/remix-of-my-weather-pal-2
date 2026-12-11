@@ -21,6 +21,21 @@ rem    in scratch folders under %TEMP%. The junction is removed with
 rem    plain rmdir before the scratch folder is removed, and stage
 rem    7 re-checks that Fixed\node_modules still exists afterwards.
 rem
+rem  WHAT CHANGED ON 2026-12-10 (read this before trusting any number here)
+rem    Stage 3 reported 2,577 eslint errors. 2,570 of them were prettier asking for
+rem    an Insert-LF on EVERY line of ten files whose copies on disk end lines with
+rem    CR+LF. Those same files' git blobs were already LF, so CI on a fresh clone,
+rem    and Lovable, never saw one of those errors. Stage 1 now normalises line
+rem    endings in the scratch copy and stage 1b reports the CRLF on your disk, so
+rem    the lint number measures the same bytes a fresh checkout would have.
+rem
+rem    Stage 6 used to run its negative control against 'git show HEAD:public\sw.js'.
+rem    Once the fixed worker was committed (dd39852, 2026-12-09) HEAD held good code
+rem    and the control could no longer fail, so the script printed 'NEGATIVE CONTROL
+rem    FAILED - the harness passed broken code' while nothing was broken. It now runs
+rem    against a checked-in known-bad fixture, which stays a real control whatever
+rem    you commit.
+rem
 rem  cmd.exe needs CRLF line endings and ASCII only. Verified with
 rem  Fixed\tools\audit_bats.mjs. If you edit this file, re-run
 rem  Fixed\tools\sim_bat_selftest.mjs and audit_bats.mjs afterwards.
@@ -34,6 +49,7 @@ set "FIXED=%HERE%..\my-weather-pal-2-main"
 set "APPTREE=%TEMP%\mwp-rootcheck-app"
 set "PWATREE=%TEMP%\mwp-rootcheck-pwa"
 set "NEGTREE=%TEMP%\mwp-rootcheck-neg"
+set "NEGFIX=%FIXED%\verification\pwa\negative-control\sw-single-cache.js"
 set "TSCLOG=%TEMP%\mwp-root-tsc.txt"
 set "LINTLOG=%TEMP%\mwp-root-eslint.txt"
 set "PRELOG=%TEMP%\mwp-root-prettier.txt"
@@ -91,6 +107,11 @@ copy /y "%ROOT%\.prettierrc" "%APPTREE%\" >nul
 copy /y "%ROOT%\.prettierignore" "%APPTREE%\" >nul
 copy /y "%ROOT%\vite.config.ts" "%APPTREE%\" >nul
 copy /y "%ROOT%\vitest.config.ts" "%APPTREE%\" >nul
+rem Line endings first, before any check. Ten root files carry CR+LF on disk while
+rem their git blobs are LF, so prettier flags every single line of them. Without
+rem this, stage 3 reports thousands of errors CI and Lovable cannot see.
+node "%HERE%normalize-eol.mjs" "%APPTREE%" --quiet
+if errorlevel 1 echo   [WARN] line-ending normalisation did not finish - counts may be inflated
 mklink /J "%APPTREE%\node_modules" "%FIXED%\node_modules" >nul
 if errorlevel 1 (
   echo [FAIL] mklink /J failed - cannot borrow the toolchain
@@ -110,6 +131,18 @@ mkdir "%NEGTREE%\verification\pwa"
 mkdir "%NEGTREE%\public"
 copy /y "%FIXED%\verification\pwa\sw-behaviour.check.mjs" "%NEGTREE%\verification\pwa\" >nul
 echo   scratch ready
+echo.
+echo [1b/8] Line endings actually on disk in root (report only, nothing written)
+node "%HERE%normalize-eol.mjs" "%ROOT%\src" --check > "%TEMP%\mwp-eol.txt" 2>&1
+if errorlevel 1 (
+  echo   NOTE - these root files carry CRLF on disk. Their git blobs may already be LF,
+  echo   so a fresh checkout (what CI and Lovable build) would not show them.
+  type "%TEMP%\mwp-eol.txt"
+  echo   To fix the working copy: node "%HERE%normalize-eol.mjs" "%ROOT%\src"
+  echo   or once at the repo root: git add --renormalize .
+) else (
+  echo   [PASS] root src line endings match what git stores
+)
 
 rem ============================================================
 rem [2/8] typecheck - root's own tsconfig
@@ -203,34 +236,91 @@ popd
 
 rem ================================================================
 rem [6/8] NEGATIVE CONTROL - a check that cannot fail proves nothing
-rem Same harness, run against the sw.js that is COMMITTED at HEAD:
-rem one shared cache, the eviction defect this suite exists to catch.
-rem It MUST fail. If it passes, the harness is broken and the PASS in
-rem stage 5 is meaningless. Uses read-only git (git show) only - never
-rem status, add or commit, because those leave a .git\index.lock that
-rem only you can delete.
+rem Same harness, run against a known-bad worker: the pre-fix public\sw.js
+rem that used ONE cache and cache.addAll(), i.e. the eviction defect this
+rem suite exists to catch. It is checked in at
+rem   Fixed\my-weather-pal-2-main\verification\pwa\negative-control\
+rem   sw-single-cache.js
+rem because "git show HEAD:public\sw.js" stopped working as the bad sample on
+rem 2026-12-09: dd39852 committed the FIXED worker, so HEAD held good code and
+rem the control could no longer fail - the script then blamed the harness.
+rem A fixture cannot drift with your commits. It MUST fail; if it passes, the
+rem PASS in stage 5 is meaningless.
 rem ================================================================
 echo.
-echo [6/8] Negative control - HEAD's committed sw.js must FAIL
-pushd "%ROOT%"
-git show HEAD:public/sw.js > "%NEGTREE%\public\sw.js" 2>nul
-popd
-if not exist "%NEGTREE%\public\sw.js" (
-  echo [SKIP] git show HEAD:public/sw.js unavailable
-  echo        run this from a git clone, or read the note below
+echo [6/8] Negative control - a known-bad worker must FAIL
+echo   The fixture is the real pre-fix worker, extracted from commit bd13d38.
+if not exist "%NEGFIX%" (
+  echo [SKIP] fixture missing at "%NEGFIX%"
+  set "FAIL=1"
 ) else (
-  pushd "%NEGTREE%"
-  node verification\pwa\sw-behaviour.check.mjs > "%TEMP%\mwp-sw-neg.txt" 2>&1
-  set "RC=!errorlevel!"
-  popd
-  if not "!RC!"=="0" (
-    echo [PASS] harness genuinely fails on the old single-cache worker
-  ) else (
-    echo [FAIL] NEGATIVE CONTROL FAILED - the harness passed broken code
-    type "%TEMP%\mwp-sw-neg.txt"
+  copy /y "%NEGFIX%" "%NEGTREE%\public\sw.js" >nul
+  if not exist "%NEGTREE%\public\sw.js" (
+    echo [SKIP] could not stage the fixture into "%NEGTREE%"
     set "FAIL=1"
+  ) else (
+    pushd "%NEGTREE%"
+    node verification\pwa\sw-behaviour.check.mjs > "%TEMP%\mwp-sw-neg.txt" 2>&1
+    set "RC=!errorlevel!"
+    popd
+    if not "!RC!"=="0" (
+      echo [PASS] harness genuinely fails on the old single-cache worker
+      findstr /c:"FAILURE" "%TEMP%\mwp-sw-neg.txt"
+    ) else (
+      echo [FAIL] NEGATIVE CONTROL FAILED - the harness passed broken code
+      type "%TEMP%\mwp-sw-neg.txt"
+      set "FAIL=1"
+    )
   )
 )
+rem Informational only: what HEAD currently holds, so you can see whether the four-cache
+rem worker sitting in root has actually been committed. Lovable builds the commit.
+pushd "%ROOT%"
+git show HEAD:public/sw.js > "%TEMP%\mwp-sw-head.txt" 2>nul
+popd
+if exist "%TEMP%\mwp-sw-head.txt" (
+  findstr /c:"SHELL_CACHE" "%TEMP%\mwp-sw-head.txt" >nul 2>&1
+  if errorlevel 1 (
+    echo   HEAD's committed sw.js is still the OLD single-cache version.
+  ) else (
+    echo   HEAD's committed sw.js already declares the four caches.
+  )
+)
+rem ================================================================
+
+rem [6b/8] THE TOOLS THEMSELVES - do they even parse?
+
+rem A tool that fails at parse time produces NO output. The .bat wrapper then sees a
+
+rem missing STATE file and reuses the value from the PREVIOUS run. That is how
+
+rem Fixed\root-tools\resolve-remote-changes.mjs sat broken: two "const state" in one
+
+rem scope, "Identifier 'state' has already been declared", and PULL_PUSH.bat reported a
+
+rem bogus merge state. No existing check could see it - eslint in root ignores Fixed\,
+
+rem tsconfig does not include .mjs, and the harnesses only test the app.
+
+echo.
+
+echo [6b/8] Tool scripts - syntax and usability check
+
+node "%FIXED%\..\tools\check-tools.mjs"
+
+if errorlevel 1 (
+
+  echo [FAIL] one or more tool scripts cannot run - fix them before trusting any number above
+
+  set "FAIL=1"
+
+) else (
+
+  echo [PASS] all tool scripts parse and respond to their wrappers
+
+)
+
+
 
 rem ================================================================
 rem [7/8] config guard - eslint must ignore Fixed\
@@ -240,7 +330,7 @@ rem entry CI's lint step can never pass no matter what src looks like.
 rem ================================================================
 echo.
 echo [7/8] Config guard - eslint ignores Fixed\
-node "%ROOTTOOLS%\check-eslint-ignores.mjs" "%ROOT%\eslint.config.js" Fixed
+node "%HERE%check-eslint-ignores.mjs" "%ROOT%\eslint.config.js" Fixed
 if errorlevel 1 (
   echo [FAIL] eslint.config.js does not ignore the nested Fixed working copy
   set "FAIL=1"

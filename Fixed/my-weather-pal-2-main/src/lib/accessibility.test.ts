@@ -116,9 +116,9 @@ describe("Accessibility Audit", () => {
       container.innerHTML = `
         <button>Focusable button</button>
         <a href="#">Focusable link</a>
-        <input type="text" />
-        <select><option>Option</option></select>
-        <textarea></textarea>
+        <input type="text" aria-label="City" />
+        <select aria-label="Units"><option>Option</option></select>
+        <textarea aria-label="Notes"></textarea>
       `;
       const results = await axe.run(container);
       // These elements should be keyboard accessible by default

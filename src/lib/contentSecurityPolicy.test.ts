@@ -15,8 +15,18 @@ describe("page bootstrap security", () => {
   });
 
   it("allows all weather data providers used by the app", () => {
-    const connects = buildCspHeader(["first-script-hash"]).split("; ").find((directive) => directive.startsWith("connect-src "));
-    for (const host of ["api.open-meteo.com", "geocoding-api.open-meteo.com", "air-quality-api.open-meteo.com", "api.rainviewer.com", "photon.komoot.io", "api.bigdatacloud.net", "data.tmd.go.th"]) {
+    const connects = buildCspHeader(["first-script-hash"])
+      .split("; ")
+      .find((directive) => directive.startsWith("connect-src "));
+    for (const host of [
+      "api.open-meteo.com",
+      "geocoding-api.open-meteo.com",
+      "air-quality-api.open-meteo.com",
+      "api.rainviewer.com",
+      "photon.komoot.io",
+      "api.bigdatacloud.net",
+      "data.tmd.go.th",
+    ]) {
       expect(connects).toContain(`https://${host}`);
     }
   });

@@ -30,7 +30,15 @@
  * the menu's Size/Card-style controls.
  */
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
@@ -119,7 +127,11 @@ function check(name, condition, detail) {
 }
 
 function eq(name, actual, expected) {
-  return check(name, actual === expected, `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  return check(
+    name,
+    actual === expected,
+    `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -145,14 +157,22 @@ function runAssertions(m, label) {
 
   // ---- S4: alert config. This is the user-facing bug, so it gets the most cases.
   store.clear();
-  eq(`${label}: alert config absent -> defaults`, JSON.stringify(m.alertStore.loadConfig()), JSON.stringify(m.alertTypes.DEFAULT_CONFIG));
+  eq(
+    `${label}: alert config absent -> defaults`,
+    JSON.stringify(m.alertStore.loadConfig()),
+    JSON.stringify(m.alertTypes.DEFAULT_CONFIG),
+  );
 
   // A user turned OFF thunderstorm alerts and sound. That must survive a reload.
   store.setItem(K.alert, JSON.stringify({ notifyThunderstorm: false, soundEnabled: false }));
   const loaded = m.alertStore.loadConfig();
   eq(`${label}: saved notifyThunderstorm=false survives`, loaded.notifyThunderstorm, false);
   eq(`${label}: saved soundEnabled=false survives`, loaded.soundEnabled, false);
-  eq(`${label}: unsaved field keeps default`, loaded.notifyRain, m.alertTypes.DEFAULT_CONFIG.notifyRain);
+  eq(
+    `${label}: unsaved field keeps default`,
+    loaded.notifyRain,
+    m.alertTypes.DEFAULT_CONFIG.notifyRain,
+  );
   eq(`${label}: result has exactly the 8 keys`, Object.keys(loaded).length, 8);
 
   // Legacy double-encoding (a JSON string stored inside a JSON string).
@@ -161,10 +181,18 @@ function runAssertions(m, label) {
 
   // Hostile / corrupt payloads must fall back, never spread garbage into state.
   store.setItem(K.alert, JSON.stringify("just a string"));
-  eq(`${label}: string payload -> defaults`, JSON.stringify(m.alertStore.loadConfig()), JSON.stringify(m.alertTypes.DEFAULT_CONFIG));
+  eq(
+    `${label}: string payload -> defaults`,
+    JSON.stringify(m.alertStore.loadConfig()),
+    JSON.stringify(m.alertTypes.DEFAULT_CONFIG),
+  );
 
   store.setItem(K.alert, JSON.stringify(["a", "b"]));
-  eq(`${label}: array payload -> defaults`, JSON.stringify(m.alertStore.loadConfig()), JSON.stringify(m.alertTypes.DEFAULT_CONFIG));
+  eq(
+    `${label}: array payload -> defaults`,
+    JSON.stringify(m.alertStore.loadConfig()),
+    JSON.stringify(m.alertTypes.DEFAULT_CONFIG),
+  );
 
   store.setItem(K.alert, JSON.stringify({ notifyThunderstorm: "false", notifyWind: 1 }));
   const coerced = m.alertStore.loadConfig();
@@ -172,7 +200,11 @@ function runAssertions(m, label) {
   eq(`${label}: non-boolean field rejected (number 1)`, coerced.notifyWind, true);
 
   store.setItem(K.alert, "{ not json");
-  eq(`${label}: malformed JSON -> defaults`, JSON.stringify(m.alertStore.loadConfig()), JSON.stringify(m.alertTypes.DEFAULT_CONFIG));
+  eq(
+    `${label}: malformed JSON -> defaults`,
+    JSON.stringify(m.alertStore.loadConfig()),
+    JSON.stringify(m.alertTypes.DEFAULT_CONFIG),
+  );
 
   // saveConfig must write a value loadConfig can read back.
   store.clear();
@@ -195,10 +227,21 @@ function runAssertions(m, label) {
   // "nothing was stored", not the leftover value from the line above.
   store.clear();
   m.alertStore.setLastNotified(Date.now() + 86_400_000);
-  eq(`${label}: setLastNotified rejects a future value (key stays absent)`, store.getItem(K.lastNotified), null);
+  eq(
+    `${label}: setLastNotified rejects a future value (key stays absent)`,
+    store.getItem(K.lastNotified),
+    null,
+  );
   m.alertStore.setLastNotified(Date.now() - 1000);
-  check(`${label}: setLastNotified accepts a valid value`, /^\d+$/.test(store.getItem(K.lastNotified) ?? ""));
-  eq(`${label}: setLastNotified round-trips through getLastNotified`, m.alertStore.getLastNotified() > 0, true);
+  check(
+    `${label}: setLastNotified accepts a valid value`,
+    /^\d+$/.test(store.getItem(K.lastNotified) ?? ""),
+  );
+  eq(
+    `${label}: setLastNotified round-trips through getLastNotified`,
+    m.alertStore.getLastNotified() > 0,
+    true,
+  );
   store.clear();
   m.alertStore.setLastNotified(Number.NaN);
   eq(`${label}: setLastNotified rejects NaN`, store.getItem(K.lastNotified), null);
@@ -207,11 +250,17 @@ function runAssertions(m, label) {
   store.setItem(K.card, "glass-vibrant");
   eq(`${label}: valid card style`, m.cards.readCardStyle(K.card), "glass-vibrant");
   store.setItem(K.card, "javascript:alert(1)");
-  eq(`${label}: junk card style -> default`, m.cards.readCardStyle(K.card), m.cards.DEFAULT_CARD_STYLE);
+  eq(
+    `${label}: junk card style -> default`,
+    m.cards.readCardStyle(K.card),
+    m.cards.DEFAULT_CARD_STYLE,
+  );
   store.setItem(K.card, " glass-dark ");
   eq(`${label}: padded valid card style`, m.cards.readCardStyle(K.card), "glass-dark");
-  check(`${label}: card allow-list covers every style in cardStyles`,
-    m.cards.ALLOWED_CARD_STYLES.length === Object.keys(m.cards.cardStyles).length);
+  check(
+    `${label}: card allow-list covers every style in cardStyles`,
+    m.cards.ALLOWED_CARD_STYLES.length === Object.keys(m.cards.cardStyles).length,
+  );
 
   // The font-size defect: AppMenu writes px, __root accepted only %. Both must work now.
   for (const v of ["14px", "16px", "18px", "100%", "115%", "130%"]) {
@@ -220,14 +269,26 @@ function runAssertions(m, label) {
   }
   for (const bad of ["900px", "1px", "50%", "expression(alert(1))", "larger"]) {
     store.setItem(K.font, bad);
-    eq(`${label}: font value ${JSON.stringify(bad)} rejected -> default`, m.schema.readFontSize(K.font), m.schema.DEFAULT_FONT_SIZE);
+    eq(
+      `${label}: font value ${JSON.stringify(bad)} rejected -> default`,
+      m.schema.readFontSize(K.font),
+      m.schema.DEFAULT_FONT_SIZE,
+    );
   }
 
   // ---- S4: sky theme (allow-list shared with the menu now)
   eq(`${label}: legacy sky spelling "fog" -> mist-day`, m.sky.normalizeSkyPref("fog"), "mist-day");
   eq(`${label}: legacy "cloudy" -> cloudy-day`, m.sky.normalizeSkyPref("cloudy"), "cloudy-day");
-  eq(`${label}: unknown sky value -> auto`, m.sky.normalizeSkyPref("url(javascript:alert(1))"), "auto");
-  eq(`${label}: non-string sky value -> auto`, m.sky.normalizeSkyPref({ scheme: "clear-day" }), "auto");
+  eq(
+    `${label}: unknown sky value -> auto`,
+    m.sky.normalizeSkyPref("url(javascript:alert(1))"),
+    "auto",
+  );
+  eq(
+    `${label}: non-string sky value -> auto`,
+    m.sky.normalizeSkyPref({ scheme: "clear-day" }),
+    "auto",
+  );
   store.clear();
   store.setItem(K.skyLegacyScheme, "clear-night");
   eq(`${label}: readSkyPref falls back to legacy key`, m.sky.readSkyPref(), "clear-night");
@@ -237,7 +298,11 @@ function runAssertions(m, label) {
   // call site used (sky-theme, sky-scheme, sky-pref) - instead of being accepted
   // verbatim as the old code did.
   store.setItem(K.sky, "not-a-sky-value");
-  eq(`${label}: invalid current key falls back to valid legacy key`, m.sky.readSkyPref(), "clear-night");
+  eq(
+    `${label}: invalid current key falls back to valid legacy key`,
+    m.sky.readSkyPref(),
+    "clear-night",
+  );
   store.clear();
   store.setItem(K.sky, "not-a-sky-value");
   store.setItem(K.skyLegacyScheme, "broken");
@@ -260,29 +325,55 @@ function runAssertions(m, label) {
     ["//images.unsplash.com/photo-1", false],
     ["file:///etc/passwd", false],
     ["/bg.png), url(javascript:alert(1)", false],
-    ["/bg.png\" onerror=\"alert(1)", false],
+    ['/bg.png" onerror="alert(1)', false],
     ["/bg.png' onerror='alert(1)", false],
     ["/bg.png\njavascript:alert(1)", false],
     ["", false],
     ["   ", false],
   ];
   for (const [value, allowed] of imgCases) {
-    eq(`${label}: isSafeImageRef ${JSON.stringify(value)} -> ${allowed}`, m.schema.isSafeImageRef(value), allowed);
+    eq(
+      `${label}: isSafeImageRef ${JSON.stringify(value)} -> ${allowed}`,
+      m.schema.isSafeImageRef(value),
+      allowed,
+    );
   }
 
   store.clear();
   store.setItem(K.customBg, "data:image/png;base64,iVBORw0KGgo=");
-  eq(`${label}: readImageRef accepts data:image`, m.schema.readImageRef(K.customBg), "data:image/png;base64,iVBORw0KGgo=");
+  eq(
+    `${label}: readImageRef accepts data:image`,
+    m.schema.readImageRef(K.customBg),
+    "data:image/png;base64,iVBORw0KGgo=",
+  );
   store.setItem(K.customBg, "javascript:alert(1)");
   eq(`${label}: readImageRef rejects javascript:`, m.schema.readImageRef(K.customBg), null);
 
   // Cached artwork arrays
-  store.setItem(K.wiki, JSON.stringify(["https://upload.wikimedia.org/a.jpg", "javascript:alert(1)", 42]));
-  eq(`${label}: cached wiki array keeps only safe items`, JSON.stringify(m.schema.readImageRefArray(K.wiki, 15)), JSON.stringify(["https://upload.wikimedia.org/a.jpg"]));
+  store.setItem(
+    K.wiki,
+    JSON.stringify(["https://upload.wikimedia.org/a.jpg", "javascript:alert(1)", 42]),
+  );
+  eq(
+    `${label}: cached wiki array keeps only safe items`,
+    JSON.stringify(m.schema.readImageRefArray(K.wiki, 15)),
+    JSON.stringify(["https://upload.wikimedia.org/a.jpg"]),
+  );
   store.setItem(K.wiki, JSON.stringify("not an array"));
-  eq(`${label}: cached wiki array malformed -> []`, JSON.stringify(m.schema.readImageRefArray(K.wiki, 15)), JSON.stringify([]));
-  store.setItem(K.wiki, JSON.stringify(Array.from({ length: 40 }, (_, i) => `https://upload.wikimedia.org/${i}.jpg`)));
-  eq(`${label}: cached wiki array capped at maxItems`, m.schema.readImageRefArray(K.wiki, 15).length, 15);
+  eq(
+    `${label}: cached wiki array malformed -> []`,
+    JSON.stringify(m.schema.readImageRefArray(K.wiki, 15)),
+    JSON.stringify([]),
+  );
+  store.setItem(
+    K.wiki,
+    JSON.stringify(Array.from({ length: 40 }, (_, i) => `https://upload.wikimedia.org/${i}.jpg`)),
+  );
+  eq(
+    `${label}: cached wiki array capped at maxItems`,
+    m.schema.readImageRefArray(K.wiki, 15).length,
+    15,
+  );
 
   // ---- S4: favorites, element-level validation
   store.clear();
@@ -295,52 +386,137 @@ function runAssertions(m, label) {
   ]);
   const savedFav = JSON.parse(store.getItem(K.fav));
   eq(`${label}: saveFavorites drops invalid entries`, savedFav.length, 1);
-  eq(`${label}: saveFavorites mirrors legacy key`, store.getItem(K.favLegacy), store.getItem(K.fav));
-  store.setItem(K.fav, JSON.stringify([{ name: "Good", lat: 1, lon: 2 }, { name: "Bad", lat: 1 }]));
+  eq(
+    `${label}: saveFavorites mirrors legacy key`,
+    store.getItem(K.favLegacy),
+    store.getItem(K.fav),
+  );
+  store.setItem(
+    K.fav,
+    JSON.stringify([
+      { name: "Good", lat: 1, lon: 2 },
+      { name: "Bad", lat: 1 },
+    ]),
+  );
   eq(`${label}: loadFavorites validates elements`, m.weather.loadFavorites().length, 1);
   // Malformed current key: the legacy mirror (written by saveFavorites above) is the
   // fallback, so the user keeps the list instead of losing it.
   store.setItem(K.fav, "garbage");
-  eq(`${label}: malformed current key falls back to legacy list`, m.weather.loadFavorites().length, 1);
+  eq(
+    `${label}: malformed current key falls back to legacy list`,
+    m.weather.loadFavorites().length,
+    1,
+  );
   store.setItem(K.favLegacy, "garbage");
-  eq(`${label}: both keys malformed -> []`, JSON.stringify(m.weather.loadFavorites()), JSON.stringify([]));
+  eq(
+    `${label}: both keys malformed -> []`,
+    JSON.stringify(m.weather.loadFavorites()),
+    JSON.stringify([]),
+  );
 
   // ---- S2: CSP string
   const policy = m.headers.buildCsp();
   const metaPolicy = m.headers.buildCspMeta();
-  check(`${label}: header policy enforces frame-ancestors`, policy.includes("frame-ancestors 'none'"));
-  check(`${label}: meta policy omits frame-ancestors (ignored in <meta>)`, !metaPolicy.includes("frame-ancestors"));
-  for (const unused of ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"]) {
+  check(
+    `${label}: header policy enforces frame-ancestors`,
+    policy.includes("frame-ancestors 'none'"),
+  );
+  check(
+    `${label}: meta policy omits frame-ancestors (ignored in <meta>)`,
+    !metaPolicy.includes("frame-ancestors"),
+  );
+  for (const unused of [
+    "cdnjs.cloudflare.com",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+    "cdn.jsdelivr.net",
+  ]) {
     check(`${label}: unused host removed from policy: ${unused}`, !policy.includes(unused));
   }
   const imgSrcDir = policy.split(";").find((d) => d.trim().startsWith("img-src"));
-  check(`${label}: img-src is an explicit host list (no blanket https:)`,
-    !!imgSrcDir && !/(^|\s)https:(\s|$)/.test(imgSrcDir), imgSrcDir);
-  for (const host of ["https://*.tile.openstreetmap.org", "https://cdn.rainviewer.com", "https://images.unsplash.com", "https://upload.wikimedia.org"]) {
+  check(
+    `${label}: img-src is an explicit host list (no blanket https:)`,
+    !!imgSrcDir && !/(^|\s)https:(\s|$)/.test(imgSrcDir),
+    imgSrcDir,
+  );
+  for (const host of [
+    "https://*.tile.openstreetmap.org",
+    "https://cdn.rainviewer.com",
+    "https://images.unsplash.com",
+    "https://upload.wikimedia.org",
+  ]) {
     check(`${label}: img-src lists ${host}`, policy.includes(host));
   }
-  for (const host of ["https://api.open-meteo.com", "https://photon.komoot.io", "https://api.bigdatacloud.net", "https://data.tmd.go.th", "https://ai.gateway.lovable.dev", "https://en.wikipedia.org"]) {
+  for (const host of [
+    "https://api.open-meteo.com",
+    "https://photon.komoot.io",
+    "https://api.bigdatacloud.net",
+    "https://data.tmd.go.th",
+    "https://ai.gateway.lovable.dev",
+    "https://en.wikipedia.org",
+  ]) {
     check(`${label}: connect-src lists ${host}`, policy.includes(host));
   }
-  check(`${label}: connect-src lists the artwork hosts saveWallpaper fetches`,
-    policy.includes("https://images.unsplash.com") && policy.includes("https://upload.wikimedia.org"));
-  check(`${label}: script-src has no third-party hosts`,
-    /^script-src 'self' 'unsafe-inline';?$/.test(policy.split(";").find((d) => d.trim().startsWith("script-src"))?.trim() ?? ""));
+  check(
+    `${label}: connect-src lists the artwork hosts saveWallpaper fetches`,
+    policy.includes("https://images.unsplash.com") &&
+      policy.includes("https://upload.wikimedia.org"),
+  );
+  check(
+    `${label}: script-src has no third-party hosts`,
+    /^script-src 'self' 'unsafe-inline';?$/.test(
+      policy
+        .split(";")
+        .find((d) => d.trim().startsWith("script-src"))
+        ?.trim() ?? "",
+    ),
+  );
   check(`${label}: object-src 'none' present`, policy.includes("object-src 'none'"));
-  check(`${label}: base-uri / form-action present`, policy.includes("base-uri 'self'") && policy.includes("form-action 'self'"));
+  check(
+    `${label}: base-uri / form-action present`,
+    policy.includes("base-uri 'self'") && policy.includes("form-action 'self'"),
+  );
 
   // applySecurityHeaders
-  const htmlRes = new Response("<html></html>", { headers: { "content-type": "text/html; charset=utf-8" } });
+  const htmlRes = new Response("<html></html>", {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
   const applied = m.headers.applySecurityHeaders(htmlRes);
-  eq(`${label}: html response gets a CSP header`, typeof applied.headers.get("content-security-policy"), "string");
-  check(`${label}: CSP header enforces frame-ancestors`, (applied.headers.get("content-security-policy") ?? "").includes("frame-ancestors"));
-  check(`${label}: html response gets nosniff`, applied.headers.get("x-content-type-options") === "nosniff");
-  const jsonRes = m.headers.applySecurityHeaders(new Response("{}", { headers: { "content-type": "application/json" } }));
-  eq(`${label}: non-html response gets no CSP`, jsonRes.headers.get("content-security-policy"), null);
-  eq(`${label}: non-html response still gets nosniff`, jsonRes.headers.get("x-content-type-options"), "nosniff");
-  const existing = new Response("x", { headers: { "content-security-policy": "default-src 'none'", "content-type": "text/html" } });
+  eq(
+    `${label}: html response gets a CSP header`,
+    typeof applied.headers.get("content-security-policy"),
+    "string",
+  );
+  check(
+    `${label}: CSP header enforces frame-ancestors`,
+    (applied.headers.get("content-security-policy") ?? "").includes("frame-ancestors"),
+  );
+  check(
+    `${label}: html response gets nosniff`,
+    applied.headers.get("x-content-type-options") === "nosniff",
+  );
+  const jsonRes = m.headers.applySecurityHeaders(
+    new Response("{}", { headers: { "content-type": "application/json" } }),
+  );
+  eq(
+    `${label}: non-html response gets no CSP`,
+    jsonRes.headers.get("content-security-policy"),
+    null,
+  );
+  eq(
+    `${label}: non-html response still gets nosniff`,
+    jsonRes.headers.get("x-content-type-options"),
+    "nosniff",
+  );
+  const existing = new Response("x", {
+    headers: { "content-security-policy": "default-src 'none'", "content-type": "text/html" },
+  });
   const kept = m.headers.applySecurityHeaders(existing);
-  eq(`${label}: an already-set CSP is not overwritten`, kept.headers.get("content-security-policy"), "default-src 'none'");
+  eq(
+    `${label}: an already-set CSP is not overwritten`,
+    kept.headers.get("content-security-policy"),
+    "default-src 'none'",
+  );
 
   // ---- S2: RainViewer payload -> tile URL
   const goodHost = "https://cdn.rainviewer.com";
@@ -353,8 +529,21 @@ function runAssertions(m, label) {
   const validated = m.radar.validateRainViewerPayload(goodPayload);
   check(`${label}: valid RainViewer payload accepted`, validated !== null);
   if (validated) {
-    const tileUrl = m.radar.getRadarTileUrl(validated.host, validated.radar.past[0].path, 7, 100, 60, 2, 1, 1);
-    check(`${label}: tile URL built from validated payload`, tileUrl.startsWith(goodHost + "/tiles/"), tileUrl);
+    const tileUrl = m.radar.getRadarTileUrl(
+      validated.host,
+      validated.radar.past[0].path,
+      7,
+      100,
+      60,
+      2,
+      1,
+      1,
+    );
+    check(
+      `${label}: tile URL built from validated payload`,
+      tileUrl.startsWith(goodHost + "/tiles/"),
+      tileUrl,
+    );
   }
   for (const badHost of [
     "https://cdn.rainviewer.com.evil.test",
@@ -365,18 +554,48 @@ function runAssertions(m, label) {
     "https://cdn.rainviewer.com@evil.test",
   ]) {
     const payload = { ...goodPayload, host: badHost };
-    eq(`${label}: RainViewer host ${JSON.stringify(badHost)} rejected`, m.radar.validateRainViewerPayload(payload), null);
+    eq(
+      `${label}: RainViewer host ${JSON.stringify(badHost)} rejected`,
+      m.radar.validateRainViewerPayload(payload),
+      null,
+    );
   }
-  for (const badPath of ["/../../etc/passwd", "/tiles/..%2f.png", "https://evil.test/tiles/a.png", "/tiles/a.png) x", "/tiles\\a.png"]) {
+  for (const badPath of [
+    "/../../etc/passwd",
+    "/tiles/..%2f.png",
+    "https://evil.test/tiles/a.png",
+    "/tiles/a.png) x",
+    "/tiles\\a.png",
+  ]) {
     const payload = { ...goodPayload, radar: { past: [{ time: 1, path: badPath }], nowcast: [] } };
     // Every frame unsafe -> no usable frames -> the whole payload is rejected, which
     // the caller treats as a failed fetch (keep the last good cached metadata).
-    eq(`${label}: RainViewer payload with unsafe path ${JSON.stringify(badPath)} rejected`, m.radar.validateRainViewerPayload(payload), null);
+    eq(
+      `${label}: RainViewer payload with unsafe path ${JSON.stringify(badPath)} rejected`,
+      m.radar.validateRainViewerPayload(payload),
+      null,
+    );
   }
-  eq(`${label}: getRadarTileUrl returns "" for an unvalidated host`, m.radar.getRadarTileUrl("https://evil.test", "/tiles/a.png", 7, 1, 1), "");
-  eq(`${label}: getRadarTileUrl returns "" for an unvalidated path`, m.radar.getRadarTileUrl(goodHost, "/../../x.png", 7, 1, 1), "");
-  eq(`${label}: empty src is not a URL`, m.radar.getRadarTileUrl("javascript:alert(1)", "/tiles/a.png", 7, 1, 1), "");
-  eq(`${label}: payload with no frames rejected`, m.radar.validateRainViewerPayload({ ...goodPayload, radar: { past: [], nowcast: [] } }), null);
+  eq(
+    `${label}: getRadarTileUrl returns "" for an unvalidated host`,
+    m.radar.getRadarTileUrl("https://evil.test", "/tiles/a.png", 7, 1, 1),
+    "",
+  );
+  eq(
+    `${label}: getRadarTileUrl returns "" for an unvalidated path`,
+    m.radar.getRadarTileUrl(goodHost, "/../../x.png", 7, 1, 1),
+    "",
+  );
+  eq(
+    `${label}: empty src is not a URL`,
+    m.radar.getRadarTileUrl("javascript:alert(1)", "/tiles/a.png", 7, 1, 1),
+    "",
+  );
+  eq(
+    `${label}: payload with no frames rejected`,
+    m.radar.validateRainViewerPayload({ ...goodPayload, radar: { past: [], nowcast: [] } }),
+    null,
+  );
   eq(`${label}: non-object payload rejected`, m.radar.validateRainViewerPayload("nope"), null);
 
   return { passed, failures };
@@ -461,7 +680,8 @@ function buildSabotagedTree() {
   }
 
   const target = join(dir, "lib/storageSchema.mjs");
-  if (!existsSync(target)) return { dir, ok: false, reason: "no compiled storageSchema.mjs to sabotage" };
+  if (!existsSync(target))
+    return { dir, ok: false, reason: "no compiled storageSchema.mjs to sabotage" };
 
   let s = readFileSync(target, "utf8");
   // Sabotage 1: allow-list becomes a pass-through.
@@ -484,7 +704,8 @@ function buildSabotagedTree() {
     s.includes("return raw === null ? fallback : raw;") &&
     s.includes('return typeof value === "string" && value.trim().length > 0;') &&
     s.includes("return Number(raw);");
-  if (!ok) return { dir, ok: false, reason: "sabotage replacements did not match the compiled module" };
+  if (!ok)
+    return { dir, ok: false, reason: "sabotage replacements did not match the compiled module" };
   writeFileSync(target, s);
   return { dir, ok: true };
 }
@@ -512,9 +733,20 @@ async function main() {
       passed = 0;
       failures.length = 0;
       runAssertions(mBroken, "sabotage");
-      n2 = { ran: true, failed: failures.length, note: failures.slice(0, 3).map((f) => f.name).join(" | ") };
+      n2 = {
+        ran: true,
+        failed: failures.length,
+        note: failures
+          .slice(0, 3)
+          .map((f) => f.name)
+          .join(" | "),
+      };
     } catch (err) {
-      n2 = { ran: false, failed: 0, note: `sabotaged tree could not be imported: ${err && err.message}` };
+      n2 = {
+        ran: false,
+        failed: 0,
+        note: `sabotaged tree could not be imported: ${err && err.message}`,
+      };
     }
   } else {
     n2 = { ran: false, failed: 0, note: sabotage.reason };
@@ -523,22 +755,32 @@ async function main() {
 
   // ---- Report
   console.log("=== S1-S4 storage / CSP verification ===");
-  console.log(`assertions vs real modules : ${realResult.passed} passed, ${realResult.failed} failed`);
+  console.log(
+    `assertions vs real modules : ${realResult.passed} passed, ${realResult.failed} failed`,
+  );
   for (const f of realResult.details) console.log(`  FAIL ${f.name} ${f.detail}`);
 
-  console.log(`negative control 1 (pre-fix alert config is genuinely broken): ${n1Ok ? "CONFIRMED" : "FAILED"}` +
-    ` — old logic spread ${n1.spreadKeys} keys, notifyThunderstorm=${n1.notifyThunderstorm}`);
-  console.log(`negative control 2 (sabotaged validators must fail): ${n2.ran ? (n2.failed > 0 ? `CONFIRMED (${n2.failed} failures)` : "FAILED - assertions have no teeth") : "NOT RUN - " + n2.note}`);
+  console.log(
+    `negative control 1 (pre-fix alert config is genuinely broken): ${n1Ok ? "CONFIRMED" : "FAILED"}` +
+      ` — old logic spread ${n1.spreadKeys} keys, notifyThunderstorm=${n1.notifyThunderstorm}`,
+  );
+  console.log(
+    `negative control 2 (sabotaged validators must fail): ${n2.ran ? (n2.failed > 0 ? `CONFIRMED (${n2.failed} failures)` : "FAILED - assertions have no teeth") : "NOT RUN - " + n2.note}`,
+  );
 
   const controlsOk = n1Ok && n2.ran && n2.failed > 0;
   const allOk = realResult.failed === 0 && controlsOk;
 
   console.log("---");
-  console.log(allOk
-    ? "[PASS] validators reject bad payloads, CSP host list is accurate, and the controls show these assertions can fail."
-    : "[FAIL] see above.");
+  console.log(
+    allOk
+      ? "[PASS] validators reject bad payloads, CSP host list is accurate, and the controls show these assertions can fail."
+      : "[FAIL] see above.",
+  );
   if (!controlsOk) {
-    console.log("[FAIL] NEGATIVE CONTROL FAILED - a passing suite would not be evidence of anything.");
+    console.log(
+      "[FAIL] NEGATIVE CONTROL FAILED - a passing suite would not be evidence of anything.",
+    );
   }
   process.exit(allOk ? 0 : 1);
 }

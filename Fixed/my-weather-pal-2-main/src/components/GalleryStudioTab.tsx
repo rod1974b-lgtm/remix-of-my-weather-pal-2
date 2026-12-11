@@ -86,21 +86,6 @@ export function GalleryStudioTab({
               <option value="minimalist Zen sumi-e wash">
                 {t("style_wash_minimalist_zen", "Minimalist Zen Wash")}
               </option>
-              <option value="impressionist loose brushwork">
-                {t("style_wash_impressionist", "Impressionist Loose Brushwork")}
-              </option>
-              <option value="bold expressive color splash">
-                {t("style_wash_bold_expressive", "Bold Expressive Color Splash")}
-              </option>
-              <option value="soft pastel dreamy">
-                {t("style_wash_soft_pastel", "Soft Pastel Dreamy")}
-              </option>
-              <option value="ink wash chinese brush">
-                {t("style_wash_ink_brush", "Ink Wash Chinese Brush")}
-              </option>
-              <option value="realistic detailed architectural">
-                {t("style_wash_realistic", "Realistic Detailed Architectural")}
-              </option>
             </select>
           </div>
 
@@ -125,27 +110,6 @@ export function GalleryStudioTab({
               </option>
               <option value="vibrant midday sunburst">
                 {t("atmosphere_vibrant_midday", "Vibrant Midday Sunburst")}
-              </option>
-              <option value="blue hour twilight">
-                {t("atmosphere_blue_hour", "Blue Hour Twilight")}
-              </option>
-              <option value="stormy dramatic clouds">
-                {t("atmosphere_stormy", "Stormy Dramatic Clouds")}
-              </option>
-              <option value="foggy mysterious veil">
-                {t("atmosphere_foggy", "Foggy Mysterious Veil")}
-              </option>
-              <option value="starry night milky way">
-                {t("atmosphere_starry_night", "Starry Night Milky Way")}
-              </option>
-              <option value="aurora borealis northern lights">
-                {t("atmosphere_aurora", "Aurora Borealis Northern Lights")}
-              </option>
-              <option value="soft morning dew">
-                {t("atmosphere_morning_dew", "Soft Morning Dew")}
-              </option>
-              <option value="warm candlelit evening">
-                {t("atmosphere_candlelit", "Warm Candlelit Evening")}
               </option>
             </select>
           </div>

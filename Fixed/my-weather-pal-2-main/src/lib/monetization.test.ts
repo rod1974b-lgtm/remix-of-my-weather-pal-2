@@ -30,7 +30,7 @@ describe("monetization module", () => {
   });
 
   afterEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
   });
 
   describe("isValidTierId", () => {

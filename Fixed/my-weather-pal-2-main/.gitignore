@@ -20,9 +20,6 @@ dist-ssr
 .wrangler/
 .dev.vars
 
-# Generated output from verification/build.sh (local test harness; safe to delete anytime)
-verification/out/
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -36,3 +33,39 @@ verification/out/
 .env
 .env.*
 !.env.example
+
+# ---------------------------------------------------------------------------
+# Added 2026-12-09: local safety backups and tool scratch.
+# WHY: git add -A used to commit ~196 MB of backup archives here
+# (Fixed/backups-2026-12-07 45M, -12-08 113M, -12-09 38M), which then get
+# pushed to GitHub and pulled into Lovable. They are recovery copies, not code.
+# They stay on disk; they are just no longer candidates for a commit.
+# NOTE: files that git already tracks are NOT hidden by these rules, so the
+# older Fixed/backups-2026-12-06* files already in history are unaffected.
+# To force one in anyway: git add -f <path>
+# ---------------------------------------------------------------------------
+Fixed/backups/
+Fixed/backups-*/
+Fixed/*backup*/
+Fixed/tools-zip/
+Fixed/tools-fix-*/
+tools-fix-*/
+*.PRE-SYNC-*.zip
+*.PRE-SYNC.*.tar.gz
+# A trailing-slash rule only matches directories, so the zip copies of those
+# tool folders needed their own lines:
+tools-fix-*.zip
+Fixed/tools-*.zip
+
+# Scratch files left behind by probe scripts
+Fixed/my-weather-pal-2-main/cd
+Fixed/my-weather-pal-2-main/.axeprobe*.mjs
+.axeprobe*.mjs
+
+# stray zero-byte/duplicate files (see quarantine)
+Vite env.d
+MWP.txt
+cd
+npm
+should
+vitest

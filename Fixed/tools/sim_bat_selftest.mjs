@@ -35,11 +35,16 @@ function makeBat(name, body) {
   return p;
 }
 function run(p, env = {}) {
-  const r = spawnSync("node", [SIM, p], { encoding: "latin1", env: { ...process.env, ...env }, maxBuffer: 192 * 1024 * 1024 });
+  const r = spawnSync("node", [SIM, p], {
+    encoding: "latin1",
+    env: { ...process.env, ...env },
+    maxBuffer: 192 * 1024 * 1024,
+  });
   return { code: r.status, out: ((r.stdout || "") + (r.stderr || "")).replace(/\r\n/g, "\n") };
 }
 
-let pass = 0, fail = 0;
+let pass = 0,
+  fail = 0;
 function t(name, bat, expect, env) {
   const r = run(makeBat(name, bat), env);
   const okExit = expect.code === undefined || r.code === expect.code;
@@ -51,8 +56,12 @@ function t(name, bat, expect, env) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
   if (!ok) {
     console.log(`      exit want=${expect.code} got=${r.code}`);
-    expect.contains.forEach((c) => console.log(`      ${r.out.includes(c) ? "have" : "MISSING"}: ${c}`));
-    (expect.absent || []).forEach((c) => r.out.includes(c) && console.log(`      SHOULD NOT HAVE: ${c}`));
+    expect.contains.forEach((c) =>
+      console.log(`      ${r.out.includes(c) ? "have" : "MISSING"}: ${c}`),
+    );
+    (expect.absent || []).forEach(
+      (c) => r.out.includes(c) && console.log(`      SHOULD NOT HAVE: ${c}`),
+    );
     console.log("      got:");
     r.out.split("\n").forEach((l) => console.log("        " + l));
   }
@@ -60,7 +69,9 @@ function t(name, bat, expect, env) {
 }
 
 // 1. %VAR% is expanded when the block is parsed; !VAR! when it executes. THE classic bug.
-t("delayed_vs_percent", `@echo off
+t(
+  "delayed_vs_percent",
+  `@echo off
 setlocal enabledelayedexpansion
 set "X=before"
 (
@@ -70,10 +81,14 @@ echo delayed=[!X!]
 )
 echo outer=[%X%]
 exit /b 0
-`, { code: 0, contains: ["percent=[before]", "delayed=[after]", "outer=[after]"] });
+`,
+  { code: 0, contains: ["percent=[before]", "delayed=[after]", "outer=[after]"] },
+);
 
 // 2. if exist / if not exist on a path built from a var ending in a separator
-t("if_exist", `@echo off
+t(
+  "if_exist",
+  `@echo off
 set "D=%~dp0"
 if exist "%D%known.txt" (
 echo YES
@@ -86,20 +101,28 @@ echo ABSENT-CORRECT
 echo WRONG
 )
 exit /b 0
-`, { code: 0, contains: ["YES", "ABSENT-CORRECT"], absent: ["NO", "WRONG"] });
+`,
+  { code: 0, contains: ["YES", "ABSENT-CORRECT"], absent: ["NO", "WRONG"] },
+);
 
 // 3. if errorlevel 1 means errorlevel >= 1
-t("errorlevel_ge", `@echo off
+t(
+  "errorlevel_ge",
+  `@echo off
 if errorlevel 1 (
 echo BAD
 ) else (
 echo GOOD
 )
 exit /b 0
-`, { code: 0, contains: ["GOOD"], absent: ["BAD"] });
+`,
+  { code: 0, contains: ["GOOD"], absent: ["BAD"] },
+);
 
 // 4. a failing node must set errorlevel and take the FAIL branch (and goto must work)
-t("node_fails_takes_fail_branch", `@echo off
+t(
+  "node_fails_takes_fail_branch",
+  `@echo off
 setlocal enabledelayedexpansion
 node -e "process.exit(3)" > "%TEMP%\\simx.txt" 2>&1
 set "RC=!errorlevel!"
@@ -110,10 +133,14 @@ goto :report
 echo THIS-MUST-BE-SKIPPED
 :report
 exit /b !RC!
-`, { code: 3, contains: ["FAIL-BRANCH rc=3"], absent: ["PASS-BRANCH", "THIS-MUST-BE-SKIPPED"] });
+`,
+  { code: 3, contains: ["FAIL-BRANCH rc=3"], absent: ["PASS-BRANCH", "THIS-MUST-BE-SKIPPED"] },
+);
 
 // 5. node success takes the PASS branch; 2>&1 is a redirection, not a command separator
-t("node_ok_and_redir", `@echo off
+t(
+  "node_ok_and_redir",
+  `@echo off
 setlocal enabledelayedexpansion
 node -e "console.log('hello from node')" > "%TEMP%\\simy.txt" 2>&1
 set "RC=!errorlevel!"
@@ -124,10 +151,14 @@ echo PASS-BRANCH
 )
 type "%TEMP%\\simy.txt"
 exit /b 0
-`, { code: 0, contains: ["PASS-BRANCH", "hello from node"], absent: ["FAIL-BRANCH"] });
+`,
+  { code: 0, contains: ["PASS-BRANCH", "hello from node"], absent: ["FAIL-BRANCH"] },
+);
 
 // 6. goto out of a nested block to a later label
-t("goto_from_block", `@echo off
+t(
+  "goto_from_block",
+  `@echo off
 setlocal enabledelayedexpansion
 set "FAIL=0"
 if "1"=="1" (
@@ -139,10 +170,14 @@ echo THIS-MUST-BE-SKIPPED
 :report
 echo at-report fail=!FAIL!
 exit /b 0
-`, { code: 0, contains: ["entering-goto", "at-report fail=1"], absent: ["THIS-MUST-BE-SKIPPED"] });
+`,
+  { code: 0, contains: ["entering-goto", "at-report fail=1"], absent: ["THIS-MUST-BE-SKIPPED"] },
+);
 
 // 7. ") else (" chain, including an if nested inside the else block
-t("else_chain", `@echo off
+t(
+  "else_chain",
+  `@echo off
 if "a"=="b" (
 echo THENBRANCH
 ) else (
@@ -154,45 +189,71 @@ echo NESTED-ELSE-ELSE
 )
 )
 exit /b 0
-`, { code: 0, contains: ["ELSE-TAKEN", "NESTED-ELSE-THEN"], absent: ["THENBRANCH", "NESTED-ELSE-ELSE"] });
+`,
+  {
+    code: 0,
+    contains: ["ELSE-TAKEN", "NESTED-ELSE-THEN"],
+    absent: ["THENBRANCH", "NESTED-ELSE-ELSE"],
+  },
+);
 
 // 8. > truncates then >> appends, in order
-t("redirect_append", `@echo off
+t(
+  "redirect_append",
+  `@echo off
 > "%TEMP%\\simlog.txt" echo first-line
 >> "%TEMP%\\simlog.txt" echo second-line
 type "%TEMP%\\simlog.txt"
 exit /b 0
-`, { code: 0, contains: ["first-line", "second-line"] });
+`,
+  { code: 0, contains: ["first-line", "second-line"] },
+);
 
 // 9. exit /b value propagates as the process exit code
-t("exit_code", `@echo off
+t(
+  "exit_code",
+  `@echo off
 setlocal enabledelayedexpansion
 set "FAIL=1"
 exit /b %FAIL%
-`, { code: 1, contains: [] });
+`,
+  { code: 1, contains: [] },
+);
 
 // 10. single-line if forms
-t("single_line_if", `@echo off
+t(
+  "single_line_if",
+  `@echo off
 if exist "%~dp0known.txt" echo DIRECT-YES
 if not exist "%~dp0nope.txt" echo DIRECT-ABSENT-YES
 if "1"=="2" echo DIRECT-NO
 exit /b 0
-`, { code: 0, contains: ["DIRECT-YES", "DIRECT-ABSENT-YES"], absent: ["DIRECT-NO"] });
+`,
+  { code: 0, contains: ["DIRECT-YES", "DIRECT-ABSENT-YES"], absent: ["DIRECT-NO"] },
+);
 
 // 11. set "NAME=VALUE" with spaces and a trailing backslash, then %NAME% concatenation
-t("set_quoted", `@echo off
+t(
+  "set_quoted",
+  `@echo off
 set "P=C:\\Users\\LENOVO\\My Projects\\x\\"
 set "SRC=%P%src"
 echo SRC=[%SRC%]
 exit /b 0
-`, { code: 0, contains: ["SRC=[C:\\Users\\LENOVO\\My Projects\\x\\src]"] });
+`,
+  { code: 0, contains: ["SRC=[C:\\Users\\LENOVO\\My Projects\\x\\src]"] },
+);
 
 // 12. for /f capturing node --version
-t("for_f_version", `@echo off
+t(
+  "for_f_version",
+  `@echo off
 for /f "tokens=*" %%v in ('node --version 2^>nul') do set "NODE_VER=%%v"
 echo NODE=[%NODE_VER%]
 exit /b 0
-`, { code: 0, contains: ["NODE=[v"] });
+`,
+  { code: 0, contains: ["NODE=[v"] },
+);
 
 // 13. NEGATIVE CONTROL: an LF-only file must be refused
 writeFileSync(`${dir}/lf_only.bat`, "@echo off\r\necho hello\n");
@@ -202,19 +263,29 @@ console.log(`${refused ? "PASS" : "FAIL"}  harness_refuses_lf_file (negative con
 refused ? pass++ : fail++;
 
 // 14. NEGATIVE CONTROL: goto to an unknown label must error
-t("unknown_goto_errors", `@echo off
+t(
+  "unknown_goto_errors",
+  `@echo off
 goto :nowhere
 echo unreachable
-`, { code: 9, contains: ["goto to unknown label"] });
+`,
+  { code: 9, contains: ["goto to unknown label"] },
+);
 
 // 15. NEGATIVE CONTROL: inline "( ... ) else ( ... )" must be REFUSED, not silently skipped
-t("harness_refuses_inline_blocks", `@echo off
+t(
+  "harness_refuses_inline_blocks",
+  `@echo off
 if "1"=="1" (echo ALPHA-RAN) else (echo BRAVO-RAN)
-`, { code: 9, contains: ["UNSUPPORTED inline-block form"], absentLines: ["ALPHA-RAN", "BRAVO-RAN"] });
+`,
+  { code: 9, contains: ["UNSUPPORTED inline-block form"], absentLines: ["ALPHA-RAN", "BRAVO-RAN"] },
+);
 
 // 16. a PASS must be reachable, not vacuous: with the real target-style structure the
 //     summary lines actually get written to the log file
-t("log_lines_are_written", `@echo off
+t(
+  "log_lines_are_written",
+  `@echo off
 setlocal enabledelayedexpansion
 set "LOG=%TEMP%\\simsum.txt"
 > "%LOG%" echo header
@@ -228,7 +299,74 @@ if not "!RC!"=="0" (
 )
 type "%LOG%"
 exit /b 0
-`, { code: 0, contains: ["header", "ran", "PASS  stage"], absent: ["FAIL  stage"] });
+`,
+  { code: 0, contains: ["header", "ran", "PASS  stage"], absent: ["FAIL  stage"] },
+);
+
+// 17. findstr must find a /c:"quoted term". Two separate simulator bugs made it report
+//     "not found" against a file that plainly contained the string:
+//       (a) the flag-stripper was /[ivbrxlgsdmoun]*\b - the `*` matched a bare "/" at a
+//           word boundary, so /c:"SHELL_CACHE" became :"SHELL_CACHE" and the quotes stayed
+//           inside the search term;
+//       (b) redirections were not stripped, so `findstr /c:"x" "f" >nul 2>&1` parsed the
+//           FILE as "2>&1", the read failed, and errorlevel came back 1.
+//     Together these made VERIFY_ROOT's stage 6 announce that HEAD's FIXED four-cache
+//     service worker was the old single-cache one.
+t(
+  "findstr_finds_quoted_term",
+  `@echo off
+rem NO quote characters anywhere in the searched line. An earlier version of this test
+rem wrote  = quoted-value  and the flag-stripper bug left a bare quote behind as
+rem an extra search term - which matched the quotes in that very line, so the test passed
+rem against the BUGGY code too. A vacuous test. Keep the target quote-free and the only
+rem way to find the term is to parse /c:"..." correctly.
+> "%TEMP%\\fs17.txt" echo const SHELL_CACHE = weather-pal-shell-v3;
+findstr /c:"SHELL_CACHE" "%TEMP%\\fs17.txt" >nul 2>&1
+if errorlevel 1 (
+  echo NOTFOUND
+) else (
+  echo FOUNDIT
+)
+exit /b 0
+`,
+  { code: 0, contains: ["FOUNDIT"], absent: ["NOTFOUND"] },
+);
+
+// 17b. and absence must still be errorlevel 1 - a check that can only say FOUND proves
+//      nothing, which is the whole lesson of the negative control.
+t(
+  "findstr_reports_absence",
+  `@echo off
+> "%TEMP%\\fs17b.txt" echo nothing relevant here
+findstr /c:"SHELL_CACHE" "%TEMP%\\fs17b.txt" >nul 2>&1
+if errorlevel 1 (
+  echo CORRECTLY-MISSED
+) else (
+  echo WRONG
+)
+exit /b 0
+`,
+  { code: 0, contains: ["CORRECTLY-MISSED"], absent: ["WRONG"] },
+);
+
+// 18. mklink /J with quoted paths containing spaces. The old regex used ([^"\s]+), which
+//     stopped at the first space: a junction into "My weather pal" pointed at ".../mnt/My",
+//     every stage that borrowed the toolchain failed, and the failure looked like a defect
+//     in the tree rather than in the simulator.
+t(
+  "mklink_target_with_spaces",
+  `@echo off
+rem Remove any junction left by an earlier run, otherwise a stale link from the previous
+rem attempt hides the failure this case exists to catch.
+if exist "%TEMP%\\lk18" rmdir "%TEMP%\\lk18"
+mkdir "%TEMP%\\a b"
+> "%TEMP%\\a b\\inside.txt" echo junction-ok
+mklink /J "%TEMP%\\lk18" "%TEMP%\\a b"
+type "%TEMP%\\lk18\\inside.txt"
+exit /b 0
+`,
+  { code: 0, contains: ["junction-ok"] },
+);
 
 console.log(`\nsim harness self-test: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

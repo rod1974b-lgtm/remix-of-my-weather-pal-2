@@ -29,8 +29,8 @@ const ls = {
   setItem: (k: string, v: string) => store.set(k, String(v)),
   removeItem: (k: string) => store.delete(k),
 };
-(globalThis as any).localStorage = ls;
-(globalThis as any).window = {
+g.localStorage = ls;
+g.window = {
   localStorage: ls,
   addEventListener() {},
   removeEventListener() {},
@@ -41,13 +41,13 @@ Object.defineProperty(globalThis, "navigator", {
   configurable: true,
   writable: true,
 });
-(globalThis as any).window.navigator = (globalThis as any).navigator;
-(globalThis as any).document = {
+g.window.navigator = g.navigator;
+g.document = {
   documentElement: { lang: "en", dir: "ltr" },
   addEventListener() {},
   removeEventListener() {},
 };
-(globalThis as any).window.document = (globalThis as any).document;
+g.window.document = g.document;
 
 // SSR never runs effects, so the network must not be hit.
 globalThis.fetch = async () => {
@@ -169,10 +169,28 @@ describe("WeatherRadar self-check", () => {
         // reach (play when isPlaying=true, showPin when showPin=true, agoMins/inMins when
         // activeFrame is null) are asserted as data by the getRadarDict test below.
         const alwaysRender = [
-          "title", "live", "subtitle", "hidePin", "recenter", "zoomIn", "zoomOut",
-          "radarFrame", "loadingRadar", "pause", "now", "opacity",
-          "light", "moderate", "heavy", "severe", "futureTimeline",
-          "radar_map_label", "zoom_controls", "scrubber_label", "legend_label", "city_marker",
+          "title",
+          "live",
+          "subtitle",
+          "hidePin",
+          "recenter",
+          "zoomIn",
+          "zoomOut",
+          "radarFrame",
+          "loadingRadar",
+          "pause",
+          "now",
+          "opacity",
+          "light",
+          "moderate",
+          "heavy",
+          "severe",
+          "futureTimeline",
+          "radar_map_label",
+          "zoom_controls",
+          "scrubber_label",
+          "legend_label",
+          "city_marker",
         ];
         // decode entities because React escapes & as &amp;, " as &quot;, and ' as &#x27;
         const flat = html
@@ -215,13 +233,19 @@ describe("WeatherRadar self-check", () => {
     for (const lang of langs) {
       await i18n.changeLanguage(lang);
       const html = renderFor(lang, 0, 80); // rain-this-hour fixture for the axe scan
-      const dom = new JSDOM(`<!DOCTYPE html><html lang="${lang}"><body><main>${html}</main></body></html>`, {
-        pretendToBeVisual: true,
-      });
+      const dom = new JSDOM(
+        `<!DOCTYPE html><html lang="${lang}"><body><main>${html}</main></body></html>`,
+        {
+          pretendToBeVisual: true,
+        },
+      );
       const results = await axe.run(dom.window.document.body, {
         runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "best-practice"] },
       });
-      expect(results.violations.map((v) => v.id), `axe violations for ${lang}`).toEqual([]);
+      expect(
+        results.violations.map((v) => v.id),
+        `axe violations for ${lang}`,
+      ).toEqual([]);
     }
   });
 });

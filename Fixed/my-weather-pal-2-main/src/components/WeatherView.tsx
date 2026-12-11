@@ -1,8 +1,7 @@
 // src/components/WeatherView.tsx
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { type Weather, type Place, type WeatherUnit, describe } from "@/lib/weather";
-import { saveWallpaperToDownloads } from "@/lib/saveWallpaper";
+import { type Weather, type Place, type WeatherUnit } from "@/lib/weather";
 import { OutdoorActivityPlanner } from "./OutdoorActivityPlanner";
 import { WeatherPostcardModal } from "./WeatherPostcardModal";
 import { WeatherGuideModal } from "./WeatherGuideModal";
@@ -14,7 +13,7 @@ import { WeatherRadar } from "./WeatherRadar";
 import { AstronomyTracker } from "./AstronomyTracker";
 import { WeatherAlertWatcher } from "./WeatherAlertWatcher";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { getTmdAlertsFn } from "@/lib/tmdAlerts.functions";
+import { useWeatherView } from "@/hooks/useWeatherView";
 
 import { WeatherHeader } from "./WeatherHeader";
 import { WeatherHero } from "./WeatherHero";
@@ -24,14 +23,6 @@ import { HourlyForecastStrip } from "./HourlyForecastStrip";
 import { OutfitRecommendation } from "./OutfitRecommendation";
 import { CurrentMetricsGrid } from "./CurrentMetricsGrid";
 import { DailyForecast } from "./DailyForecast";
-import {
-  CARD_STYLE_KEY,
-  getCardClasses,
-  isCardStyleKey,
-  readCardStyle,
-  cardVariants,
-  type CardStyleKey,
-} from "@/lib/cardUtils";
 
 export interface TickerAlertItem {
   id: string;
@@ -71,76 +62,39 @@ export function WeatherView({
 }: WeatherViewProps) {
   const { t } = useTranslation();
 
-  // Card Appearance state synced from AppMenu.
-  // Same key, same validator as AppMenu (lib/cardUtils.readCardStyle) so the two
-  // components can never disagree about what a stored style means. The event
-  // listener validates too: a CustomEvent dispatched by any other script on the
-  // page is not trusted input.
-  const [cardStyle, setCardStyle] = useState<CardStyleKey>(() =>
-    readCardStyle(CARD_STYLE_KEY, "WeatherView:cardStyle"),
-  );
-
-  useEffect(() => {
-    const handleCardStyleChange = (e: Event) => {
-      const customEvent = e as CustomEvent<unknown>;
-      if (isCardStyleKey(customEvent.detail)) {
-        setCardStyle(customEvent.detail);
-      }
-    };
-    window.addEventListener("weather:card-style-change", handleCardStyleChange as EventListener);
-    return () => {
-      window.removeEventListener(
-        "weather:card-style-change",
-        handleCardStyleChange as EventListener,
-      );
-    };
-  }, []);
-
-  // Fetch TMD alerts periodically and pass to parent via onAlertsDiscovered
-  const fetchTmdAlerts = useCallback(async () => {
-    if (!onAlertsDiscovered) return;
-    try {
-      const alerts = await getTmdAlertsFn();
-      if (alerts.length > 0) {
-        const tickerItems: TickerAlertItem[] = alerts.map((a) => ({
-          id: a.id,
-          headline: a.headline,
-          severity: a.severity === "warning" ? "warning" : "severe",
-          source: a.source,
-          tagKey: a.tagKey ?? "alert_advisory",
-          area: a.category,
-        }));
-        onAlertsDiscovered(tickerItems);
-      }
-    } catch (err) {
-      console.warn("[WeatherView] TMD alerts fetch failed:", err);
-    }
-  }, [onAlertsDiscovered]);
-
-  useEffect(() => {
-    fetchTmdAlerts();
-    // Refresh TMD alerts every 15 minutes
-    const interval = setInterval(fetchTmdAlerts, 15 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [fetchTmdAlerts]);
-
-  // Compute CSS styling based on selected cardStyle using centralized cardUtils
-  const { cardClasses, buttonClasses } = useMemo(() => {
-    // cardStyle is already a CardStyleKey (validated at read and at the event),
-    // so the old `as keyof typeof import(...)` cast is gone.
-    const cardStyleClasses = getCardClasses(cardStyle);
-    return {
-      cardClasses: cardStyleClasses.card,
-      buttonClasses: cardStyleClasses.button,
-    };
-  }, [cardStyle]);
-
-  // Modals state
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [postcardOpen, setPostcardOpen] = useState(false);
-  const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
-  const [forecastModalTab, setForecastModalTab] = useState<"hourly" | "daily" | null>(null);
-  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+  const {
+    cardClasses,
+    buttonClasses,
+    conditionLabel,
+    tempC,
+    isRaining,
+    windKmh,
+    galleryOpen,
+    setGalleryOpen,
+    postcardOpen,
+    setPostcardOpen,
+    guideTopic,
+    setGuideTopic,
+    forecastModalTab,
+    setForecastModalTab,
+    isPaymentOpen,
+    setIsPaymentOpen,
+    handleOpenGuide,
+    handleOpenHourly,
+    handleOpenDaily,
+    handleOpenCompare,
+  } = useWeatherView({
+    place,
+    weather,
+    loading,
+    unit,
+    isFavorite,
+    onToggleFavorite,
+    ...(tickerAlerts !== undefined ? { tickerAlerts } : {}),
+    ...(customBgUrl !== undefined ? { customBgUrl } : {}),
+    ...(onOpenSettings !== undefined ? { onOpenSettings } : {}),
+    ...(onAlertsDiscovered !== undefined ? { onAlertsDiscovered } : {}),
+  });
 
   if (loading) {
     return (
@@ -165,46 +119,9 @@ export function WeatherView({
 
   const w: Weather = weather!;
   const curr = w.current;
-  const isRaining = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(curr.code);
-  const conditionLabel = describe(curr.code, t).label;
-  const currentTemp = curr.temp ?? 0;
-  const tempC = unit === "imperial" ? ((currentTemp - 32) * 5) / 9 : currentTemp;
-  // curr.wind arrives in the ACTIVE unit (weather.ts requests wind_speed_unit=mph
-  // for imperial, kmh otherwise), so normalise once here. Anything that compares
-  // wind against a fixed threshold needs km/h or it silently means a different
-  // speed for imperial users - the same defect class as the rain threshold in
-  // AlertHazardDetection.
-  const windKmh = unit === "imperial" ? (curr.wind ?? 0) * 1.60934 : (curr.wind ?? 0);
-
-  const handleOpenGuide = (topic: GuideTopic) => {
-    setGuideTopic(topic);
-  };
-
-  const handleOpenHourly = () => {
-    setForecastModalTab("hourly");
-  };
-
-  const handleOpenDaily = () => {
-    setForecastModalTab("daily");
-  };
-
-  const handleOpenCompare = () => {
-    const el = document.getElementById("city-comparison-section");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  };
-
   return (
     <div className="space-y-4">
-      {/* 0. Offline / stale-data notice.
-          WHY: the offline restore path is real (weather.ts returns isStale: true
-          from the cache, then a neighbouring key, then the legacy key, all gated by
-          MAX_OFFLINE_AGE_MS) and it works. But `isStale` was never read anywhere
-          outside weather.ts, and the `offline_cached` string existed in all 14
-          locale files plus i18nNamespaces.ts with no component referencing it. The
-          net effect: cached data looked identical to fresh data, so a user reading
-          yesterday's temperature had no way to know it was yesterday's.
-          The key is already translated in all 14 locales, so nothing new is added
-          to the translation layer. */}
+      {/* 0. Offline / stale-data notice */}
       {w.isStale && (
         <div
           role="status"
@@ -219,15 +136,11 @@ export function WeatherView({
           </span>
         </div>
       )}
-
       {/* 1. Header Card: City Name & Favorite Star */}
       <WeatherHeader
         place={place}
         weather={{
-          current: {
-            temp: curr.temp ?? 0,
-            code: curr.code,
-          },
+          current: { temp: weather.current.temp ?? 0, code: weather.current.code },
           unit,
         }}
         isFavorite={isFavorite}
@@ -239,11 +152,11 @@ export function WeatherView({
       <WeatherHero
         weather={{
           current: {
-            temp: curr.temp ?? 0,
-            feels: curr.feels ?? curr.temp ?? 0,
-            humidity: curr.humidity,
-            wind: curr.wind,
-            code: curr.code,
+            temp: weather.current.temp ?? 0,
+            feels: weather.current.feels ?? weather.current.temp ?? 0,
+            humidity: weather.current.humidity,
+            wind: weather.current.wind,
+            code: weather.current.code,
           },
           unit,
         }}
@@ -254,11 +167,7 @@ export function WeatherView({
       {/* 3. Hero Atmospheric Wallpaper Card with AI Gallery tap */}
       <WeatherWallpaper
         place={place}
-        weather={{
-          current: {
-            code: curr.code,
-          },
-        }}
+        weather={weather}
         conditionLabel={conditionLabel}
         customBgUrl={customBgUrl}
         onOpenGallery={() => setGalleryOpen(true)}
@@ -275,21 +184,24 @@ export function WeatherView({
       />
 
       {/* 5. 24-Hour Hourly Forecast Strip */}
-      <HourlyForecastStrip weather={w} onOpenDetail={handleOpenHourly} />
+      <HourlyForecastStrip weather={weather} onOpenDetail={handleOpenHourly} />
 
       {/* 6. What to Wear Recommendation Section */}
       <OutfitRecommendation
         tempC={tempC}
-        weatherCode={curr.code}
+        weatherCode={weather.current.code}
         isRaining={isRaining}
         windKmh={windKmh}
       />
 
       {/* 7. Current Metrics Grid */}
-      <CurrentMetricsGrid weather={w} onOpenGuide={handleOpenGuide} />
+      <CurrentMetricsGrid
+        weather={weather as { current: { uv: number; aqi?: number | undefined } }}
+        onOpenGuide={handleOpenGuide}
+      />
 
       {/* 8. 7-Day Forecast */}
-      <DailyForecast weather={w} onOpenDetail={handleOpenDaily} />
+      <DailyForecast weather={weather} onOpenDetail={handleOpenDaily} />
 
       {/* 9. Interactive Rain Radar */}
       <ErrorBoundary section="Weather Radar">
@@ -298,17 +210,17 @@ export function WeatherView({
 
       {/* 10. Astronomy Tracker */}
       <ErrorBoundary section="Astronomy Tracker">
-        <AstronomyTracker weather={w} />
+        <AstronomyTracker weather={weather} />
       </ErrorBoundary>
 
       {/* 11. Outdoor Activity Planner */}
       <ErrorBoundary section="Outdoor Activity Planner">
-        {w && <OutdoorActivityPlanner weather={w} unit={unit} />}
+        {weather && <OutdoorActivityPlanner weather={weather} unit={unit} />}
       </ErrorBoundary>
 
       {/* 12. Severe Weather Alert Watcher */}
       <ErrorBoundary section="Weather Alert Watcher">
-        <WeatherAlertWatcher weather={w} unit={unit} activeAlerts={tickerAlerts ?? []} />
+        <WeatherAlertWatcher weather={weather} unit={unit} activeAlerts={tickerAlerts ?? []} />
       </ErrorBoundary>
 
       {/* Modals */}
@@ -318,11 +230,11 @@ export function WeatherView({
           onClose={() => setGalleryOpen(false)}
           cityName={place.name}
           currentWeather={{
-            temp: w.current.temp ?? 0,
-            weatherCode: w.current.code,
-            description: describe(w.current.code, t).label,
-            windSpeed: w.current.wind,
-            humidity: w.current.humidity,
+            temp: weather.current.temp ?? undefined,
+            weatherCode: weather.current.code,
+            description: conditionLabel,
+            windSpeed: weather.current.wind,
+            humidity: weather.current.humidity,
           }}
           currentPlace={place}
           onOpenPaymentModal={() => setIsPaymentOpen(true)}
@@ -333,7 +245,7 @@ export function WeatherView({
         <WeatherPostcardModal
           isOpen={postcardOpen}
           onClose={() => setPostcardOpen(false)}
-          weather={w}
+          weather={weather}
           unit={unit}
           backgroundUrl={
             customBgUrl ||
@@ -348,8 +260,8 @@ export function WeatherView({
         <WeatherGuideModal
           isOpen={true}
           onClose={() => setGuideTopic(null)}
-          initialTopic={guideTopic}
-          selectedWeatherCode={curr.code}
+          initialTopic={guideTopic as GuideTopic}
+          selectedWeatherCode={weather.current.code}
         />
       )}
 
@@ -357,7 +269,7 @@ export function WeatherView({
         <ForecastDetailModal
           isOpen={!!forecastModalTab}
           onClose={() => setForecastModalTab(null)}
-          weather={w}
+          weather={weather}
           unit={unit}
           type={forecastModalTab}
         />

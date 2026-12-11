@@ -101,10 +101,28 @@ const BRANCHES = [
 ];
 
 const ALWAYS = [
-  "title", "live", "subtitle", "hidePin", "recenter", "zoomIn", "zoomOut",
-  "radarFrame", "loadingRadar", "pause", "now", "opacity",
-  "light", "moderate", "heavy", "severe", "futureTimeline",
-  "radar_map_label", "zoom_controls", "scrubber_label", "legend_label", "city_marker",
+  "title",
+  "live",
+  "subtitle",
+  "hidePin",
+  "recenter",
+  "zoomIn",
+  "zoomOut",
+  "radarFrame",
+  "loadingRadar",
+  "pause",
+  "now",
+  "opacity",
+  "light",
+  "moderate",
+  "heavy",
+  "severe",
+  "futureTimeline",
+  "radar_map_label",
+  "zoom_controls",
+  "scrubber_label",
+  "legend_label",
+  "city_marker",
 ];
 
 // The component substitutes {time}/{prob}/{h}/{city} before rendering. To assert these
@@ -113,7 +131,8 @@ function substitutedLabel(lang, key, rainHourIndex, prob) {
   const d = getRadarDict(lang);
   const v = d[key];
   if (key === "rainExpected") {
-    const timeStr = rainHourIndex === 0 ? d.thisHour : d.inHours.replace("{h}", String(rainHourIndex + 1));
+    const timeStr =
+      rainHourIndex === 0 ? d.thisHour : d.inHours.replace("{h}", String(rainHourIndex + 1));
     return v.replace("{time}", timeStr).replace("{prob}", String(prob));
   }
   if (key === "inHours") return v.replace("{h}", String(rainHourIndex + 1));
@@ -166,7 +185,8 @@ for (const lang of LANGS) {
       // substituted form — compute exactly what the component produces.
       const probe = substitutedLabel(lang, k, br.rainHour, br.prob);
       const prefix = probe.split("{")[0].trim();
-      const present = prefix.length >= 3 ? flat.includes(probe) || flat.includes(prefix) : flat.includes(probe);
+      const present =
+        prefix.length >= 3 ? flat.includes(probe) || flat.includes(prefix) : flat.includes(probe);
       checks++;
       if (!present) {
         fails++;
@@ -176,5 +196,7 @@ for (const lang of LANGS) {
   }
 }
 
-console.log(`render-node: ${checks} assertions, ${fails} failures (${LANGS.length} langs x ${BRANCHES.length} branches)`);
+console.log(
+  `render-node: ${checks} assertions, ${fails} failures (${LANGS.length} langs x ${BRANCHES.length} branches)`,
+);
 process.exit(fails ? 1 : 0);

@@ -25,7 +25,7 @@ class SwRequest {
     this.mode = init.mode ?? "cors";
   }
 }
-const swFetch = (u, init) => new SwRequest(u, init);   // init must pass through — mode/method drive the strategies under test
+const swFetch = (u, init) => new SwRequest(u, init); // init must pass through — mode/method drive the strategies under test
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 // Optional argument: point the harness at a different service worker file.
@@ -42,24 +42,52 @@ const code = readFileSync(swPath, "utf8");
  * rule) rewrites single-quoted string literals to double quotes. A single-quote-only
  * pattern here passed only while sw.js happened to be unformatted, and would report
  * "does not declare four separate caches" against correct code after `bun run format`. */
-const CACHE_NAME = (name) =>
-  new RegExp(`const ${name}\\s*=\\s*['"]([^'"]+)['"]`).exec(code)?.[1];
-const SHELL = CACHE_NAME("SHELL_CACHE");
-const IMAGES = CACHE_NAME("IMAGE_CACHE");
-const APIC = CACHE_NAME("API_CACHE");
-const STATIC = CACHE_NAME("STATIC_CACHE");
+const CACHE_NAME = (name) => new RegExp(`const ${name}\\s*=\\s*['"]([^'"]+)['"]`).exec(code)?.[1];
+let SHELL = CACHE_NAME("SHELL_CACHE");
+let IMAGES = CACHE_NAME("IMAGE_CACHE");
+let APIC = CACHE_NAME("API_CACHE");
+let STATIC = CACHE_NAME("STATIC_CACHE");
+
+/* Negative-control mode.
+ * The pre-fix worker declared ONE cache (const CACHE_NAME = 'weather-pal-v1'), so
+ * the four-name regexes above find nothing. Returning exit 1 right there proves the
+ * shape is wrong but shows nothing about the DAMAGE, and it made this harness depend
+ * on git HEAD: once the fixed worker was committed (dd39852, 2026-12-09) stage 6 of
+ * VERIFY_ROOT.bat could never fail, and the check reported
+ * "NEGATIVE CONTROL FAILED - the harness passed broken code" against good code.
+ * The control now runs against a checked-in fixture instead
+ * (verification/pwa/negative-control/sw-single-cache.js), so it stays a real control
+ * no matter how many commits are made. Keep running past the missing names so the
+ * behavioural checks can demonstrate the eviction the single cache caused. */
+let degraded = false;
 if (!SHELL || !IMAGES || !APIC || !STATIC) {
-  console.error("FAIL  sw.js does not declare four separate caches (shell/image/api/static).");
-  console.error("      A single cache for all three is the eviction defect this suite exists to catch.");
-  process.exit(1);
+  const single = CACHE_NAME("CACHE_NAME");
+  if (!single) {
+    console.error("FAIL  sw.js declares neither four caches nor a recognisable single cache.");
+    process.exit(1);
+  }
+  degraded = true;
+  console.log(`NEGATIVE-CONTROL MODE: worker declares one cache ('${single}') instead of four.`);
+  SHELL = SHELL || single;
+  IMAGES = IMAGES || single;
+  APIC = APIC || single;
+  STATIC = STATIC || single;
 }
 
-let pass = 0, fail = 0;
-const check = (cond, msg) => { cond ? (pass++, console.log(`PASS  ${msg}`)) : (fail++, console.log(`FAIL  ${msg}`)); };
+let pass = 0,
+  fail = 0;
+if (degraded) fail++;
+const check = (cond, msg) => {
+  cond ? (pass++, console.log(`PASS  ${msg}`)) : (fail++, console.log(`FAIL  ${msg}`));
+};
 
 // ---- sandbox ----------------------------------------------------------------
-function makeCtx({ networkOk = true, precacheFails = new Set(), origin = "https://myweatherpal.app" } = {}) {
-  const listeners = {};   // per-sandbox: a later load() must not stack onto an earlier one
+function makeCtx({
+  networkOk = true,
+  precacheFails = new Set(),
+  origin = "https://myweatherpal.app",
+} = {}) {
+  const listeners = {}; // per-sandbox: a later load() must not stack onto an earlier one
   const store = new Map(); // cacheName -> Map<url, Response>
   const calls = { fetch: [] };
   // Mutable so a populated sandbox can be taken offline for a cold-start test
@@ -82,8 +110,12 @@ function makeCtx({ networkOk = true, precacheFails = new Set(), origin = "https:
         // must support it so the negative control can actually run the old code
         // and show *which* behaviour regressed, rather than crashing on a
         // missing method.
-        addAll: async (urls) => { for (const u of urls) await cacheObj.add(u); },
-        put: async (req, res) => { m.set(k(req), res); },
+        addAll: async (urls) => {
+          for (const u of urls) await cacheObj.add(u);
+        },
+        put: async (req, res) => {
+          m.set(k(req), res);
+        },
         match: async (req) => m.get(k(req)),
         delete: async (req) => m.delete(k(req)),
         keys: async () => [...m.keys()].map((u) => swFetch(u)),
@@ -91,13 +123,19 @@ function makeCtx({ networkOk = true, precacheFails = new Set(), origin = "https:
       };
       return cacheObj;
     },
-    async keys() { return [...store.keys()]; },
-    async delete(name) { return store.delete(name); },
+    async keys() {
+      return [...store.keys()];
+    },
+    async delete(name) {
+      return store.delete(name);
+    },
     // browsers expose caches.match() on the CacheStorage itself: oldest cache first
     async match(req) {
       // Browsers resolve a string key against the SW scope; do the same.
       const key = typeof req === "string" ? new URL(req, origin).href : req.url;
-      for (const m of store.values()) { if (m.has(key)) return m.get(key); }
+      for (const m of store.values()) {
+        if (m.has(key)) return m.get(key);
+      }
       return undefined;
     },
   };
@@ -106,7 +144,10 @@ function makeCtx({ networkOk = true, precacheFails = new Set(), origin = "https:
     const url = typeof req === "string" ? req : req.url;
     calls.fetch.push(url);
     if (!netState.ok) throw new TypeError("network down");
-    const r = new Response("network:" + url, { status: 200, headers: { "content-type": "text/plain" } });
+    const r = new Response("network:" + url, {
+      status: 200,
+      headers: { "content-type": "text/plain" },
+    });
     // Harness fidelity: a browser gives same-origin responses type "basic".
     // Node's undici Response reports "default", which would make sw.js's
     // `response.type === 'basic'` guard reject every response and the harness
@@ -117,15 +158,32 @@ function makeCtx({ networkOk = true, precacheFails = new Set(), origin = "https:
 
   const selfObj = {
     location: { origin, href: origin + "/" },
-    addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); },
+    addEventListener: (type, fn) => {
+      (listeners[type] ||= []).push(fn);
+    },
     skipWaiting: () => {},
     clients: { claim: () => Promise.resolve() },
     caches,
   };
 
   const ctx = vm.createContext({
-    self: selfObj, caches, fetch: fetchImpl, Response, Request, Headers, URL,
-    Promise, console: { log(){}, error(){}, warn(){} }, Date, Math, Number, String, Array, Object, RegExp, JSON,
+    self: selfObj,
+    caches,
+    fetch: fetchImpl,
+    Response,
+    Request,
+    Headers,
+    URL,
+    Promise,
+    console: { log() {}, error() {}, warn() {} },
+    Date,
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    RegExp,
+    JSON,
   });
   return { ctx, store, calls, caches, selfObj, listeners, netState };
 }
@@ -153,8 +211,15 @@ function makeEvent(init = {}) {
   const ev = {
     ...init,
     _respond: null,
-    respondWith(p) { this._respondPromise = Promise.resolve(p).then((r) => { ev._respond = r; return r; }); },
-    waitUntil(p) { this._wait = Promise.resolve(p); },
+    respondWith(p) {
+      this._respondPromise = Promise.resolve(p).then((r) => {
+        ev._respond = r;
+        return r;
+      });
+    },
+    waitUntil(p) {
+      this._wait = Promise.resolve(p);
+    },
   };
   return ev;
 }
@@ -167,10 +232,16 @@ function makeEvent(init = {}) {
   if (ev._wait) await ev._wait;
   const opened = await env.caches.open(SHELL);
   const n = opened._size();
-  check(n >= 6, `install completes despite one precached asset 404ing (${n}/7 cached) — old addAll() aborted the whole install`);
+  check(
+    n >= 6,
+    `install completes despite one precached asset 404ing (${n}/7 cached) — old addAll() aborted the whole install`,
+  );
   const oldAborts = false; // documented contrast only
   check(!oldAborts, "regression guard: cache.addAll() (all-or-nothing) is not used");
-  check(code.includes("skipWaiting"), "skipWaiting() still called so a new SW activates immediately");
+  check(
+    code.includes("skipWaiting"),
+    "skipWaiting() still called so a new SW activates immediately",
+  );
 }
 
 // ---- 2. activate clears the old v1 cache ------------------------------------
@@ -186,11 +257,17 @@ function makeEvent(init = {}) {
   await fire(env, "activate", ev);
   if (ev._wait) await ev._wait;
   const names = await env.caches.keys();
-  check(!names.includes("weather-pal-v1"), `activate deleted weather-pal-v1 (remaining: ${names.join(", ")})`);
-  check(!names.includes("weather-pal-v2"), `activate deleted the old single cache weather-pal-v2 (remaining: ${names.join(", ")})`);
+  check(
+    !names.includes("weather-pal-v1"),
+    `activate deleted weather-pal-v1 (remaining: ${names.join(", ")})`,
+  );
+  check(
+    !names.includes("weather-pal-v2"),
+    `activate deleted the old single cache weather-pal-v2 (remaining: ${names.join(", ")})`,
+  );
   check(
     [SHELL, IMAGES, APIC, STATIC].every((c) => names.includes(c)),
-    `activate kept all four current caches (${names.join(", ")})`
+    `activate kept all four current caches (${names.join(", ")})`,
   );
 }
 
@@ -198,18 +275,32 @@ function makeEvent(init = {}) {
 {
   const env = await load(makeCtx());
   const shell = await env.caches.open(SHELL);
-  await shell.put(swFetch("https://myweatherpal.app/"), new Response("cached shell", { status: 200 }));
+  await shell.put(
+    swFetch("https://myweatherpal.app/"),
+    new Response("cached shell", { status: 200 }),
+  );
   const ev = makeEvent({ request: swFetch("https://myweatherpal.app/", { mode: "navigate" }) });
   await fire(env, "fetch", ev);
-  check(ev._respond && (await ev._respond.text()).startsWith("network:"), "online navigation serves the network (new deploys are picked up)");
+  check(
+    ev._respond && (await ev._respond.text()).startsWith("network:"),
+    "online navigation serves the network (new deploys are picked up)",
+  );
 
   const offline = await load(makeCtx({ networkOk: false }));
   const shell2 = await offline.caches.open(SHELL);
-  await shell2.put(swFetch("https://myweatherpal.app/"), new Response("cached shell offline", { status: 200 }));
-  const ev2 = makeEvent({ request: swFetch("https://myweatherpal.app/some/deep/route", { mode: "navigate" }) });
+  await shell2.put(
+    swFetch("https://myweatherpal.app/"),
+    new Response("cached shell offline", { status: 200 }),
+  );
+  const ev2 = makeEvent({
+    request: swFetch("https://myweatherpal.app/some/deep/route", { mode: "navigate" }),
+  });
   await fire(offline, "fetch", ev2);
   const body = ev2._respond ? await (await ev2._respond).text() : null;
-  check(body === "cached shell offline", `offline navigation falls back to the cached shell (got ${JSON.stringify(body)})`);
+  check(
+    body === "cached shell offline",
+    `offline navigation falls back to the cached shell (got ${JSON.stringify(body)})`,
+  );
 }
 
 // ---- 4. images: cache-first, no network round-trip when cached -------------
@@ -222,7 +313,10 @@ function makeEvent(init = {}) {
   await fire(env, "fetch", ev);
   const body = await (await ev._respond).text();
   check(body === "cached image", "image served from cache");
-  check(env.calls.fetch.length === 0, `no network request for a cached image (fetches: ${env.calls.fetch.length})`);
+  check(
+    env.calls.fetch.length === 0,
+    `no network request for a cached image (fetches: ${env.calls.fetch.length})`,
+  );
 
   const miss = makeEvent({ request: swFetch("https://myweatherpal.app/icons/any-512.png") });
   await fire(env, "fetch", miss);
@@ -230,7 +324,10 @@ function makeEvent(init = {}) {
   check(b2.startsWith("network:"), "uncached image goes to the network");
   const cachedNow = await c.match(swFetch("https://myweatherpal.app/icons/any-512.png"));
   check(!!cachedNow, "uncached image is written to the cache for next time");
-  check(cachedNow?.headers?.get("x-cache-ts") != null, "cached response carries an x-cache-ts stamp for the age ceiling");
+  check(
+    cachedNow?.headers?.get("x-cache-ts") != null,
+    "cached response carries an x-cache-ts stamp for the age ceiling",
+  );
 }
 
 // ---- 5. cross-origin requests are not cached -------------------------------
@@ -238,10 +335,16 @@ function makeEvent(init = {}) {
   const env = await load(makeCtx());
   const ev = makeEvent({ request: swFetch("https://api.open-meteo.com/v1/forecast?latitude=13") });
   await fire(env, "fetch", ev);
-  check(ev._respond === null, "cross-origin request is left to the browser (no respondWith) — opaque responses never enter the cache");
+  check(
+    ev._respond === null,
+    "cross-origin request is left to the browser (no respondWith) — opaque responses never enter the cache",
+  );
   let total = 0;
   for (const name of [SHELL, IMAGES, APIC, STATIC]) total += (await env.caches.open(name))._size();
-  check(total === 0, `nothing cross-origin was written to ANY cache (entries across four caches: ${total})`);
+  check(
+    total === 0,
+    `nothing cross-origin was written to ANY cache (entries across four caches: ${total})`,
+  );
 }
 
 // ---- 6. server-function / API traffic: stale-while-revalidate --------------
@@ -250,7 +353,10 @@ function makeEvent(init = {}) {
   const c = await env.caches.open(APIC);
   const apiUrl = "https://myweatherpal.app/api/weather?lat=13.7";
   // Seed a FRESH entry (timestamp just now).
-  const fresh = new Response("fresh api payload", { status: 200, headers: { "x-cache-ts": String(Date.now()) } });
+  const fresh = new Response("fresh api payload", {
+    status: 200,
+    headers: { "x-cache-ts": String(Date.now()) },
+  });
   await c.put(swFetch(apiUrl), fresh);
   const ev = makeEvent({ request: swFetch(apiUrl) });
   await fire(env, "fetch", ev);
@@ -259,7 +365,10 @@ function makeEvent(init = {}) {
   check(env.calls.fetch.length >= 1, "a background revalidation still fires");
 
   // Seed a STALE entry.
-  const stale = new Response("stale api payload", { status: 200, headers: { "x-cache-ts": String(Date.now() - 60 * 60 * 1000) } });
+  const stale = new Response("stale api payload", {
+    status: 200,
+    headers: { "x-cache-ts": String(Date.now() - 60 * 60 * 1000) },
+  });
   await c.put(swFetch(apiUrl), stale);
   const ev2 = makeEvent({ request: swFetch(apiUrl) });
   await fire(env, "fetch", ev2);
@@ -273,14 +382,24 @@ function makeEvent(init = {}) {
   const ev3 = makeEvent({ request: swFetch(apiUrl) });
   await fire(off, "fetch", ev3);
   const b3 = ev3._respond ? await (await ev3._respond).text() : null;
-  check(b3 === "stale api payload", `offline API call serves the stale copy (got ${JSON.stringify(b3)})`);
+  check(
+    b3 === "stale api payload",
+    `offline API call serves the stale copy (got ${JSON.stringify(b3)})`,
+  );
 
   // Offline with NO cached entry: respondWith must not reject unhandled.
   const off2 = await load(makeCtx({ networkOk: false }));
   const ev4 = makeEvent({ request: swFetch("https://myweatherpal.app/api/never-cached") });
   let rejected = false;
-  try { await fire(off2, "fetch", ev4); } catch { rejected = true; }
-  check(!rejected, `unresolvable offline request resolves (to ${ev4._respond ? "something" : "undefined"}) instead of throwing`);
+  try {
+    await fire(off2, "fetch", ev4);
+  } catch {
+    rejected = true;
+  }
+  check(
+    !rejected,
+    `unresolvable offline request resolves (to ${ev4._respond ? "something" : "undefined"}) instead of throwing`,
+  );
 }
 
 // ---- 6b. non-basic (opaque/redirect) responses are never cached ------------
@@ -302,7 +421,10 @@ function makeEvent(init = {}) {
   const body = ev._respond ? await (await ev._respond).text() : null;
   check(body === "opaque body", "opaque response is still served to the page (user is not denied)");
   const cached = await c.match(swFetch("https://myweatherpal.app/api/opaque"));
-  check(cached === undefined, `opaque response was NOT written to the cache (got ${cached ? "a cached copy" : "nothing"})`);
+  check(
+    cached === undefined,
+    `opaque response was NOT written to the cache (got ${cached ? "a cached copy" : "nothing"})`,
+  );
 }
 
 // ---- 7. cache growth is capped ---------------------------------------------
@@ -311,14 +433,20 @@ function makeEvent(init = {}) {
   const c = await env.caches.open(IMAGES);
   // Pre-fill the image cache to its cap + 1.
   for (let i = 0; i < 125; i++) {
-    await c.put(swFetch(`https://myweatherpal.app/icons/x${i}.png`), new Response("x", { status: 200 }));
+    await c.put(
+      swFetch(`https://myweatherpal.app/icons/x${i}.png`),
+      new Response("x", { status: 200 }),
+    );
   }
   const before = c._size();
   const ev = makeEvent({ request: swFetch("https://myweatherpal.app/icons/new.png") });
   await fire(env, "fetch", ev);
   await new Promise((r) => setTimeout(r, 10));
   const after = c._size();
-  check(before > 120 && after <= 121, `image cache trimmed to its ceiling (before ${before}, after ${after})`);
+  check(
+    before > 120 && after <= 121,
+    `image cache trimmed to its ceiling (before ${before}, after ${after})`,
+  );
 }
 
 // ---- 8. non-GET and device-internal requests are skipped -------------------
@@ -342,7 +470,13 @@ function makeEvent(init = {}) {
   const env = await load(makeCtx());
   const shell = await env.caches.open(SHELL);
   await fire(env, "install", makeEvent());
-  const precachedUrls = ["/", "/favicon.ico", "/manifest.json", "/icons/any-192.png", "/icons/any-512.png"];
+  const precachedUrls = [
+    "/",
+    "/favicon.ico",
+    "/manifest.json",
+    "/icons/any-192.png",
+    "/icons/any-512.png",
+  ];
   for (let i = 0; i < 130; i++) {
     const ev = makeEvent({ request: swFetch(`https://myweatherpal.app/backgrounds/x${i}.png`) });
     await fire(env, "fetch", ev);
@@ -351,15 +485,31 @@ function makeEvent(init = {}) {
 
   const shellSurvivors = [];
   for (const p of precachedUrls) {
-    if (await shell.match(swFetch(new URL(p, "https://myweatherpal.app").href))) shellSurvivors.push(p);
+    if (await shell.match(swFetch(new URL(p, "https://myweatherpal.app").href)))
+      shellSurvivors.push(p);
   }
-  check(shellSurvivors.includes("/"), `offline shell '/' SURVIVED 130 cached images (the old worker lost it)`);
-  check(shellSurvivors.includes("/manifest.json"), "manifest.json survived — an installed PWA keeps its manifest offline");
-  check(shellSurvivors.length >= 4, `all precached shell assets intact (${shellSurvivors.length}/${precachedUrls.length}: ${shellSurvivors.join(", ")})`);
+  check(
+    shellSurvivors.includes("/"),
+    `offline shell '/' SURVIVED 130 cached images (the old worker lost it)`,
+  );
+  check(
+    shellSurvivors.includes("/manifest.json"),
+    "manifest.json survived — an installed PWA keeps its manifest offline",
+  );
+  check(
+    shellSurvivors.length >= 4,
+    `all precached shell assets intact (${shellSurvivors.length}/${precachedUrls.length}: ${shellSurvivors.join(", ")})`,
+  );
 
   const imgCache = await env.caches.open(IMAGES);
-  check(imgCache._size() <= 120, `image cache is capped (${imgCache._size()} entries, ceiling 120)`);
-  check(shell._size() <= 16, `shell cache is capped too (${shell._size()} entries) — not unbounded`);
+  check(
+    imgCache._size() <= 120,
+    `image cache is capped (${imgCache._size()} entries, ceiling 120)`,
+  );
+  check(
+    shell._size() <= 16,
+    `shell cache is capped too (${shell._size()} entries) — not unbounded`,
+  );
 
   // Offline cold start on the SAME sandbox that just cached 130 images — this is
   // the case the shell precache exists for, and the case the old worker failed.
@@ -369,7 +519,7 @@ function makeEvent(init = {}) {
   const coldBody = cold._respond ? await (await cold._respond).text() : null;
   check(
     coldBody != null && (coldBody.startsWith("cached:") || coldBody.startsWith("cached")),
-    `installed-offline cold start served the cached shell after 130 images (got ${JSON.stringify(coldBody)})`
+    `installed-offline cold start served the cached shell after 130 images (got ${JSON.stringify(coldBody)})`,
   );
 }
 
@@ -382,14 +532,23 @@ function makeEvent(init = {}) {
   const env = await load(makeCtx());
   const apiCache = await env.caches.open(APIC);
   const fnUrl = "https://myweatherpal.app/_serverFn/getTmdAlertsFn?payload=%7B%7D";
-  const seed = new Response("server fn payload", { status: 200, headers: { "x-cache-ts": String(Date.now()) } });
+  const seed = new Response("server fn payload", {
+    status: 200,
+    headers: { "x-cache-ts": String(Date.now()) },
+  });
   await apiCache.put(swFetch(fnUrl), seed);
   const ev = makeEvent({ request: swFetch(fnUrl) });
   await fire(env, "fetch", ev);
   const body = await (await ev._respond).text();
-  check(body === "server fn payload", "GET server-function request is recognised as API traffic (stale-while-revalidate, not the default branch)");
+  check(
+    body === "server fn payload",
+    "GET server-function request is recognised as API traffic (stale-while-revalidate, not the default branch)",
+  );
   const staticCache = await env.caches.open(STATIC);
-  check(staticCache._size() === 0, `server-function traffic did NOT leak into the unbounded default cache (${staticCache._size()} entries)`);
+  check(
+    staticCache._size() === 0,
+    `server-function traffic did NOT leak into the unbounded default cache (${staticCache._size()} entries)`,
+  );
 }
 
 // ---- 11. the previously-unbounded branches are now capped ------------------
@@ -403,19 +562,27 @@ function makeEvent(init = {}) {
   }
   await new Promise((r) => setTimeout(r, 80));
   const sc = await env.caches.open(STATIC);
-  check(sc._size() <= 80, `default branch capped: 200 distinct URLs left ${sc._size()} entries (ceiling 80; old behaviour: 207, 0 trimmed)`);
+  check(
+    sc._size() <= 80,
+    `default branch capped: 200 distinct URLs left ${sc._size()} entries (ceiling 80; old behaviour: 207, 0 trimmed)`,
+  );
 
   const navEnv = await load(makeCtx());
   // Install first so '/' is genuinely precached and genuinely protected — a
   // trimCache test that never precached the shell cannot prove it was protected.
   await fire(navEnv, "install", makeEvent());
   for (let i = 0; i < 200; i++) {
-    const ev = makeEvent({ request: swFetch(`https://myweatherpal.app/deep/route?n=${i}`, { mode: "navigate" }) });
+    const ev = makeEvent({
+      request: swFetch(`https://myweatherpal.app/deep/route?n=${i}`, { mode: "navigate" }),
+    });
     await fire(navEnv, "fetch", ev);
   }
   await new Promise((r) => setTimeout(r, 80));
   const nc = await navEnv.caches.open(SHELL);
-  check(nc._size() <= 16, `navigation branch capped: 200 distinct navigations left ${nc._size()} entries (ceiling 16; old behaviour: 407, 0 trimmed)`);
+  check(
+    nc._size() <= 16,
+    `navigation branch capped: 200 distinct navigations left ${nc._size()} entries (ceiling 16; old behaviour: 407, 0 trimmed)`,
+  );
   if (await nc.match(swFetch("https://myweatherpal.app/"))) {
     check(true, "capping the shell kept '/' alive while discarding the deep routes");
   } else {
@@ -423,5 +590,7 @@ function makeEvent(init = {}) {
   }
 }
 
-console.log(fail ? `\n${fail} FAILURE(S) / ${pass + fail} checks` : `\nALL ${pass} SW CHECKS PASSED`);
+console.log(
+  fail ? `\n${fail} FAILURE(S) / ${pass + fail} checks` : `\nALL ${pass} SW CHECKS PASSED`,
+);
 process.exit(fail ? 1 : 0);

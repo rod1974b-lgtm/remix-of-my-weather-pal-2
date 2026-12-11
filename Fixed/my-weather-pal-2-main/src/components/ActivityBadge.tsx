@@ -42,11 +42,25 @@ export function ActivityBadge({ level }: ActivityBadgeProps) {
 
   const badge = getBadgeStyle(level);
 
+  // role="status" is the accessibility win here; an aria-label is not, and adding one
+  // would actively hurt.
+  //
+  // An earlier pass added `aria-label={t("activity_level_ideal", "Ideal conditions for
+  // this activity")}`. Those four keys exist in NO translation source - not en.ts, not
+  // th.ts, not any i18nExtra file - so i18next returns the hardcoded English fallback.
+  // An aria-label REPLACES the visible text for a screen reader, so a Thai user whose
+  // screen reads "ยอดเยี่ยม" on screen would have heard "Ideal conditions for this
+  // activity". The label made the inaccessible version the announced one.
+  //
+  // With no aria-label the accessible name is the element's own text, which IS
+  // translated (level_ideal / good / fair / avoid exist in all 14 locales). Same
+  // information, correct language, no new keys to translate.
   return (
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badge.bg}`}
+      role="status"
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+      <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} aria-hidden="true" />
       {badge.text}
     </span>
   );

@@ -1,7 +1,11 @@
 // src/components/gallery-hooks/useGalleryActions.ts
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { applyCustomWallpaper, saveArtImageToDevice } from "@/lib/wallpaperStorage";
+import {
+  applyCustomWallpaper,
+  saveArtImageToDevice,
+  saveSavedArtworks,
+} from "@/lib/wallpaperStorage";
 import type { SavedItem } from "@/lib/wallpaperStorage";
 
 interface UseGalleryActionsOptions {
@@ -63,6 +67,7 @@ export function useGalleryActions({
         slotIndex: slotIdx,
       };
       const updated = [...savedArtworks.filter((item) => item.slotIndex !== slotIdx), newItem];
+      await saveSavedArtworks(updated);
       setSavedArtworks(updated);
       showToast(t("slot_saved", "Saved to Wallpaper Slot {{slot}}! 🖼️", { slot: slotIdx + 1 }));
     },

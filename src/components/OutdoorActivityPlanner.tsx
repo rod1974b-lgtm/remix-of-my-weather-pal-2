@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Weather, WeatherUnit } from "@/lib/weather";
 
 import { ActivityScoringLogic } from "./ActivityScoringLogic";
-import { ActivityTabs } from "./ActivityTabs";
+import { ActivityTabs, ACTIVITY_PANEL_ID } from "./ActivityTabs";
 import { ActivityCard } from "./ActivityCard";
 import type {
   ActivityScore,
@@ -124,8 +124,16 @@ export const OutdoorActivityPlanner: React.FC<OutdoorActivityPlannerProps> = ({
               <ActivityTabs activeTab={activeTab} onTabChange={setActiveTab} />
             </div>
 
-            {/* Activity Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* Activity Grid. Carries the id that every tab's aria-controls
+                points at - aria-controls naming an element that does not exist is
+                reported to assistive tech as a broken control, so the id and the
+                reference are imported from one place and cannot drift. */}
+            <div
+              id={ACTIVITY_PANEL_ID}
+              role="tabpanel"
+              aria-live="polite"
+              className="grid grid-cols-1 md:grid-cols-2 gap-3"
+            >
               {filtered.map((item) => (
                 <ActivityCard key={item.id} item={item} />
               ))}

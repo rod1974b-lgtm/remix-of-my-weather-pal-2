@@ -297,7 +297,7 @@ describe("alertTranslations module", () => {
       for (const lang of expectedLangs) {
         expect(result).toHaveProperty(lang);
         expect(typeof result[lang as keyof typeof result]).toBe("string");
-        expect(result[lang as keyof typeof result]!.length).toBeGreaterThan(0);
+        expect(result[lang as keyof typeof result].length).toBeGreaterThan(0);
       }
     });
   });

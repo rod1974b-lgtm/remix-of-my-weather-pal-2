@@ -1,2 +1,65 @@
+# Line-ending rules. These decide what git stores, so they are stated explicitly
+# rather than left to whatever core.autocrlf happens to be on a given machine.
+#
+# WHY THIS FILE MATTERS HERE
+#   The repo already had *.bat/*.ps1 pinned to CRLF (cmd.exe cannot parse LF-only
+#   batch files) but nothing else. The result was a mixed working tree: some text
+#   files carried CRLF on disk while their stored blobs were LF. That is harmless
+#   to the code and invisible to the app, but it made every status report look like
+#   a large change. On 2026-12-09 34 files were reported MODIFIED where only 2 had
+#   any text difference.
+#
+#   .bat and .ps1 stay CRLF-forced. Everything else text-ish is normalised to LF in
+#   the repository so a checkout on Windows and a checkout on Linux agree.
+#
+#   NOTE: adding these rules does NOT rewrite the files that are already committed.
+#   It only governs new adds and future checkouts. To make the existing blobs match
+#   these rules in one deliberate commit, run (Windows cmd, at the repo root):
+#       git add --renormalize .
+#       git commit -m "Normalise line endings"
+#   That touches many files at once for no functional gain, so it is left to you
+#   rather than done automatically. It is safe: text is unchanged, only line endings.
+
+# Scripts that must stay CRLF so cmd.exe can parse them.
 *.bat text eol=crlf
+*.cmd text eol=crlf
 *.ps1 text eol=crlf
+
+# Shell scripts must stay LF - CRLF breaks a shebang line.
+*.sh text eol=lf
+
+# Source and config.
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.jsx text eol=lf
+*.py text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.xml text eol=lf
+*.toml text eol=lf
+*.svg text eol=lf
+.env.example text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.prettierrc text eol=lf
+.prettierignore text eol=lf
+bun.lock text eol=lf
+package-lock.json text eol=lf
+
+# Binary: never touch these. git would corrupt them if it treated them as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.mp4 binary
+*.zip binary
+*.gz binary

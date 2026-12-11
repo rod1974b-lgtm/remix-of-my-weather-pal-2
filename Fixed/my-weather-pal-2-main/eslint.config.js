@@ -6,7 +6,24 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi"] },
+  // verification\out\ is JavaScript this repo EMITS (tsc output the harnesses import).
+  // Linting generated files produced 31,259 prettier errors here and in the copy CI
+  // checks out, none of them in code anyone wrote; the harness would then drown any
+  // real finding. Same reason "dist" is already ignored.
+  // verification\pwa\negative-control\ is EXCLUDED for the opposite reason: it is
+  // deliberately the old broken worker (single quotes, cache.addAll) kept as a
+  // known-bad sample. Linting it would push someone to "fix" the very defect the
+  // harness exists to catch.
+  {
+    ignores: [
+      "dist",
+      ".output",
+      ".vinxi",
+      "verification/out",
+      ".axeprobe*.mjs",
+      "verification/pwa/negative-control",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

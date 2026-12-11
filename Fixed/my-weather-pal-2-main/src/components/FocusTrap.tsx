@@ -1,6 +1,6 @@
 // src/components/FocusTrap.tsx
 // Reusable focus trap for accessible modals and dialogs
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
 
 interface FocusTrapProps {
   children: React.ReactNode;
@@ -8,6 +8,11 @@ interface FocusTrapProps {
   onDeactivate?: () => void;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   returnFocusRef?: React.RefObject<HTMLElement | null>;
+  // Accessibility enhancements
+  /** Custom message for screen readers when trap activates */
+  activationMessage?: string;
+  /** Allow clicking outside to close */
+  closeOnOutsideClick?: boolean;
 }
 
 export function FocusTrap({
@@ -16,9 +21,32 @@ export function FocusTrap({
   onDeactivate,
   initialFocusRef,
   returnFocusRef,
+  activationMessage,
+  closeOnOutsideClick = false,
 }: FocusTrapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
+  const liveRegionRef = useRef<HTMLDivElement>(null);
+
+  const announce = useCallback((message: string) => {
+    if (liveRegionRef.current) {
+      liveRegionRef.current.textContent = message;
+    }
+  }, []);
+
+  const getFocusableElements = useCallback((): HTMLElement[] => {
+    const container = containerRef.current;
+    if (!container) return [];
+
+    return Array.from(
+      container.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
+      ),
+    ).filter((el) => {
+      const style = window.getComputedStyle(el);
+      return style.display !== "none" && style.visibility !== "hidden" && el.offsetParent !== null;
+    });
+  }, []);
 
   useEffect(() => {
     if (!active) return;
@@ -26,13 +54,14 @@ export function FocusTrap({
     // Store the element that had focus before the trap activated
     previousActiveElement.current = document.activeElement as HTMLElement;
 
-    // Read the caller-supplied return-focus target ONCE, at activation. Reading
-    // `returnFocusRef.current` inside the cleanup is what react-hooks/exhaustive-deps
-    // flags: a ref pointing at a React-rendered node may have moved (or been
-    // nulled) by the time cleanup runs, and the trap would then restore focus to
-    // the wrong element or to nothing. Capturing here means the trap returns
-    // focus to wherever it was when the trap opened, which is the intent.
-    const capturedReturnTarget = returnFocusRef?.current ?? null;
+    // Captured at activation: the refs may point at nodes that no longer exist
+    // by the time this effect's cleanup runs, so the cleanup must not read them.
+    const restoreTarget = returnFocusRef?.current ?? previousActiveElement.current;
+
+    // Announce activation for screen readers
+    if (activationMessage) {
+      announce(activationMessage);
+    }
 
     // Focus the initial element or the first focusable element
     const focusTarget = initialFocusRef?.current || containerRef.current;
@@ -45,19 +74,14 @@ export function FocusTrap({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && onDeactivate) {
+        e.preventDefault();
         onDeactivate();
         return;
       }
 
       if (e.key !== "Tab") return;
 
-      const container = containerRef.current;
-      if (!container) return;
-
-      const focusableElements = container.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
-      );
-
+      const focusableElements = getFocusableElements();
       if (focusableElements.length === 0) return;
 
       const firstElement = focusableElements[0];
@@ -80,23 +104,67 @@ export function FocusTrap({
       }
     };
 
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      // Restore focus to the element captured at activation (see above), falling
-      // back to whatever had focus before the trap opened.
-      if (capturedReturnTarget) {
-        capturedReturnTarget.focus({ preventScroll: true });
-      } else if (previousActiveElement.current) {
-        previousActiveElement.current.focus({ preventScroll: true });
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        closeOnOutsideClick &&
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        onDeactivate?.();
       }
     };
-  }, [active, initialFocusRef, onDeactivate, returnFocusRef]);
+
+    document.addEventListener("keydown", handleKeyDown);
+    if (closeOnOutsideClick) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (closeOnOutsideClick) {
+        document.removeEventListener("mousedown", handleClickOutside);
+      }
+      // Restore focus to the element that had it before
+      if (restoreTarget) {
+        restoreTarget.focus({ preventScroll: true });
+      }
+    };
+  }, [
+    active,
+    initialFocusRef,
+    onDeactivate,
+    returnFocusRef,
+    activationMessage,
+    closeOnOutsideClick,
+    getFocusableElements,
+    announce,
+  ]);
 
   return (
-    <div ref={containerRef} tabIndex={-1}>
-      {children}
-    </div>
+    <>
+      <div ref={containerRef} tabIndex={-1} role="dialog" aria-modal="true">
+        {children}
+      </div>
+      {/* Live region for screen reader announcements */}
+      <div
+        ref={liveRegionRef}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+        style={{
+          position: "absolute",
+          width: "1px",
+          height: "1px",
+          padding: 0,
+          margin: "-1px",
+          overflow: "hidden",
+          clip: "rect(0, 0, 0, 0)",
+          whiteSpace: "nowrap",
+          border: 0,
+        }}
+      />
+    </>
   );
 }
 

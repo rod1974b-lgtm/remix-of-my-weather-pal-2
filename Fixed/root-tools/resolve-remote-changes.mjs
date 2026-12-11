@@ -39,7 +39,9 @@ import { join, resolve } from "node:path";
 
 const [, , mode, repoArg, outArg] = process.argv;
 if (!mode || !repoArg) {
-  console.error("usage: node resolve-remote-changes.mjs prepare|resolve|report <repoRoot> [outDir]");
+  console.error(
+    "usage: node resolve-remote-changes.mjs prepare|resolve|report <repoRoot> [outDir]",
+  );
   process.exit(2);
 }
 const repo = resolve(repoArg);
@@ -68,7 +70,9 @@ function git(args, allowFail = false) {
   }
 }
 function lines(s) {
-  return String(s || "").split(/\r?\n/).filter((l) => l.trim() !== "");
+  return String(s || "")
+    .split(/\r?\n/)
+    .filter((l) => l.trim() !== "");
 }
 function unmergedPaths() {
   // `git ls-files -u` is the authoritative list of unmerged index entries. An earlier
@@ -122,13 +126,45 @@ if (mode === "prepare") {
   console.log(`AHEAD       ${ahead}  (local commits GitHub does not have)`);
   console.log(`BEHIND      ${behind}  (GitHub commits we do not have)`);
 
+  // STATE is written for EVERY outcome, including behind=0. An earlier version
+  // returned early here, so PULL_PUSH.bat read the STATE.txt left over from the
+  // PREVIOUS run - a stale behind=2 - and ran a merge that git answered
+  // "Already up to date". That is a success, but the script had no way to know.
+  const state = { ourHead: ours, theirHead: theirs, mergeBase: base, ahead, behind };
+
   if (behind === 0) {
-    console.log("INCOMING    none - origin/main is already inside our history, a plain push is enough.");
+    console.log(
+      "INCOMING    none - origin/main is already inside our history, a plain push is enough.",
+    );
+    state.conflicts = 0;
+    state.autoAccepted = 0;
+    console.log(
+      "STATE " +
+        Object.entries(state)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(" "),
+    );
+    if (outDir) {
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(
+        join(outDir, "STATE.txt"),
+        Object.entries(state)
+          .map(([k, v]) => `${k}=${v}`)
+          .join("\r\n") + "\r\n",
+      );
+      // Replace any preview from an earlier run so it cannot be mistaken for this one.
+      writeFileSync(
+        join(outDir, "CONFLICTS_PREVIEW.txt"),
+        `merge base      ${base}\r\nour HEAD        ${ours}\r\norigin/main     ${theirs}\r\n\r\nNothing to merge - origin/main is already an ancestor of our HEAD.\r\n`,
+      );
+    }
     process.exit(0);
   }
 
   console.log("INCOMING_COMMITS");
-  for (const l of lines(git(["log", "--oneline", "--no-merges", "HEAD..refs/remotes/origin/main"]).out)) {
+  for (const l of lines(
+    git(["log", "--oneline", "--no-merges", "HEAD..refs/remotes/origin/main"]).out,
+  )) {
     console.log(`  ${l}`);
   }
   console.log("INCOMING_FILES");
@@ -143,7 +179,10 @@ if (mode === "prepare") {
   const entries = [];
   let cur = null;
   for (const l of mt.split(/\r?\n/)) {
-    const head = /^(changed in both|removed in local|removed in remote|added in both|added in remote|added in local|simple merge)\b/.exec(l);
+    const head =
+      /^(changed in both|removed in local|removed in remote|added in both|added in remote|added in local|simple merge)\b/.exec(
+        l,
+      );
     if (head) {
       cur = { kind: head[1], path: null };
       entries.push(cur);
@@ -156,7 +195,10 @@ if (mode === "prepare") {
   const conflicts = entries.filter(
     (e) =>
       e.path &&
-      (e.kind === "changed in both" || e.kind === "added in both" || e.kind === "removed in local" || e.kind === "removed in remote"),
+      (e.kind === "changed in both" ||
+        e.kind === "added in both" ||
+        e.kind === "removed in local" ||
+        e.kind === "removed in remote"),
   );
   const autoAccepted = entries.filter((e) => e.path && e.kind === "added in remote");
 
@@ -169,7 +211,15 @@ if (mode === "prepare") {
 
   // Machine-readable state, consumed by PULL_REBASE_PUSH.bat stage by stage. Written to
   // stdout as well so a human running this by hand sees the same numbers.
-  const state = {
+  //
+  // Named `finalState`, not `state`. The `const state` declared earlier in this function
+  // (the behind==0 path) made this a SyntaxError - "Identifier 'state' has already been
+  // declared" - which kills the WHOLE file at parse time, so the helper produced no output
+  // at all and PULL_PUSH.bat fell back to whatever STATE.txt the previous run left behind.
+  // The duplicate was introduced by the very fix meant to stop that: the behind==0 path
+  // gained its own state object and nobody re-checked that the name was already taken.
+  // A syntax error is invisible to a .bat wrapper, which only sees "no STATE file".
+  const finalState = {
     ourHead: ours,
     theirHead: theirs,
     mergeBase: base,
@@ -178,11 +228,18 @@ if (mode === "prepare") {
     conflicts: conflicts.length,
     autoAccepted: autoAccepted.length,
   };
-  console.log("STATE " + Object.entries(state).map(([k, v]) => `${k}=${v}`).join(" "));
+  console.log(
+    "STATE " +
+      Object.entries(finalState)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(" "),
+  );
   if (outDir) {
     writeFileSync(
       join(outDir, "STATE.txt"),
-      Object.entries(state).map(([k, v]) => `${k}=${v}`).join("\r\n") + "\r\n",
+      Object.entries(finalState)
+        .map(([k, v]) => `${k}=${v}`)
+        .join("\r\n") + "\r\n",
     );
   }
 
@@ -194,9 +251,17 @@ if (mode === "prepare") {
       const o = git(["show", `HEAD:${c.path}`], true);
       // A modify/delete conflict legitimately has a side with no blob; that is not an error.
       if (t.ok) writeFileSync(join(outDir, "incoming", safeName(c.path)), t.out);
-      else writeFileSync(join(outDir, "incoming", safeName(c.path) + ".DELETED-BY-REMOTE.txt"), `origin/main does not contain ${c.path}\n`);
+      else
+        writeFileSync(
+          join(outDir, "incoming", safeName(c.path) + ".DELETED-BY-REMOTE.txt"),
+          `origin/main does not contain ${c.path}\n`,
+        );
       if (o.ok) writeFileSync(join(outDir, "ours", safeName(c.path)), o.out);
-      else writeFileSync(join(outDir, "ours", safeName(c.path) + ".DELETED-BY-US.txt"), `our HEAD does not contain ${c.path}\n`);
+      else
+        writeFileSync(
+          join(outDir, "ours", safeName(c.path) + ".DELETED-BY-US.txt"),
+          `our HEAD does not contain ${c.path}\n`,
+        );
       rows.push(`  ${c.kind}  ${c.path}`);
     }
     // Snapshot every remote-only change too, so a Lovable feature is always retrievable.
@@ -276,7 +341,9 @@ if (mode === "report") {
   const p1 = parents[1]; // our side, before the merge
   const p2 = parents[2]; // origin/main
   if (!p1 || !p2) {
-    console.log(`NOT_A_MERGE_COMMIT  ${head} has ${Math.max(parents.length - 1, 0)} parent(s) - nothing to report.`);
+    console.log(
+      `NOT_A_MERGE_COMMIT  ${head} has ${Math.max(parents.length - 1, 0)} parent(s) - nothing to report.`,
+    );
     process.exit(0);
   }
   const accepted = lines(git(["diff", "--name-status", p1, head]).out);

@@ -7,15 +7,29 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const store = new Map();
-const ls = { getItem: k => store.get(k) ?? null, setItem: (k,v)=>store.set(k,String(v)), removeItem: k=>store.delete(k) };
+const ls = {
+  getItem: (k) => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+};
 globalThis.localStorage = ls;
-globalThis.window = { addEventListener(){}, removeEventListener(){} };
+globalThis.window = { addEventListener() {}, removeEventListener() {} };
 globalThis.window.localStorage = ls;
-Object.defineProperty(globalThis,"navigator",{value:{language:"en",userAgent:"node"},configurable:true,writable:true});
+Object.defineProperty(globalThis, "navigator", {
+  value: { language: "en", userAgent: "node" },
+  configurable: true,
+  writable: true,
+});
 globalThis.window.navigator = globalThis.navigator;
-globalThis.document = { documentElement:{lang:"en",dir:"ltr"}, addEventListener(){}, removeEventListener(){} };
+globalThis.document = {
+  documentElement: { lang: "en", dir: "ltr" },
+  addEventListener() {},
+  removeEventListener() {},
+};
 globalThis.window.document = globalThis.document;
-globalThis.fetch = async u => { throw new Error("offline "+u); };
+globalThis.fetch = async (u) => {
+  throw new Error("offline " + u);
+};
 
 await import("./out/lib/i18n.mjs");
 const i18nMod = await import("i18next");
@@ -38,22 +52,32 @@ function w(probAt, pv) {
   };
 }
 
-const LANGS = ["en","th","ja","ar","de"];
+const LANGS = ["en", "th", "ja", "ar", "de"];
 let totalViolations = 0;
 for (const lang of LANGS) {
   await i18n.changeLanguage(lang);
-  const html = renderToStaticMarkup(React.createElement(WeatherRadar,
-    { weather: w(0,80), lat:13.7563, lon:100.5018, cityName:"Bangkok" }));
-  const dom = new JSDOM(`<!DOCTYPE html><html lang="${lang}"><body><main>${html}</main></body></html>`,
-    { pretendToBeVisual: true });
+  const html = renderToStaticMarkup(
+    React.createElement(WeatherRadar, {
+      weather: w(0, 80),
+      lat: 13.7563,
+      lon: 100.5018,
+      cityName: "Bangkok",
+    }),
+  );
+  const dom = new JSDOM(
+    `<!DOCTYPE html><html lang="${lang}"><body><main>${html}</main></body></html>`,
+    { pretendToBeVisual: true },
+  );
   const results = await axe.run(dom.window.document.body, {
-    runOnly: { type: "tag", values: ["wcag2a","wcag2aa","best-practice"] },
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "best-practice"] },
   });
   totalViolations += results.violations.length;
-  console.log(`--- ${lang}: ${results.violations.length} violations, ${results.passes.length} rule groups passed`);
+  console.log(
+    `--- ${lang}: ${results.violations.length} violations, ${results.passes.length} rule groups passed`,
+  );
   for (const v of results.violations) {
     console.log(`    [${v.impact}] ${v.id}: ${v.help}`);
-    for (const n of v.nodes.slice(0,3)) console.log(`        target: ${n.target.join(" ")}`);
+    for (const n of v.nodes.slice(0, 3)) console.log(`        target: ${n.target.join(" ")}`);
   }
 }
 console.log(`\naxe-core total violations across ${LANGS.length} languages: ${totalViolations}`);

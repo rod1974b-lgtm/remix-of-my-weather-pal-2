@@ -61,3 +61,11 @@ Fixed/tools-*.zip
 Fixed/my-weather-pal-2-main/cd
 Fixed/my-weather-pal-2-main/.axeprobe*.mjs
 .axeprobe*.mjs
+
+# stray zero-byte/duplicate files (see quarantine)
+Vite env.d
+MWP.txt
+cd
+npm
+should
+vitest

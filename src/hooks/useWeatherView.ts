@@ -136,6 +136,11 @@ export function useWeatherView({
   const w: Weather = weather!;
   const curr = w?.current;
   const isRaining = curr ? [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(curr.code) : false;
+  // curr.wind arrives in the ACTIVE unit - weather.ts requests wind_speed_unit=mph for
+  // imperial and kmh otherwise - so it is normalised to km/h exactly once, here.
+  // Anything downstream that compares wind against a fixed threshold needs km/h, or the
+  // same number silently means a different speed for imperial users. That is the same
+  // defect class as the millimetre rain threshold in AlertHazardDetection.
   const windKmh = unit === "imperial" ? (curr.wind ?? 0) * 1.60934 : (curr.wind ?? 0);
   const conditionLabel = curr ? describe(curr.code, t).label : "";
   const currTemp = curr?.temp ?? 0;

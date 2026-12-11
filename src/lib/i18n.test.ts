@@ -24,8 +24,17 @@ describe("i18n module", () => {
 
   it("configures every current namespace", () => {
     expect(DEFAULT_NAMESPACES).toEqual([
-      "common", "weather", "gallery", "guide", "payment", "settings",
-      "alerts", "outfit", "activity", "postcard", "errors",
+      "common",
+      "weather",
+      "gallery",
+      "guide",
+      "payment",
+      "settings",
+      "alerts",
+      "outfit",
+      "activity",
+      "postcard",
+      "errors",
     ]);
     expect(i18n.options.ns).toEqual(DEFAULT_NAMESPACES);
     expect(i18n.options.defaultNS).toEqual(DEFAULT_NAMESPACES);

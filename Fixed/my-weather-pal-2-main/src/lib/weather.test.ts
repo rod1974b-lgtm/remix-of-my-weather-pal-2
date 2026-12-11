@@ -42,7 +42,7 @@ describe("weather module", () => {
   });
 
   afterEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
   });
 
   const validPlace: Place = {

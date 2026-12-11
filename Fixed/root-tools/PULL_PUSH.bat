@@ -187,6 +187,13 @@ rem [4/7] what GitHub has that we do not, and what will conflict
 rem ------------------------------------------------------------
 echo.
 echo [4/7] Preview the incoming changes
+rem Delete last run's report FIRST. The helper writes STATE.txt, but a run that
+rem crashes before writing it would leave the PREVIOUS run's STATE.txt in place,
+rem and this script would branch on a stale behind= for a repo that is now behind=0.
+rem That is exactly what happened on 2026-12-09: behind was reported as 2, git
+rem answered "Already up to date" (a success), and the MERGE_HEAD check below
+rem printed "[FAIL] the merge did not start" for a repo that had nothing to merge.
+if exist "%REPORT%" rmdir /s /q "%REPORT%"
 node "%HELPER%" prepare "." "%REPORT%" > "%TEMP%\mwp-prepare.txt" 2>&1
 set "RC=!errorlevel!"
 type "%TEMP%\mwp-prepare.txt"
