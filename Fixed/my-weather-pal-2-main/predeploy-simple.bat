@@ -20,7 +20,7 @@ call :printHeader "Quick Pre-Deploy Check"
 echo.
 
 if not exist "package.json" (
-    echo %RED%  [X] Run from project root (package.json not found)%RESET%
+    echo %RED%  [X] Run from project root ^(package.json not found^)%RESET%
     exit /b 1
 )
 

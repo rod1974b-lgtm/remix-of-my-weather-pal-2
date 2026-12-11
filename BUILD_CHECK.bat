@@ -100,7 +100,7 @@ if %errorlevel% equ 0 (
 
 ) else (
 
-    echo [=] Skipping %script_name% (not in package.json)
+    echo [=] Skipping %script_name% ^(not in package.json^)
 
 )
 

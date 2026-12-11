@@ -135,8 +135,8 @@ echo.
 echo [1b/8] Line endings actually on disk in root (report only, nothing written)
 node "%HERE%normalize-eol.mjs" "%ROOT%\src" --check > "%TEMP%\mwp-eol.txt" 2>&1
 if errorlevel 1 (
-  echo   NOTE - these root files carry CRLF on disk. Their git blobs may already be LF,
-  echo   so a fresh checkout (what CI and Lovable build) would not show them.
+  echo   NOTE - these root files carry CRLF on disk. Their git blobs may already be LF
+  echo   so a fresh checkout ^(what CI and Lovable build^) would not show them.
   type "%TEMP%\mwp-eol.txt"
   echo   To fix the working copy: node "%HERE%normalize-eol.mjs" "%ROOT%\src"
   echo   or once at the repo root: git add --renormalize .
@@ -370,9 +370,9 @@ echo.
 echo NOT covered by this script - run them yourself:
 echo   vitest render plus axe  : Fixed\my-weather-pal-2-main\RUN_ALL_CHECKS.bat stage 6
 echo   vite build              : same script, stage 8
-echo   storage security checks : same script, stage 4 (its negative control 2
+echo   storage security checks : same script, stage 4 ^(its negative control 2
 echo                             needs node_modules in the sabotaged copy, so it
-echo                             only runs where a real install exists)
+echo                             only runs where a real install exists^)
 echo   git add and git push    : must be done by you on Windows
 echo.
 pause

@@ -115,8 +115,12 @@ for (let idx = 0; idx < src.length; idx++) {
   const isEchoish = /^echo$/i.test(head) || /^(>>?|<>|<|>)$/.test(head) || /^>>?[ \t]/.test(bare);
   if (/\(/.test(bare) && !isEchoish && !isForClause) inlineBlocks.push(`line ${lineNo}: ${t}`);
   if (isEchoish) {
+    // Drop escaped parens first. `^(` and `^)` are what a correct fix looks like, and
+    // counting them made the harness warn about lines that were already safe - a false
+    // alarm is how a warning gets ignored, and this one needed to be listened to.
+    const echoBare = bare.replace(/\^\(|\^\)/g, "");
     let d = 0;
-    for (const c of bare) {
+    for (const c of echoBare) {
       if (c === "(") d++;
       else if (c === ")") d--;
     }
@@ -138,6 +142,45 @@ if (echoParenImbalance.length) {
   console.log("[sim] WARNING: echoed text has unbalanced parentheses - inside a block cmd counts");
   console.log("[sim]         parens to find the block end, so these can cut a block short:");
   echoParenImbalance.forEach((l) => console.log("      " + l));
+}
+
+/* THE HOLE THIS CLOSES (2026-12-11)
+ * This harness closes a block when it meets a line that is just ')' - see the parse loop
+ * above. cmd.exe does not do that. cmd finds the end of a block by COUNTING unquoted,
+ * unescaped parentheses across physical lines. An echo carrying a self-balanced "( ... )"
+ * inside an if-block is therefore invisible here and fatal on a real PC.
+ *
+ * Proof it was a real hole, not a hypothetical: on 2026-12-11 VERIFY_ROOT.bat aborted on the
+ * user's machine at stage [1b/8] with "would was unexpected at this time." (line 139's echo
+ * carried "(what CI and Lovable build)"). The same file ran end to end here - all stages PASS,
+ * SIM_EXIT=0. echoParenImbalance could not catch it either: that check only fires on UNBALANCED
+ * echoes, and this pair was balanced.
+ *
+ * A simulator whose block model differs from the target's cannot certify the target, so this
+ * refuses instead of reporting green. A PASS from a mismatched model is exactly the false
+ * assurance that cost the user a wasted run.
+ * The detector lives in paren_check.mjs (with its own selftest); audit_bats.mjs runs the same
+ * check as part of RUN_ALL.bat's TOOLS stage. */
+try {
+  const { analyse } = await import("./paren_check.mjs");
+  const { defects, endDepth } = analyse(src);
+  if (defects.length || endDepth !== 0) {
+    console.log("[sim] REFUSING TO SIMULATE: cmd.exe and this harness disagree about where the");
+    console.log("[sim]         blocks end, so a PASS from here would be meaningless.");
+    console.log("[sim]         cmd counts parentheses across lines; this harness matches a lone ')' line.");
+    console.log(`[sim] ${defects.length} paren-in-block defect(s):`);
+    for (const d of defects) {
+      console.log(`[sim]      line ${d.line}: ${d.note}`);
+      console.log(`[sim]         ${d.text}`);
+    }
+    if (endDepth !== 0) console.log(`[sim]      file ends with ${endDepth} block(s) still open`);
+    console.log("[sim] Fix: node Fixed\\tools\\paren_check.mjs <this .bat> --fix");
+    process.exit(9);
+  }
+} catch (e) {
+  console.log("[sim] REFUSING TO SIMULATE: could not load paren_check.mjs - " + e.message);
+  console.log("[sim] Without it this harness cannot know whether its block model matches cmd's.");
+  process.exit(9);
 }
 
 const labelIndex = new Map();

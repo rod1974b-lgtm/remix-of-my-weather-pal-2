@@ -1,12 +1,35 @@
 /**
  * audit_bats.mjs — structural audit of every .bat in the project.
  * Checks line endings (cmd.exe needs CRLF), BOM, non-ASCII, label/goto
- * resolution, paren balance, and tool flags that current tooling rejects.
- * Exit code 1 if any audited file has a structural issue.
+ * resolution, paren balance, paren POSITION inside blocks, and tool flags that
+ * current tooling rejects. Exit code 1 if any audited file has a structural issue.
+ *
+ * 2026-12-11: the paren POSITION check was added, and it is the important one.
+ * The user ran VERIFY_ROOT.bat and cmd.exe stopped at stage [1b/8] with
+ *   "would was unexpected at this time."
+ * Stages 2-8 never ran. This audit had reported that exact file as
+ *   "no structural issues detected"
+ * because it only looked at TOTAL paren balance. Line 139's echo carried a self-balanced
+ * "(what CI and Lovable build)", so the totals were 0 while cmd mis-closed the block and
+ * handed the leftover word back to the parser. Balance is necessary, not sufficient.
+ * See paren_check.mjs for the full explanation and its own self-test.
  */
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/* paren_check.mjs carries the paren-POSITION detector. Imported defensively: this audit has a
+ * history of crashing (a hardcoded mount path) instead of reporting, and a missing sibling must
+ * not turn a working audit into a stack trace. If it is gone, the audit says so and exits 1. */
+let parenAnalyse = null;
+try {
+  ({ analyse: parenAnalyse } = await import("./paren_check.mjs"));
+} catch (e) {
+  console.log("ERROR: could not load paren_check.mjs - " + e.message);
+  console.log("       Without it this audit cannot see paren-in-block defects, which is the class");
+  console.log("       of bug that made cmd.exe abort VERIFY_ROOT.bat at stage [1b/8] on 2026-12-11.");
+  process.exit(1);
+}
 
 /* Paths were previously hardcoded to one sandbox session's mount
  * (/sessions/serene-sweet-lamporta93305/mnt/...), which no longer exists, so this
@@ -155,6 +178,12 @@ for (const label of rel) {
     minDepth = Math.min(minDepth, depth);
   });
 
+  // Paren POSITION, not just balance. A balanced "( ... )" inside an echo inside an if-block
+  // leaves the totals at 0 and is invisible to the balance test above, yet cmd.exe counts those
+  // parens and closes the block in the wrong place. That is what aborted VERIFY_ROOT.bat.
+  const plines = s.split(/\r\n/);
+  const { defects: posDefects, endDepth: posEnd } = parenAnalyse(plines);
+
   const verdict = [];
   if (bareLF) verdict.push(`BARE-LF x${bareLF} (cmd cannot parse)`);
   if (bareCR) verdict.push(`BARE-CR x${bareCR}`);
@@ -164,6 +193,12 @@ for (const label of rel) {
   if (unresolved.length) verdict.push("unresolved goto: " + unresolved.join(","));
   if (depth !== 0) verdict.push(`paren imbalance ${depth}`);
   if (minDepth < 0) verdict.push("paren went negative: " + badLine);
+  if (posDefects.length)
+    verdict.push(
+      `paren-in-block x${posDefects.length} (cmd mis-closes the block; escape as ^( ^)) at line(s) ` +
+        posDefects.map((d) => d.line).join(","),
+    );
+  if (posEnd !== 0) verdict.push(`paren_check: ${posEnd} block(s) left open at end of file`);
   if (verdict.length) problems++;
 
   console.log(label);
@@ -174,6 +209,10 @@ for (const label of rel) {
   console.log(
     `   ${verdict.length ? "ISSUES: " + verdict.join(" | ") : "no structural issues detected"}`,
   );
+  for (const d of posDefects) {
+    console.log(`      line ${d.line}: ${d.note}`);
+    console.log(`         ${d.text}`);
+  }
 }
 
 console.log("---");

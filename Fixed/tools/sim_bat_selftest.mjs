@@ -281,6 +281,57 @@ if "1"=="1" (echo ALPHA-RAN) else (echo BRAVO-RAN)
   { code: 9, contains: ["UNSUPPORTED inline-block form"], absentLines: ["ALPHA-RAN", "BRAVO-RAN"] },
 );
 
+// 15b. NEGATIVE CONTROL - the defect that broke VERIFY_ROOT.bat on the user's machine
+// (2026-12-11, "would was unexpected at this time." at stage [1b/8]). A self-BALANCED
+// "( ... )" inside an echo inside a block. sim_bat closes blocks at a lone ')' line, cmd
+// closes them at paren depth, so this file used to simulate green end to end. It must now
+// be refused. If someone deletes the gate in sim_bat.mjs, this test fails.
+t(
+  "harness_refuses_balanced_paren_in_block",
+  `@echo off
+if "1"=="1" (
+  echo so a fresh checkout (what CI and Lovable build) would not show them.
+  echo LINE-AFTER-THE-BAD-ECHO
+) else (
+  echo ELSE-BRANCH
+)
+echo AFTER-BLOCK
+`,
+  {
+    code: 9,
+    contains: ["REFUSING TO SIMULATE", "paren-in-block"],
+    absentLines: ["LINE-AFTER-THE-BAD-ECHO", "AFTER-BLOCK"],
+  },
+);
+
+// 15c. and the fixed form must still run: the same block with ^( ^) is legal, closes where
+// it should, and the statements after it execute. Without this pair the gate could be
+// satisfied by refusing everything.
+t(
+  "escaped_paren_in_block_runs_normally",
+  `@echo off
+if "1"=="1" (
+  echo so a fresh checkout ^(what CI and Lovable build^) would not show them.
+  echo LINE-AFTER-THE-ESCAPED-ECHO
+) else (
+  echo ELSE-BRANCH
+)
+echo AFTER-BLOCK
+`,
+  { code: 0, contains: ["LINE-AFTER-THE-ESCAPED-ECHO", "AFTER-BLOCK"], absent: ["REFUSING"] },
+);
+
+// 15d. NEGATIVE CONTROL - the trailing help-text shape: '(' on one echo, ')' on another.
+t(
+  "harness_refuses_unbalanced_echo_paren",
+  `@echo off
+echo   stage 4 (its negative control 2
+echo                             only runs where a real install exists)
+echo AFTER-TAIL
+`,
+  { code: 9, contains: ["REFUSING TO SIMULATE"], absentLines: ["AFTER-TAIL"] },
+);
+
 // 16. a PASS must be reachable, not vacuous: with the real target-style structure the
 //     summary lines actually get written to the log file
 t(

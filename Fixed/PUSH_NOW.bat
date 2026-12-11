@@ -30,7 +30,7 @@ if errorlevel 1 (
   echo.
   echo BUILD FAILED. Nothing was pushed.
   echo Fix the build, or run: git reset --hard origin/main
-  echo (that discards commit 4e9d0b2 - src\ edits stay on disk as uncommitted changes.)
+  echo ^(that discards commit 4e9d0b2 - src\ edits stay on disk as uncommitted changes.^)
   pause
   exit /b 1
 )

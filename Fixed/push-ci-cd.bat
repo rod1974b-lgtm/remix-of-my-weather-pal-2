@@ -84,7 +84,7 @@ if %RC% neq 0 (
     REM Detect the exact Lovable-on-same-branch rejection
     findstr /i /c:"fetch first" "%TEMP%\mwp-push.log" >nul
     if not errorlevel 1 (
-      echo GitHub has commits this machine does not have (Lovable pushed to main).
+      echo GitHub has commits this machine does not have ^(Lovable pushed to main^).
       echo A bare push cannot work - the remote is not inside our history.
       echo.
       echo The fix is to bring those commits in, keep OUR version where both sides
@@ -94,10 +94,10 @@ if %RC% neq 0 (
       echo     Fixed\root-tools\PULL_PUSH.bat
       echo.
       echo PULL_PUSH.bat will:
-      echo   1. Commit your current work (if any)
+      echo   1. Commit your current work ^(if any^)
       echo   2. Fetch GitHub's real state
-      echo   3. Merge with -X ours  (our version wins on conflicts)
-      echo   4. Run VERIFY_ROOT.bat  (proves the tree Lovable builds is clean)
+      echo   3. Merge with -X ours  ^(our version wins on conflicts^)
+      echo   4. Run VERIFY_ROOT.bat  ^(proves the tree Lovable builds is clean^)
       echo   5. Push
       echo.
       echo If you already committed and just want the merge+push, run PULL_PUSH.bat
