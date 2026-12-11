@@ -109,11 +109,7 @@ const EXPECTED_TOTAL_KEYS = 1_033;
  * without a translation. i18next echoes such a key back, so bare-lookup tests have
  * to allow exactly these.
  */
-const EXPECTED_RAW_PLACEHOLDERS: string[] = [
-  "weather.recently",
-  "alerts.away",
-  "postcard.says",
-];
+const EXPECTED_RAW_PLACEHOLDERS: string[] = ["weather.recently", "alerts.away", "postcard.says"];
 
 /** `postcard.styles` is a nested object (vintage/polaroid/minimal) — one per language. */
 const EXPECTED_NON_STRING_VALUES = EXPECTED_LANG_CODES.length;
@@ -129,8 +125,10 @@ const MAX_UNTRANSLATED_KEYS = 130;
 
 /**
  * One key per namespace that is a genuinely translated string in all 14 languages.
- * Used by the cross-namespace lookup guard: if nsMode or defaultNS regresses, a bare
- * t() stops finding the non-default namespaces and this fails.
+ * Used by the cross-namespace lookup guard: if defaultNS or ns regresses, a bare t()
+ * stops finding the non-default namespaces and this fails. (The namespace labels here are
+ * documentation — lookup searches all of defaultNS, so a key moving between namespaces
+ * would not be caught by this particular test; the routing test covers that.)
  */
 const SAMPLE_KEY_PER_NAMESPACE: Record<NamespaceKey, string> = {
   common: "app_tagline",
@@ -264,9 +262,13 @@ describe("i18next initialisation", () => {
     expect(i18n.options.defaultNS).toEqual(EXPECTED_NAMESPACES);
   });
 
-  it("keeps react nsMode 'fallback' so bare t() searches all namespaces", () => {
-    // Regression this guards: without fallback, useTranslation() builds t() from
-    // namespaces[0] ("common") alone and ~230 keys render as their own identifiers.
+  it("keeps react nsMode 'fallback' and useSuspense off", () => {
+    // Configuration guard only. nsMode is a react-i18next option: it decides which
+    // namespaces useTranslation() builds t() from, and this file never mounts a component,
+    // so no behavioural test here can prove it. The behaviour it protects — 58 bare
+    // useTranslation() calls finding keys in any namespace — is guarded by defaultNS/ns
+    // below and by the lookup tests. Regression if either is dropped: ~230 labels rendered
+    // as their own identifiers (see the comment above i18n.ts:1258).
     expect(i18n.options.react?.nsMode).toBe("fallback");
     expect(i18n.options.react?.useSuspense).toBe(false);
   });
@@ -300,7 +302,7 @@ describe("built resources", () => {
       actual[ns] = counts[ns] ?? 0;
     }
     expect(actual).toEqual(EXPECTED_KEY_COUNTS);
-    const total = EXPECTED_NAMESPACES.reduce((sum, ns) => sum + actual[ns], 0);
+    const total = EXPECTED_NAMESPACES.reduce((sum, ns) => sum + (actual[ns] ?? 0), 0);
     expect(total).toBe(EXPECTED_TOTAL_KEYS);
   });
 
@@ -379,16 +381,23 @@ describe("cross-namespace lookup (what the user actually sees)", () => {
   });
 
   it("fails to resolve only the 3 placeholders, and only in English", () => {
+    // Length is asserted before the array so a regression prints a short message. When
+    // defaultNS regressed, every non-default key became unresolvable and a plain array
+    // comparison dumped all 1,033 of them into the log.
     const en = dictFor("en");
-    const byLanguage: Record<string, string[]> = {};
+    const expectedCount = EXPECTED_RAW_PLACEHOLDERS.length;
     for (const lang of EXPECTED_LANG_CODES) {
-      byLanguage[lang] = unresolvableKeys(en, lang).sort();
-    }
-    for (const lang of EXPECTED_LANG_CODES) {
+      const misses = unresolvableKeys(en, lang).sort();
       if (lang === "en") {
-        expect(byLanguage[lang]).toEqual([...EXPECTED_RAW_PLACEHOLDERS].sort());
+        expect(misses.length, `English unresolved count: ${misses.slice(0, 8).join(", ")}`).toBe(
+          expectedCount,
+        );
+        expect(misses.join(",")).toEqual([...EXPECTED_RAW_PLACEHOLDERS].sort().join(","));
       } else {
-        expect(byLanguage[lang], `${lang} unresolved`).toEqual([]);
+        expect(
+          misses.length,
+          `${lang} could not resolve ${misses.length} keys, e.g. ${misses.slice(0, 8).join(", ")}`,
+        ).toBe(0);
       }
     }
   });
@@ -522,9 +531,9 @@ describe("these guards can fail (sabotage checks on the helpers)", () => {
   it("keySetDiff catches a language that lost a whole namespace", () => {
     const en = dictFor("en");
     const broken = cloneDict(en);
-    delete broken.errors;
+    delete broken["errors"];
     const diff = keySetDiff(en, broken);
-    expect(diff.missing.length).toBe(EXPECTED_KEY_COUNTS.errors);
+    expect(diff.missing.length).toBe(EXPECTED_KEY_COUNTS["errors"]);
     expect(diff.missing.every((entry) => entry.startsWith("errors."))).toBe(true);
     expect(diff.extra).toEqual([]);
   });
@@ -532,7 +541,7 @@ describe("these guards can fail (sabotage checks on the helpers)", () => {
   it("keySetDiff catches a single missing key", () => {
     const en = dictFor("en");
     const broken = cloneDict(en);
-    if (broken.weather) delete broken.weather.humidity;
+    if (broken["weather"]) delete broken["weather"]["humidity"];
     const diff = keySetDiff(en, broken);
     expect(diff.missing).toEqual(["weather.humidity"]);
   });
@@ -542,26 +551,44 @@ describe("these guards can fail (sabotage checks on the helpers)", () => {
     expect(untranslatedKeys(en, cloneDict(en)).length).toBe(EXPECTED_TOTAL_KEYS);
   });
 
-  it("keyCountByNamespace catches an emptied namespace", () => {
-    const broken = cloneDict(dictFor("en"));
-    broken.gallery = {};
-    expect(keyCountByNamespace(broken).gallery).toBe(0);
+  it("keyCountByNamespace catches drift in a namespace, not just an empty one", () => {
+    const en = dictFor("en");
+    const broken = cloneDict(en);
+    if (broken["gallery"]) delete broken["gallery"][SAMPLE_KEY_PER_NAMESPACE.gallery];
+    const counts = keyCountByNamespace(broken);
+    // The snapshot comparison the real test uses must be the thing that breaks.
+    expect(counts["gallery"]).toBe(EXPECTED_KEY_COUNTS["gallery"] - 1);
+    const snapshot: Record<string, number> = {};
+    for (const ns of EXPECTED_NAMESPACES) snapshot[ns] = counts[ns] ?? 0;
+    expect(snapshot).not.toEqual(EXPECTED_KEY_COUNTS);
   });
 
-  it("unresolvableKeys catches a lookup that returns the raw key", () => {
-    // weather.recently is a real placeholder: its stored value is its own name, so the
-    // helper already reports it in English. If a translation were deleted, the count for
-    // that language would rise — this asserts the helper reports exactly the known 3.
-    const misses = unresolvableKeys(dictFor("en"), "en");
-    expect(misses.sort()).toEqual([...EXPECTED_RAW_PLACEHOLDERS].sort());
+  it("unresolvableKeys reports a key that i18next cannot resolve", () => {
+    // Damage is injected, not read from the helper's implementation: a key that exists
+    // in the data clone but in no i18next bundle must come back as unresolvable. If this
+    // helper ever stopped comparing value against key, it would report nothing here and
+    // every unresolvableKeys assertion elsewhere would be meaningless.
+    const en = dictFor("en");
+    const withCanary = cloneDict(en);
+    const canary = "audit_canary_unresolved";
+    if (withCanary["weather"]) withCanary["weather"][canary] = canary;
+    const misses = unresolvableKeys(withCanary, "en");
+    expect(misses).toContain("weather.audit_canary_unresolved");
+    expect(misses.length).toBe(EXPECTED_RAW_PLACEHOLDERS.length + 1);
   });
 
-  it("nsMode 'fallback' is load-bearing for non-default namespaces", () => {
+  it("defaultNS (not nsMode) is what makes non-common keys resolvable", () => {
+    // Correcting an earlier claim in this file's history: react nsMode only shapes
+    // useTranslation() in components, which this file cannot exercise — it is guarded as
+    // configuration in the "i18next initialisation" block above. Lookup from here is
+    // driven by defaultNS + ns, so that is what this proves: getFixedT() with no ns
+    // argument reaches every namespace. Setting defaultNS to "common" alone made 693 of
+    // the 1,033 keys unresolvable in a sabotage run (2026-12-11).
     const translate = i18n.getFixedT("th");
     const unresolved = EXPECTED_NAMESPACES.filter(
       (ns) => translate(SAMPLE_KEY_PER_NAMESPACE[ns]) === SAMPLE_KEY_PER_NAMESPACE[ns],
     );
     expect(unresolved).toEqual([]);
-    expect(i18n.options.react?.nsMode).toBe("fallback");
+    expect(i18n.options.defaultNS).toEqual(EXPECTED_NAMESPACES);
   });
 });
