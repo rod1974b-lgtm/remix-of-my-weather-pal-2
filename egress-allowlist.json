@@ -1,0 +1,72 @@
+{
+  "lovable": {
+    "egress": {
+      "allowedHosts": [
+        "api.open-meteo.com",
+        "geocoding-api.open-meteo.com",
+        "air-quality-api.open-meteo.com",
+        "data.tmd.go.th",
+        "cdn.rainviewer.com",
+        "api.rainviewer.com",
+        "photon.komoot.io",
+        "api.bigdatacloud.net",
+        "tile.openstreetmap.org",
+        "ai.gateway.lovable.dev",
+        "images.unsplash.com",
+        "upload.wikimedia.org",
+        "commons.wikimedia.org",
+        "en.wikipedia.org",
+        "www.paypal.com",
+        "www.sandbox.paypal.com",
+        "pay.google.com",
+        "buymeacoffee.com",
+        "schema.org",
+        "myweatherpal.app",
+        "my-weather-pal.cdn.cloudflare.net",
+        "cdn.jsdelivr.net",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com"
+      ],
+      "categories": {
+        "weather_and_geocoding": [
+          "api.open-meteo.com",
+          "geocoding-api.open-meteo.com",
+          "air-quality-api.open-meteo.com",
+          "data.tmd.go.th",
+          "cdn.rainviewer.com",
+          "api.rainviewer.com",
+          "photon.komoot.io",
+          "api.bigdatacloud.net",
+          "tile.openstreetmap.org"
+        ],
+        "ai_image_generation": [
+          "ai.gateway.lovable.dev"
+        ],
+        "content_and_media": [
+          "images.unsplash.com",
+          "upload.wikimedia.org",
+          "commons.wikimedia.org",
+          "en.wikipedia.org"
+        ],
+        "monetization": [
+          "www.paypal.com",
+          "www.sandbox.paypal.com",
+          "pay.google.com",
+          "buymeacoffee.com"
+        ],
+        "seo_and_structured_data": [
+          "schema.org"
+        ],
+        "own_domain": [
+          "myweatherpal.app",
+          "my-weather-pal.cdn.cloudflare.net"
+        ],
+        "cdn_and_fonts": [
+          "cdn.jsdelivr.net",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com"
+        ]
+      }
+    }
+  }
+}
