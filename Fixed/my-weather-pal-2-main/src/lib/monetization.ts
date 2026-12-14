@@ -786,8 +786,7 @@ export const processPaymentReturnParams = (
     const isPaid =
       params.get("paid") === "true" ||
       status === "completed" ||
-      status === "success" ||
-      params.get("tx") !== null;
+      status === "success";
 
     if (!isPaid) {
       return { success: false, error: "no_payment" };
@@ -806,7 +805,11 @@ export const processPaymentReturnParams = (
     }
 
     const pendingTier = getPendingDonationTier();
-    if (pendingTier && pendingTier !== tierId) {
+    if (!pendingTier) {
+      // Requirement 1(a): a pending donation tier MUST exist from checkout time
+      return { success: false, error: "no_payment" };
+    }
+    if (pendingTier !== tierId) {
       return { success: false, error: "tier_mismatch" };
     }
 

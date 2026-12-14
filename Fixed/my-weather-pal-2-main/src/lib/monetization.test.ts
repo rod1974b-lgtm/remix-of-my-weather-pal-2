@@ -386,5 +386,43 @@ describe("monetization module", () => {
       const result = processPaymentReturnParams(params);
       expect(result.success).toBe(true);
     });
+
+    it("should NOT unlock with ?tx= alone (negative control for P1 tx= bypass fix)", () => {
+      // No pending tier set - the tx parameter alone should not prove payment
+      const result = processPaymentReturnParams("?tx=x&tier=large_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
+    });
+
+    it("should NOT unlock with ?tx= even when pending tier matches (tx is not proof of payment)", () => {
+      // Even with a matching pending tier, tx alone should not prove payment
+      setPendingDonationTier("large_root_beer_tier");
+      const result = processPaymentReturnParams("?tx=x&tier=large_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
+    });
+
+    it("should NOT unlock with ?paid=true when no pending tier (pending tier is REQUIRED)", () => {
+      // Even with paid=true, if no pending tier was set at checkout, it fails
+      const result = processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
+    });
+
+    it("should still unlock with PayPal ?paid=true&tier= when pending matches", () => {
+      setPendingDonationTier("large_root_beer_tier");
+      const result = processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
+      expect(result.success).toBe(true);
+      expect(result.tierId).toBe("large_root_beer_tier");
+    });
+
+    it("should still unlock with PayPal ?payment_status=completed when pending matches", () => {
+      setPendingDonationTier("medium_root_beer_tier");
+      const result = processPaymentReturnParams(
+        "?payment_status=completed&custom=medium_root_beer_tier",
+      );
+      expect(result.success).toBe(true);
+      expect(result.tierId).toBe("medium_root_beer_tier");
+    });
   });
 });
