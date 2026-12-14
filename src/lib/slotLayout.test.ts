@@ -11,7 +11,7 @@
  * "shouldHaveFailed" is the only assertion allowed to be false.
  */
 import { describe, it, expect } from "vitest";
-import { computeSlotTileCount, canSaveAnotherSlot, MAX_TILES } from "./slotLayout";
+import { computeSlotTileCount, canSaveAnotherSlot, MAX_SLOTS, MAX_TILES } from "./slotLayout";
 
 const unlimited = (savedCount: number, savedSlotIndexes: number[]) => ({
   totalAllowed: 999,
@@ -29,10 +29,14 @@ describe("computeSlotTileCount", () => {
     expect(computeSlotTileCount(unlimited(3, [0, 1, 2]))).toBe(4);
   });
 
-  it("keeps the locked second slot visible for free users", () => {
-    // The "Watch Ad (24h)" button is rendered inside the locked slot-2 tile. If the
-    // grid stops at totalAllowed (1), the tile disappears and so does the only route
-    // to the ad bonus.
+  it("keeps the locked ad slots visible for free users", () => {
+    // The "Watch Ad (24h)" button is rendered inside each locked ad-slot tile. If the
+    // grid stopped at totalAllowed (1), those tiles disappear and so does the only
+    // route to an ad unlock.
+    //
+    // UPDATED 2026-12-13 to 3, not 2: the 10-slot ladder gives a free user TWO
+    // ad-unlockable slots (#2 and #3, see AD_UNLOCKABLE_SLOTS), so the teaser row is
+    // three tiles. The assertion was still expecting the single-teaser layout.
     expect(
       computeSlotTileCount({
         totalAllowed: 1,
@@ -41,7 +45,7 @@ describe("computeSlotTileCount", () => {
         savedCount: 0,
         savedSlotIndexes: [],
       }),
-    ).toBe(2);
+    ).toBe(3);
   });
 
   it("does not show the ad teaser for tiers that do not need it", () => {
@@ -111,6 +115,10 @@ describe("computeSlotTileCount", () => {
 
   it("caps the grid so corrupt storage cannot mount an enormous list", () => {
     const many = Array.from({ length: 40 }, (_, i) => i);
+    // UPDATED 2026-12-13: the binding cap is now MAX_SLOTS (10), not MAX_TILES (12).
+    // computeSlotTileCount takes the minimum of both, and the 10-slot ladder is the
+    // tighter one - which is the point: a hand-edited totalAllowed of 999 cannot make
+    // the gallery advertise eleven wallpapers it never sells.
     expect(
       computeSlotTileCount({
         totalAllowed: 999,
@@ -119,7 +127,11 @@ describe("computeSlotTileCount", () => {
         savedCount: 40,
         savedSlotIndexes: many,
       }),
-    ).toBe(MAX_TILES);
+    ).toBe(MAX_SLOTS);
+    // Both ceilings exist and only one of them bites. Asserting the relationship keeps
+    // MAX_TILES honest: if someone raises MAX_SLOTS past it, this fails loudly instead
+    // of the grid quietly stopping somewhere the tests never mention.
+    expect(MAX_SLOTS).toBeLessThan(MAX_TILES);
   });
 
   it("ignores nonsense slotIndex values instead of producing NaN", () => {

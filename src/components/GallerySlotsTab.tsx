@@ -2,7 +2,8 @@
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { SavedItem } from "@/lib/wallpaperStorage";
-import { computeSlotTileCount } from "@/lib/slotLayout";
+import { computeSlotTileCount, MAX_SLOTS } from "@/lib/slotLayout";
+import { AD_UNLOCKABLE_SLOT_INDEXES } from "@/lib/monetization";
 import type { UserSlotLimits } from "./AiGalleryModal";
 import { resolveAssetUrl, getPictureSources } from "@/lib/cdn";
 
@@ -15,10 +16,11 @@ interface GallerySlotsTabProps {
   setTargetSlotIndex: (idx: number) => void;
   onApplyWallpaper: (url: string) => void;
   onSaveToSlot: (url: string, title: string, slotIdx: number) => void;
-  onWatchAdForBonus: () => void;
+  onWatchAdForSlot: (slotIndex: number) => void;
   onUploadPhoto: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   isWatchingAd: boolean;
+  watchingSlot?: number | null;
   onOpenPaymentModal?: () => void;
 }
 
@@ -29,41 +31,43 @@ export function GallerySlotsTab({
   setTargetSlotIndex,
   onApplyWallpaper,
   onSaveToSlot,
-  onWatchAdForBonus,
+  onWatchAdForSlot,
   onUploadPhoto,
   fileInputRef,
   isWatchingAd,
+  watchingSlot = null,
   onOpenPaymentModal,
 }: GallerySlotsTabProps) {
   const { t } = useTranslation();
 
-  // How many slot tiles to render. This used to be a literal `Array.from({ length: 6 })`,
-  // which is why the unlimited tier showed six squares, four of them locked.
-  // The rule itself lives in src/lib/slotLayout.ts and is tested in slotLayout.test.ts;
-  // keeping it out of the JSX means it cannot regress just because markup is edited,
-  // and the two trees cannot disagree about it again.
+  // How many slot tiles to render. The rule itself lives in src/lib/slotLayout.ts and
+  // is tested in slotLayout.test.ts; keeping it out of the JSX means it cannot regress
+  // just because markup is edited, and the two trees cannot disagree about it again.
   const tileCount = computeSlotTileCount({
     totalAllowed: slotLimits.totalAllowed,
     isUnlimited: slotLimits.isUnlimited,
     unlockedVia: slotLimits.unlockedVia,
+    adUnlockedSlots: slotLimits.adUnlockedSlots ?? [],
     savedCount: savedArtworks.length,
     // `-1` for "no explicit slot": slotLayout ignores negatives.
     savedSlotIndexes: savedArtworks.map((s) => s.slotIndex ?? -1),
   });
 
-  // D2 (2026-12-13, now in BOTH trees). `your_slots` is "Your Slots ({{count}})" in all 14
-  // locales, and root never passed a count, so nothing was interpolated and the header showed
-  // the raw placeholder: "Your Slots ({{count}})", "สล็อตของคุณ ({{count}})", etc. Note that
-  // t(key, fallback) can never rescue this — the stored value always wins over the fallback,
-  // so root's "Your Active Slots" fallback was dead code. Interpolation verified against the
-  // compiled dictionaries: count 3 renders "(3)" in every language.
-  // The aria-label deliberately uses `tab_your_slots` ("Your Slots") instead: an aria-label
-  // interpolated with a live count would be announced as "Your Slots (0)" and then re-read on
-  // every save, which is noise for a screen reader.
+  // A free user sees the full 10-slot ladder with slots 2+ locked, so the Watch-Ad
+  // buttons (slots 2 and 3) and the tier upsell stay reachable.
+  const adUnlocked = new Set(slotLimits.adUnlockedSlots ?? []);
+
   return (
+    // The aria-label uses `tab_your_slots` ("Your Slots") rather than `your_slots`:
+    // interpolating a live count into an aria-label makes a screen reader announce
+    // "Your Slots (0)" and re-read it on every save, which is noise, not information.
     <div className="space-y-4" role="list" aria-label={t("tab_your_slots", "Your Slots")}>
       <div className="flex items-center justify-between p-3 rounded-2xl bg-white/10">
         <div>
+          {/* D2: `your_slots` is "Your Slots ({{count}})" in all 14 locales. Passing
+              the interpolation object used to be missing, so the raw template with
+              literal {{count}} was rendered in every language. Root lacked this until
+              2026-12-13, so the placeholder was visible in the tree Lovable builds. */}
           <h4 className="text-xs font-bold">
             {t("your_slots", "Your Slots ({{count}})", { count: savedArtworks.length })}
           </h4>
@@ -89,7 +93,11 @@ export function GallerySlotsTab({
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" role="list">
         {Array.from({ length: tileCount }).map((_, slotIdx) => {
-          const isUnlocked = slotLimits.isUnlimited || slotIdx < slotLimits.totalAllowed;
+          const isAdSlot = (AD_UNLOCKABLE_SLOT_INDEXES as readonly number[]).includes(slotIdx);
+          const isUnlocked =
+            slotLimits.isUnlimited ||
+            slotIdx < slotLimits.totalAllowed ||
+            (isAdSlot && adUnlocked.has(slotIdx));
           const item = savedArtworks.find((s) => s.slotIndex === slotIdx);
           const slotNumber = slotIdx + 1;
 
@@ -175,10 +183,10 @@ export function GallerySlotsTab({
                   <p className="text-xs font-semibold text-white/40">
                     {t("slot_locked", "Slot #{{slot}} Locked", { slot: slotNumber })}
                   </p>
-                  {slotIdx === 1 && slotLimits.unlockedVia === "free" && (
+                  {isAdSlot && slotLimits.unlockedVia === "free" && (
                     <button
                       type="button"
-                      onClick={onWatchAdForBonus}
+                      onClick={() => onWatchAdForSlot(slotIdx)}
                       disabled={isWatchingAd}
                       className="px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[10px] font-bold text-white transition cursor-pointer"
                       aria-label={t(
@@ -187,7 +195,9 @@ export function GallerySlotsTab({
                         { slot: slotNumber },
                       )}
                     >
-                      {isWatchingAd ? "..." : t("watch_ad_unlock", "Watch Ad (24h)")}
+                      {isWatchingAd && watchingSlot === slotIdx
+                        ? "..."
+                        : t("watch_ad_unlock", "Watch Ad (24h)")}
                     </button>
                   )}
                 </div>
@@ -196,6 +206,23 @@ export function GallerySlotsTab({
           );
         })}
       </div>
+
+      {/* Slots beyond the ad-reachable three are tier-only; keep the upsell visible
+          while the ladder has room left. */}
+      {!slotLimits.isUnlimited && slotLimits.totalAllowed < MAX_SLOTS && (
+        <button
+          type="button"
+          onClick={() => {
+            if (onOpenPaymentModal) onOpenPaymentModal();
+          }}
+          className="w-full py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-600/40 text-xs font-bold text-amber-300 transition cursor-pointer"
+          aria-label={t("btn_unlock_slots", "Unlock More Slots")}
+        >
+          {t("slots_tier_hint", "Slots 4–{{max}} unlock with supporter tiers", {
+            max: MAX_SLOTS,
+          })}
+        </button>
+      )}
 
       <input
         ref={fileInputRef}

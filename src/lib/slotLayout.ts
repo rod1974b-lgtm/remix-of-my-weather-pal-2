@@ -27,9 +27,10 @@
  *                 more than the current entitlement when a tier lapses - hiding those
  *                 images would read as data loss, and it would make the lapse look
  *                 like a deletion.
- *   free       -> slot #2 stays visible although it is locked, because the
- *                 "Watch Ad (24h)" button is rendered inside that tile. Dropping the
- *                 tile removes the only route to the ad bonus.
+ *   free       -> the three non-tier slots stay visible although slots #2 and #3
+ *                 are locked, because the "Watch Ad (24h)" buttons are rendered
+ *                 inside those tiles. Dropping a tile removes the only route to
+ *                 that slot's ad bonus.
  *
  *   CAPPED at MAX_TILES so a corrupted or hand-edited artwork list cannot mount a
  *   thousand nodes inside a modal. The cap never hides art: to exceed it you would have
@@ -38,11 +39,27 @@
 
 export const MAX_TILES = 12;
 
+/**
+ * The advertised gallery is a 10-slot grid (Group D item 5):
+ *   slot 1        free forever
+ *   slots 2-3     unlocked per-slot by a rewarded ad for 24 hours (or included
+ *                 in any tier, since every tier's slot count covers them)
+ *   slots 4-10    unlocked by tiers: Small reaches 3, Medium 6, Large 10,
+ *                 Party Pack unlimited.
+ * MAX_SLOTS is the permanent ceiling of that ladder; MAX_TILES stays the render cap.
+ */
+export const MAX_SLOTS = 10;
+
+/** Slots a free user can reach without paying, i.e. those with a Watch-Ad button. */
+export const AD_UNLOCKABLE_SLOTS = [1, 2] as const;
+
 export interface SlotLayoutInput {
   /** Tiles the entitlement allows. Ignored when isUnlimited. */
   totalAllowed: number;
   isUnlimited: boolean;
   unlockedVia: "free" | "ad_reward" | "supporter";
+  /** Per-slot 24h ad grants (slot indexes), e.g. [1] when only slot #2 is ad-unlocked. */
+  adUnlockedSlots?: number[];
   /** Number of saved artworks. */
   savedCount: number;
   /** Their slotIndex values; absent means "no explicit slot". */
@@ -59,6 +76,22 @@ function highestSavedSlot(indexes: number[]): number {
   return max;
 }
 
+/**
+ * How high the ad grants alone reach. Each of slots 2 and 3 has its own 24h timer,
+ * so they can be unlocked independently - but a grant only ever extends the grid if
+ * it is contiguous above the entitlement (an unlocked slot 3 with a locked slot 2
+ * is the free teaser plus one: the same two tiles the free teaser already draws).
+ */
+function adReach(adUnlockedSlots: number[] | undefined): number {
+  if (!Array.isArray(adUnlockedSlots)) return 0;
+  const set = new Set(
+    adUnlockedSlots.filter((i) => typeof i === "number" && Number.isInteger(i) && i >= 0),
+  );
+  let reach = 0;
+  while (set.has(1 + reach)) reach++;
+  return reach;
+}
+
 export function computeSlotTileCount(input: SlotLayoutInput): number {
   const { totalAllowed, isUnlimited, unlockedVia, savedCount, savedSlotIndexes } = input;
 
@@ -66,11 +99,14 @@ export function computeSlotTileCount(input: SlotLayoutInput): number {
   const highest = highestSavedSlot(savedSlotIndexes);
 
   const entitlement = isUnlimited ? saved + 1 : totalAllowed;
-  // Free users keep the locked second slot on screen: it carries the ad-unlock button.
-  const teaser = unlockedVia === "free" ? 2 : 1;
+  // Free users keep the locked ad slots on screen: they carry the Watch-Ad buttons.
+  const teaser = unlockedVia === "free" ? 3 : 1;
+  // A 24h ad grant widens the grid above the tier entitlement, up to MAX_SLOTS.
+  const adBonus = unlockedVia === "free" ? adReach(input.adUnlockedSlots) : 0;
 
   const wanted = Math.max(entitlement, teaser, saved, highest + 1, 1);
-  return Math.min(wanted, MAX_TILES);
+  // The grid never advertises more than the 10-slot ladder even with both ad grants.
+  return Math.min(Math.max(wanted, entitlement + adBonus), MAX_SLOTS, MAX_TILES);
 }
 
 /**
