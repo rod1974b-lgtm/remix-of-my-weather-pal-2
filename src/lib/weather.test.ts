@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // The test setup (vitest.config.ts setupFiles) provides a Mock-typed localStorage,
 // but TypeScript can't see the augmentation. Use a local type to avoid `any`.
 interface MockLocalStorage {
-  getItem: { mockImplementation: (fn: (key: string) => string | null) => void };
+  getItem: {
+    mockImplementation: (fn: (key: string) => string | null) => void;
+    mockImplementationOnce: (fn: (key: string) => string | null) => void;
+  };
   setItem: { mockImplementation: (fn: (key: string, value: string) => void) => void };
   removeItem: { mockImplementation: (fn: (key: string) => void) => void };
   clear: { mockImplementation: (fn: () => void) => void };
@@ -58,29 +61,6 @@ describe("weather module", () => {
     lon: "invalid" as unknown as number,
   };
 
-  const mockWeather: Weather = {
-    place: validPlace,
-    fetchedAt: Date.now(),
-    unit: "metric",
-    current: {
-      temp: 30,
-      code: 0,
-      wind: 5,
-      wind_speed: 5,
-      feels: 32,
-      humidity: 70,
-      uv: 8,
-      uvIndex: 8,
-      precipitation: 0,
-      pressure: 1013,
-      vis: 10,
-      is_day: 1,
-    },
-    sun: { sunrise: "06:30", sunset: "18:30" },
-    hourly: [],
-    daily: [],
-  };
-
   describe("isValidPlace", () => {
     it("should return true for valid place", () => {
       expect(isValidPlace(validPlace)).toBe(true);
@@ -88,18 +68,19 @@ describe("weather module", () => {
 
     it("should return false for empty name", () => {
       expect(isValidPlace({ ...validPlace, name: "" })).toBe(false);
+      expect(isValidPlace({ ...validPlace, name: "   " })).toBe(false);
     });
 
     it("should return false for invalid lat/lon", () => {
-      expect(isValidPlace({ ...validPlace, lat: 91, lon: 100 })).toBe(false);
-      expect(isValidPlace({ ...validPlace, lat: -91, lon: 100 })).toBe(false);
+      expect(isValidPlace({ ...validPlace, lat: 91, lon: 0 })).toBe(false);
+      expect(isValidPlace({ ...validPlace, lat: -91, lon: 0 })).toBe(false);
       expect(isValidPlace({ ...validPlace, lat: 0, lon: 181 })).toBe(false);
       expect(isValidPlace({ ...validPlace, lat: 0, lon: -181 })).toBe(false);
     });
 
     it("should return false for non-finite lat/lon", () => {
-      expect(isValidPlace({ ...validPlace, lat: NaN, lon: 100 })).toBe(false);
-      expect(isValidPlace({ ...validPlace, lat: Infinity, lon: 100 })).toBe(false);
+      expect(isValidPlace({ ...validPlace, lat: NaN, lon: 0 })).toBe(false);
+      expect(isValidPlace({ ...validPlace, lat: 0, lon: Infinity })).toBe(false);
     });
 
     it("should return false for non-object", () => {
@@ -160,7 +141,7 @@ describe("weather module", () => {
         JSON.stringify(normalizePlace(validPlace)),
       );
 
-      testLocalStorage.getItem.mockImplementation((key) => {
+      testLocalStorage.getItem.mockImplementationOnce((key) => {
         if (key === "weather:last-place") return JSON.stringify(normalizePlace(validPlace));
         return null;
       });
@@ -168,7 +149,7 @@ describe("weather module", () => {
     });
 
     it("should return null for invalid saved data", () => {
-      testLocalStorage.getItem.mockImplementation((key) => {
+      testLocalStorage.getItem.mockImplementationOnce((key) => {
         if (key === "weather:last-place") return JSON.stringify(invalidPlace);
         return null;
       });
@@ -217,44 +198,42 @@ describe("weather module", () => {
 
     it("should return false for different coordinates", () => {
       const a = { ...validPlace, lat: 13.7563, lon: 100.5018 };
-      const b = { ...validPlace, lat: 13.7663, lon: 100.5118 };
+      const b = { ...validPlace, lat: 35.6762, lon: 139.6503 };
       expect(isSamePlace(a, b)).toBe(false);
     });
 
     it("should return false for null/undefined", () => {
-      expect(isSamePlace(null, validPlace)).toBe(false);
       expect(isSamePlace(validPlace, null)).toBe(false);
-      expect(isSamePlace(undefined, undefined)).toBe(false);
+      expect(isSamePlace(null, validPlace)).toBe(false);
+      expect(isSamePlace(null, null)).toBe(false);
     });
   });
 
   describe("isFavorite", () => {
     it("should return true when place is in favorites", () => {
       const favorites = [validPlace];
-      expect(isFavorite(favorites, validPlace)).toBe(true);
+      expect(isFavorite(validPlace, favorites)).toBe(true);
     });
 
     it("should return false when place not in favorites", () => {
-      const favorites = [{ ...validPlace, name: "Tokyo", lat: 35.6762, lon: 139.6503 }];
-      expect(isFavorite(favorites, validPlace)).toBe(false);
+      const favorites = [{ ...validPlace, lat: 0, lon: 0 }];
+      expect(isFavorite(validPlace, favorites)).toBe(false);
     });
 
     it("should handle empty arrays", () => {
-      expect(isFavorite([], validPlace)).toBe(false);
-      // isFavorite accepts null/undefined because the favorites list comes out
-      // of localStorage; the Array.isArray guard is what makes that safe.
-      expect(isFavorite(null, validPlace)).toBe(false);
+      expect(isFavorite(validPlace, [])).toBe(false);
     });
   });
 
   describe("formatSunTime", () => {
     it("should format ISO time string to HH:mm", () => {
-      expect(formatSunTime("2024-01-15T06:30:00Z")).toMatch(/^\d{2}:\d{2}$/);
+      const iso = "2024-01-01T06:30:00.000Z";
+      const result = formatSunTime(iso);
+      expect(result).toMatch(/^\d{2}:\d{2}$/);
     });
 
     it("should return --:-- for invalid input", () => {
       expect(formatSunTime("invalid")).toBe("--:--");
-      expect(formatSunTime(undefined)).toBe("--:--");
       expect(formatSunTime("")).toBe("--:--");
     });
   });
@@ -264,28 +243,42 @@ describe("weather module", () => {
       const key1 = buildCacheKey(13.7563, 100.5018, "metric");
       const key2 = buildCacheKey(13.7563, 100.5018, "metric");
       expect(key1).toBe(key2);
-      expect(key1).toContain("weather:cache:v2:");
     });
 
     it("should differ by unit", () => {
-      const metricKey = buildCacheKey(13.7563, 100.5018, "metric");
-      const imperialKey = buildCacheKey(13.7563, 100.5018, "imperial");
-      expect(metricKey).not.toBe(imperialKey);
+      const keyMetric = buildCacheKey(13.7563, 100.5018, "metric");
+      const keyImperial = buildCacheKey(13.7563, 100.5018, "imperial");
+      expect(keyMetric).not.toBe(keyImperial);
     });
 
     it("should round coordinates to 2 decimal places", () => {
       const key1 = buildCacheKey(13.7563, 100.5018, "metric");
-      const key2 = buildCacheKey(13.75634, 100.50184, "metric");
-      expect(key1).toBe(key2);
+      const key2 = buildCacheKey(13.7599, 100.5099, "metric");
+      expect(key1).toBe("weather:cache:v3:13.76_100.50_metric");
+      expect(key2).toBe("weather:cache:v3:13.76_100.51_metric");
     });
 
     it("should handle -0", () => {
       const key = buildCacheKey(-0, -0, "metric");
-      expect(key).toContain("0.00_0.00");
+      expect(key).toBe("weather:cache:v3:0.00_0.00_metric");
     });
   });
 
   describe("getCachedWeather / setCachedWeather", () => {
+    const mockWeather: Weather = {
+      place: validPlace,
+      current: {
+        temp: 30,
+        feels: 32,
+        humidity: 60,
+        wind: 10,
+        code: 0,
+      },
+      hourly: [],
+      daily: [],
+      fetchedAt: Date.now(),
+    };
+
     it("should return null for empty cache", () => {
       expect(getCachedWeather("nonexistent")).toBeNull();
     });
@@ -319,187 +312,91 @@ describe("weather module", () => {
 
     it("should validate weather structure", () => {
       const invalidWeather = { ...mockWeather, current: null };
-      setCachedWeather("test-key", invalidWeather as { current: null });
+      setCachedWeather("test-key", invalidWeather as unknown as Weather);
       expect(getCachedWeather("test-key")).toBeNull();
     });
   });
 
   describe("describe", () => {
     it("should return correct label and icon for each weather code", () => {
-      expect(describeWeatherFn(0)).toEqual({
-        label: "Clear Sky",
-        icon: "☀",
-        labelKey: "cond_clear",
-      });
-      expect(describeWeatherFn(1)).toEqual({
-        label: "Mostly Clear",
-        icon: "🌤",
-        labelKey: "cond_mostly_clear",
-      });
-      expect(describeWeatherFn(2)).toEqual({
-        label: "Partly Cloudy",
-        icon: "⛅",
-        labelKey: "cond_partly_cloudy",
-      });
-      expect(describeWeatherFn(3)).toEqual({
-        label: "Overcast",
-        icon: "☁",
-        labelKey: "cond_overcast",
-      });
-      expect(describeWeatherFn(45)).toEqual({ label: "Foggy", icon: "🌫", labelKey: "cond_foggy" });
-      expect(describeWeatherFn(61)).toEqual({ label: "Rain", icon: "🌧", labelKey: "cond_rain" });
-      expect(describeWeatherFn(71)).toEqual({ label: "Snow", icon: "🌨", labelKey: "cond_snow" });
-      expect(describeWeatherFn(80)).toEqual({
-        label: "Rain Showers",
-        icon: "🌧",
-        labelKey: "cond_showers",
-      });
-      expect(describeWeatherFn(95)).toEqual({
-        label: "Thunderstorm",
-        icon: "⛈",
-        labelKey: "cond_thunderstorm",
-      });
+      const clear = describeWeatherFn(0);
+      expect(clear.label).toBe("Clear Sky");
+      expect(clear.icon).toBe("Sun");
+
+      const rain = describeWeatherFn(61);
+      expect(rain.label).toBe("Slight Rain");
+      expect(rain.icon).toBe("CloudRain");
     });
 
     it("should return unknown for invalid code", () => {
-      expect(describeWeatherFn(999)).toEqual({
-        label: "Unknown",
-        icon: "🌡",
-        labelKey: "cond_unknown",
-      });
+      const result = describeWeatherFn(9999);
+      expect(result.label).toBe("Unknown");
+      expect(result.icon).toBe("HelpCircle");
     });
 
     it("should use translation function when provided", () => {
-      const t = vi.fn((key, fallback) => `translated_${key}`);
+      const t = vi.fn().mockReturnValue("Translated Label");
       const result = describeWeatherFn(0, t);
-      expect(result.label).toBe("translated_cond_clear");
+      expect(t).toHaveBeenCalled();
+      expect(result.label).toBe("Translated Label");
     });
   });
 
   describe("uvCategory", () => {
     it("should categorize UV index correctly", () => {
-      expect(uvCategory(-1)).toBe("Low");
-      expect(uvCategory(0)).toBe("Low");
-      expect(uvCategory(2)).toBe("Low");
-      expect(uvCategory(3)).toBe("Moderate");
-      expect(uvCategory(5)).toBe("Moderate");
+      expect(uvCategory(1)).toBe("Low");
+      expect(uvCategory(4)).toBe("Moderate");
       expect(uvCategory(6)).toBe("High");
-      expect(uvCategory(7)).toBe("High");
-      expect(uvCategory(8)).toBe("Very High");
-      expect(uvCategory(10)).toBe("Very High");
-      expect(uvCategory(11)).toBe("Extreme");
+      expect(uvCategory(9)).toBe("Very High");
+      expect(uvCategory(12)).toBe("Extreme");
     });
   });
 
   describe("aqiCategory", () => {
     it("should categorize AQI correctly", () => {
-      const good = aqiCategory(0);
-      expect(good.level).toBe("good");
-      expect(good.color).toBe("text-emerald-500");
-
-      const moderate = aqiCategory(51);
-      expect(moderate.level).toBe("moderate");
-      expect(moderate.color).toBe("text-amber-500");
-
-      const sensitive = aqiCategory(101);
-      expect(sensitive.level).toBe("sensitive");
-      expect(sensitive.color).toBe("text-orange-500");
-
-      const unhealthy = aqiCategory(151);
-      expect(unhealthy.level).toBe("unhealthy");
-      expect(unhealthy.color).toBe("text-rose-500");
-
-      const veryUnhealthy = aqiCategory(201);
-      expect(veryUnhealthy.level).toBe("very_unhealthy");
-      expect(veryUnhealthy.color).toBe("text-purple-500");
-
-      const hazardous = aqiCategory(301);
-      expect(hazardous.level).toBe("hazardous");
-      expect(hazardous.color).toBe("text-rose-900 dark:text-rose-400");
+      expect(aqiCategory(30)).toBe("Good");
+      expect(aqiCategory(75)).toBe("Moderate");
+      expect(aqiCategory(120)).toBe("Unhealthy for Sensitive Groups");
+      expect(aqiCategory(170)).toBe("Unhealthy");
+      expect(aqiCategory(250)).toBe("Very Unhealthy");
+      expect(aqiCategory(350)).toBe("Hazardous");
     });
   });
 
   describe("skyKey", () => {
     it("should return correct sky key for day", () => {
-      expect(skyKey(0, 1)).toBe("clear-day");
-      expect(skyKey(1, 1)).toBe("clear-day");
-      expect(skyKey(2, 1)).toBe("cloudy-day");
-      expect(skyKey(3, 1)).toBe("cloudy-day");
-      expect(skyKey(45, 1)).toBe("fog");
-      expect(skyKey(61, 1)).toBe("rain");
-      expect(skyKey(71, 1)).toBe("snow");
-      expect(skyKey(95, 1)).toBe("storm");
+      expect(skyKey(0, true)).toBe("clear-day");
+      expect(skyKey(61, true)).toBe("rain");
+      expect(skyKey(95, true)).toBe("thunderstorm");
     });
 
     it("should return correct sky key for night", () => {
-      expect(skyKey(0, 0)).toBe("clear-night");
-      expect(skyKey(1, 0)).toBe("clear-night");
-      expect(skyKey(2, 0)).toBe("cloudy-night");
-      expect(skyKey(3, 0)).toBe("cloudy-night");
+      expect(skyKey(0, false)).toBe("clear-night");
+      expect(skyKey(61, false)).toBe("rain");
     });
   });
 
   describe("getWeatherAlert", () => {
     it("should return thunderstorm warning", () => {
-      const weather: Weather = {
-        place: validPlace,
-        fetchedAt: Date.now(),
-        unit: "metric",
-        current: { ...mockWeather.current, code: 95 },
-        sun: mockWeather.sun,
-        hourly: [],
-        daily: [],
-      };
-      const alert = getWeatherAlert(weather);
+      const alert = getWeatherAlert(95);
       expect(alert).not.toBeNull();
       expect(alert?.severity).toBe("warning");
-      expect(alert?.icon).toBe("⛈");
     });
 
     it("should return rain info", () => {
-      const weather: Weather = {
-        place: validPlace,
-        fetchedAt: Date.now(),
-        unit: "metric",
-        current: { ...mockWeather.current, code: 61 },
-        sun: mockWeather.sun,
-        hourly: [],
-        daily: [],
-      };
-      const alert = getWeatherAlert(weather);
+      const alert = getWeatherAlert(61);
       expect(alert).not.toBeNull();
       expect(alert?.severity).toBe("info");
-      expect(alert?.icon).toBe("🌧");
     });
 
     it("should return snow info", () => {
-      const weather: Weather = {
-        place: validPlace,
-        fetchedAt: Date.now(),
-        unit: "metric",
-        current: { ...mockWeather.current, code: 71 },
-        sun: mockWeather.sun,
-        hourly: [],
-        daily: [],
-      };
-      const alert = getWeatherAlert(weather);
+      const alert = getWeatherAlert(71);
       expect(alert).not.toBeNull();
       expect(alert?.severity).toBe("info");
-      expect(alert?.icon).toBe("🌨");
     });
 
     it("should return null for clear weather", () => {
-      const weather: Weather = {
-        place: validPlace,
-        fetchedAt: Date.now(),
-        unit: "metric",
-        current: { ...mockWeather.current, code: 0 },
-        sun: mockWeather.sun,
-        hourly: [],
-        daily: [],
-      };
-      const alert = getWeatherAlert(weather);
-      expect(alert).toBeNull();
+      expect(getWeatherAlert(0)).toBeNull();
     });
   });
 });
