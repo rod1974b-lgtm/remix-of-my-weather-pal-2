@@ -1,5 +1,10 @@
 // src/lib/promoCodes.ts
 // Offline Hash-list verifier - NO SECRET, NO BACKEND, NO ENV NEEDED.
+//
+// Verification lives here (hash table + expiry + already-used guard). The GRANT does
+// not: a successful claim hands off to `unlockTierDirectly` in monetization.ts, the
+// one function that writes a tier package and its receipt. See claimPromoCode below.
+import { unlockTierDirectly } from "@/lib/monetization";
 
 export interface PromoValidationResult {
   valid: boolean;
@@ -16,7 +21,10 @@ export interface PromoValidationResult {
 
 export async function computeCodeHash(code: string): Promise<string> {
   const enc = new TextEncoder();
-  const buf = await window.crypto.subtle.digest("SHA-256", enc.encode(code.trim().toUpperCase()));
+  const buf = await window.crypto.subtle.digest(
+    "SHA-256",
+    enc.encode(code.trim().toUpperCase()),
+  );
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -100,12 +108,25 @@ export function endOfDayLocal(calendarDate: string): number {
   return Number.isNaN(base) ? NaN : base + 24 * 60 * 60 * 1000 - 1;
 }
 
+/**
+ * The voucher table. A code is valid if its normalised form hashes to a key here and
+ * `redeemBy` has not passed.
+ *
+ * NOTE on `slots` (2026-12-14): this field is DESCRIPTIVE only - it is what the
+ * print run for that batch said. It does not decide the entitlement. Slots come from
+ * the tier ladder in monetization.ts (`slotsForTierId`), so a Small voucher whose
+ * card says "2" now grants the same 3 slots as a Small purchase, and a Large voucher
+ * grants 10 rather than 6. That is deliberate: the pay screen sells 3/6/10, and
+ * giving a voucher holder less than a paying supporter for the same tier was a second
+ * source of truth, not a cheaper package.
+ */
 export const VALID_CODE_HASHES: Record<
   string,
   {
     plan: string;
     campaign: string;
     tier: string;
+    /** Descriptive. The grant uses TIER_SLOT_LADDER - see slotsForTierId(). */
     slots: string | number;
     adFree: string;
     redeemBy: string;
@@ -461,7 +482,10 @@ export async function verifyPromoCode(
   }
 
   if (expectedTier && entry.tier !== expectedTier) {
-    return { valid: false, message: `This code is for ${entry.tier}, not ${expectedTier}.` };
+    return {
+      valid: false,
+      message: `This code is for ${entry.tier}, not ${expectedTier}.`,
+    };
   }
 
   return {
@@ -491,7 +515,8 @@ export async function claimPromoCode(
   expectedTier?: string,
 ): Promise<ClaimPromoCodeResult> {
   const check = await verifyPromoCode(rawCode, expectedTier);
-  if (!check.valid) return { success: false, message: check.message || "Invalid promo code." };
+  if (!check.valid)
+    return { success: false, message: check.message || "Invalid promo code." };
 
   // Must be the SAME normalisation verifyPromoCode() used, or the "already used"
   // guard below records a different key than the one the check looked up.
@@ -516,74 +541,55 @@ export async function claimPromoCode(
     };
   }
 
+  // Verification passed and the tier resolves to a real package. The grant itself is
+  // handed to monetization.unlockTierDirectly - the SAME path a provider's URL return
+  // and the modal's "I Contributed" button take - so that:
+  //   * tier, slots and the ad-free period come from TIER_PAYMENT_CONFIG / the slot
+  //     ladder, not from fields in this code record,
+  //   * `weather:donation_receipts` records the unlock with method "promo_code",
+  //   * `weather:pro-unlocked` is dispatched by exactly one writer,
+  //   * the thank-you background is saved, as it always was for a paid tier.
+  //
+  // 2026-12-14 promo round: this block used to write weather:pro_* by hand and never
+  // called the grant path, so a promo unlock left NO receipt anywhere. Proven against
+  // the compiled modules before the change: ledger after a redeem = [].
+  const granted = unlockTierDirectly(tierId, {
+    provider: "promo",
+    method: "promo_code",
+  });
+  if (!granted) {
+    // The package could not be written (storage blocked, or the tier id is not in
+    // TIER_PAYMENT_CONFIG). The voucher is deliberately NOT marked used: a code that
+    // delivered nothing must stay redeemable, and the supporter must not be told it
+    // was spent. This also means a failed grant never mints a receipt.
+    return {
+      success: false,
+      message:
+        "Could not apply this code on this device. It has NOT been used - try again.",
+    };
+  }
+
+  // The campaign label is promo bookkeeping and nothing else reads it, so it stays
+  // here rather than being smuggled into the generic grant path.
   try {
-    // Core package - what the UI should read
-    localStorage.setItem("weather:pro_tier", tierName);
-    localStorage.setItem(
-      "weather:pro_slots",
-      check.slots == null ? "Unlimited" : String(check.slots),
-    );
-    localStorage.setItem("weather:pro_adfree", check.adFree || "FOREVER");
     localStorage.setItem("weather:pro_plan", check.plan || "PARTY");
-    localStorage.setItem("weather:pro_tier_id", tierId);
-    localStorage.setItem("weather:pro_unlocked", "true");
-
-    // Per-tier unlock key - so each tier unlocks its own package
-    localStorage.setItem(`weather:monetization:${tierId}`, "true");
-    localStorage.setItem(`weather:unlocked:${tierId}`, "true");
-
-    // P2 fix: `weather:pro_until` is shared with monetization.ts, which writes it
-    // as epoch milliseconds. This writer used to store a bare calendar date, and the
-    // reader did Number(raw) on it — NaN, no expiry, ad-free forever. Everything
-    // here now writes epoch milliseconds so both writers agree.
-    // Lifetime grants clear the key entirely, which is how "no expiry" is expressed.
-    const DAY_MS = 24 * 60 * 60 * 1000;
-
-    if (check.isLifetime || check.tier === "Party Pack Root Beer") {
-      localStorage.setItem("weather:monetization:party_pack_root_beer_tier", "true");
-      localStorage.setItem("weather:pro_lifetime", "true");
-      localStorage.removeItem("weather:pro_until"); // no expiry = lifetime
-      localStorage.setItem("weather:adfree", "true");
-      localStorage.setItem("weather:pro_adfree", "FOREVER");
-    } else if (check.adFree?.toLowerCase().includes("30")) {
-      localStorage.setItem("weather:pro_until", String(Date.now() + 30 * DAY_MS));
-      localStorage.setItem("weather:adfree", "true");
-      localStorage.removeItem("weather:pro_lifetime");
-    } else if (check.adFree?.toLowerCase().includes("365")) {
-      localStorage.setItem("weather:pro_until", String(Date.now() + 365 * DAY_MS));
-      localStorage.setItem("weather:adfree", "true");
-      localStorage.removeItem("weather:pro_lifetime");
-    } else {
-      // Small - 2 slots, 0 days ad-free
-      localStorage.setItem("weather:adfree", "false");
-      localStorage.removeItem("weather:pro_lifetime");
-      localStorage.removeItem("weather:pro_until");
-    }
-
     localStorage.setItem(`weather:claimed_code:${codeHash}`, "true");
-    window.dispatchEvent(
-      new CustomEvent("weather:pro-unlocked", {
-        detail: {
-          plan: check.plan,
-          tier: check.tier,
-          tierId,
-          slots: check.slots,
-          adFree: check.adFree,
-        },
-      }),
-    );
   } catch {
-    /* intentionally ignored */
+    /* storage blocked: the grant is already in place; the claim guard degrades to
+       "this session", which is the same failure mode as every other key here */
   }
 
   return {
     success: true,
-    message: `${check.tier} unlocked. This code is now deactivated.`,
+    message: `${tierName} unlocked. This code is now deactivated.`,
     tierId,
   };
 }
 
-export async function redeemPromoCode(inputCode: string, expectedTier?: string) {
+export async function redeemPromoCode(
+  inputCode: string,
+  expectedTier?: string,
+) {
   const res = await claimPromoCode(inputCode, expectedTier);
   return {
     success: res.success,

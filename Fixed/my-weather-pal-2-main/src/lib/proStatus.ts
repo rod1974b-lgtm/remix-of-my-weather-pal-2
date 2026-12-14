@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import { parseUntilValue } from "./monetization";
+import {
+  TIER_PAYMENT_CONFIG,
+  getGrantedSlotCount,
+  getGrantedTierId,
+  getTierById,
+  parseUntilValue,
+} from "./monetization";
 
 export interface ProPackageStatus {
   isUnlocked: boolean;
@@ -31,10 +37,7 @@ export function readProPackage(): ProPackageStatus {
   }
 
   try {
-    const proTier = localStorage.getItem("weather:pro_tier");
-    const proSlotsRaw = localStorage.getItem("weather:pro_slots");
     const proAdFreeRaw = localStorage.getItem("weather:pro_adfree");
-    const proTierId = localStorage.getItem("weather:pro_tier_id") || "";
     const proUntil = localStorage.getItem("weather:pro_until");
     const adFreeRaw = localStorage.getItem("weather:adfree");
     const proLifetime = localStorage.getItem("weather:pro_lifetime") === "true";
@@ -63,67 +66,76 @@ export function readProPackage(): ProPackageStatus {
       adFree = false;
     }
 
-    // Default slots
-    let slots: number | "Unlimited" = 1;
-    if (proSlotsRaw) {
-      if (proSlotsRaw.toLowerCase() === "unlimited") {
-        slots = "Unlimited";
-      } else {
-        const parsed = parseInt(proSlotsRaw, 10);
-        slots = isNaN(parsed) ? 1 : parsed;
-      }
-    }
+    // SLOTS: derived from the tier ladder, never read from storage and never matched
+    // against the tier NAME. `slotsForTierId()` resolves the stored tier id (falling
+    // back to the stored tier name, then to the per-tier unlock flags) against
+    // TIER_PAYMENT_CONFIG, so the answer is always the ladder the pay screen sells:
+    //   Small 3 · Medium 6 · Large 10 · Party Pack unlimited
+    //
+    // What used to happen here, and why it is gone:
+    //   const isLarge = lowerTier.includes("large") || proTierId.includes("large");
+    //   ... if (isLarge) slots = 10;
+    // `weather:pro_slots` was written by claimPromoCode() from the code record, then
+    // ignored by these substring tests - store-then-ignore, two sources of truth.
+    // Worse, the substring test granted entitlement from an unvalidated string: a
+    // hand-edited `weather:pro_tier_id = "x_large"` produced 10 slots and isUnlocked
+    // true with no purchase and no receipt. Proven against the compiled modules
+    // 2026-12-14 (this tree, before the change: slots=10, isUnlocked=true).
+    // NOTE: the descriptive tier comment above now resolves through getTierById below.
+    const ladderSlots = getGrantedSlotCount();
+    const slots: number | "Unlimited" = ladderSlots === null ? 1 : ladderSlots;
+    const grantedTierId = getGrantedTierId();
 
-    // Specific rules (the 10-slot ladder, Group D item 5):
-    // - Small: 3 slots, ads still on
-    // - Medium: 6 slots, ads off for 30 days
-    // - Large: 10 slots, ads off for 365 days
-    // - Party Pack: Unlimited slots, ads off forever
-    const lowerTier = (proTier || "").toLowerCase();
-    const isSmall = lowerTier.includes("small") || proTierId.includes("small");
-    const isMedium = lowerTier.includes("medium") || proTierId.includes("medium");
-    const isLarge = lowerTier.includes("large") || proTierId.includes("large");
-    const isParty = lowerTier.includes("party") || proTierId.includes("party") || proLifetime;
+    const isParty =
+      grantedTierId === "party_pack_root_beer_tier" || proLifetime;
 
     // P2 fix: these tier rules used to set `adFree = true` unconditionally, which
     // silently overrode the expiry computed above — a 30-day Medium stayed ad-free
-    // forever purely because its tier name contained "medium". Slots are left as
-    // they were (a supporter keeps the package they bought); only the ad-free
-    // PERIOD now expires, exactly as advertised.
+    // forever purely because its tier name contained "medium". Now only the ad-free
+    // PERIOD is decided here, and Small stays ad-supported because the ladder says so.
     //
-    // Party Pack / lifetime grants have no expiry by design: claimPromoCode() and
-    // unlockTierDirectly() both clear PRO_UNTIL for them, so `!hasExpiry` is what
-    // "forever" means here.
-    if (isParty) {
-      slots = "Unlimited";
-      adFree = adFree || !hasExpiry;
-    } else if (isLarge) {
-      slots = 10;
-      adFree = adFree || !hasExpiry;
-    } else if (isMedium) {
-      slots = 6;
-      adFree = adFree || !hasExpiry;
-    } else if (isSmall) {
-      slots = 3;
+    // Party Pack / lifetime grants have no expiry by design: both grant paths clear
+    // PRO_UNTIL for them, so `!hasExpiry` is what "forever" means here.
+    if (grantedTierId === "small_root_beer_tier") {
       adFree = false; // Ads stay on for Small
+    } else if (grantedTierId !== null) {
+      adFree = adFree || !hasExpiry;
     }
 
+    // Entitlement requires a REAL tier. A leftover ad-free flag, or a tier string
+    // that resolves to nothing, is not a package.
     const isUnlocked =
-      Boolean(proTier && proTier !== "Free") ||
-      proLifetime ||
-      slots === "Unlimited" ||
-      (typeof slots === "number" && slots > 1);
+      grantedTierId !== null && (slots === "Unlimited" || Number(slots) > 1);
 
     const effectiveSlots = slots === "Unlimited" ? 999 : Number(slots);
 
+    // Descriptive fields come from the resolved tier too, so a stored string can never
+    // be shown as the name of a package this device does not hold. adFreeDesc used to
+    // echo `weather:pro_adfree` verbatim; the unified grant path writes that key as
+    // "true"/"false", which would have rendered the word "true" on screen.
+    const tierName = grantedTierId
+      ? (getTierById(grantedTierId)?.name ?? "Supporter")
+      : "Free";
+    const configDesc = grantedTierId
+      ? TIER_PAYMENT_CONFIG[grantedTierId]?.adFreeDesc
+      : undefined;
+    const adFreeDesc = configDesc
+      ? adFree
+        ? configDesc
+        : grantedTierId === "small_root_beer_tier"
+          ? "Ads remain active"
+          : "Ad-free period ended"
+      : proAdFreeRaw ||
+        (adFree ? (isParty ? "FOREVER" : "Active") : "Standard ads");
+
     return {
       isUnlocked,
-      tier: proTier || (isUnlocked ? "Supporter" : "Free"),
-      tierId: proTierId,
+      tier: tierName,
+      tierId: grantedTierId ?? "",
       slots,
       effectiveSlots,
       adFree,
-      adFreeDesc: proAdFreeRaw || (adFree ? (isParty ? "FOREVER" : "Active") : "Standard ads"),
+      adFreeDesc,
       plan: localStorage.getItem("weather:pro_plan") || "",
       until: proUntil,
       isLifetime: isParty,
