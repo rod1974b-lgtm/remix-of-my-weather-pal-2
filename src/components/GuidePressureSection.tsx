@@ -44,33 +44,33 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
         <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <div className="flex items-center gap-1.5 text-blue-500 font-bold">
             <span>⬇️</span>
-            <span>Low Pressure (&lt; 1008 hPa)</span>
+            <span>{t("pressure_low_label", "Low Pressure (< 1008 hPa)")}</span>
           </div>
           <p className="text-muted-foreground leading-relaxed text-[11px]">
-            Rising air cools and condenses moisture into thick clouds, precipitation, gusty winds,
-            and stormy frontal systems.
+            t("pressure_low_desc", "Rising air cools and condenses moisture into thick clouds,
+            precipitation, gusty winds, and stormy frontal systems.")
           </p>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <div className="flex items-center gap-1.5 text-emerald-500 font-bold">
             <span>↔️</span>
-            <span>Standard Mean (1013.25 hPa)</span>
+            <span>{t("pressure_mean_label", "Standard Mean (1013.25 hPa)")}</span>
           </div>
           <p className="text-muted-foreground leading-relaxed text-[11px]">
-            Standard atmospheric sea-level datum. Stable transitions with balanced airflow and
-            moderate seasonal conditions.
+            t("pressure_mean_desc", "Standard atmospheric sea-level datum. Stable transitions with
+            balanced airflow and moderate seasonal conditions.")
           </p>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <div className="flex items-center gap-1.5 text-amber-500 font-bold">
             <span>⬆️</span>
-            <span>High Pressure (&gt; 1020 hPa)</span>
+            <span>{t("pressure_high_label", "High Pressure (> 1020 hPa)")}</span>
           </div>
           <p className="text-muted-foreground leading-relaxed text-[11px]">
-            Descending air creates atmospheric compression, preventing cloud formation and
-            maintaining dry, sunny, and tranquil weather.
+            t("pressure_high_desc", "Descending air creates atmospheric compression, preventing
+            cloud formation and maintaining dry, sunny, and tranquil weather.")
           </p>
         </div>
       </div>

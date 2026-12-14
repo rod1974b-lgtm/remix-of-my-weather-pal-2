@@ -2,6 +2,8 @@
 // FREE fix for: Gallery opens wallpaper but Save to Downloads does nothing on phone
 // Fix: fetch -> blob -> try Capacitor (if installed) -> try navigator.share with File (iOS/Android) -> try <a download> blob -> fallback open in new tab + long-press
 
+import i18n from "@/lib/i18n";
+
 export type SaveStatus = "saved" | "shared" | "opened" | "error";
 
 export interface SaveResult {
@@ -231,7 +233,7 @@ export async function saveWallpaperToDownloads(
   const fileName = cleanFileName(rawFileName);
 
   if (!imageUrl) {
-    return { status: "error", message: "No image to save." };
+    return { status: "error", message: i18n.t("save_no_image", "No image to save.") };
   }
 
   const blob = await urlToBlob(imageUrl);
@@ -241,13 +243,19 @@ export async function saveWallpaperToDownloads(
     return {
       status: "opened",
       message: isIOS()
-        ? "Opened in new tab. Long-press the image → Save to Photos."
-        : "Opened in new tab. Long-press the image → Download image / Save.",
+        ? i18n.t("save_opened_ios", "Opened in new tab. Long-press the image → Save to Photos.")
+        : i18n.t(
+            "save_opened_android",
+            "Opened in new tab. Long-press the image → Download image / Save.",
+          ),
     };
   }
 
   if (await tryCapacitorSave(blob, fileName)) {
-    return { status: "saved", message: "Saved! Check Photos / Gallery / Downloads." };
+    return {
+      status: "saved",
+      message: i18n.t("save_saved_all", "Saved! Check Photos / Gallery / Downloads."),
+    };
   }
 
   const mode = options?.mode || (isMobile() ? "share" : "download");
@@ -257,8 +265,11 @@ export async function saveWallpaperToDownloads(
       return {
         status: "shared",
         message: isIOS()
-          ? "Share sheet opened. Tap Save Image or Save to Files."
-          : "Share sheet opened. Tap Save to Downloads / Save to Files.",
+          ? i18n.t("save_share_sheet_ios", "Share sheet opened. Tap Save Image or Save to Files.")
+          : i18n.t(
+              "save_share_sheet_android",
+              "Share sheet opened. Tap Save to Downloads / Save to Files.",
+            ),
       };
     }
   }
@@ -270,19 +281,33 @@ export async function saveWallpaperToDownloads(
     return {
       status: "opened",
       message: isIOS()
-        ? "Opened in new tab (preview blocks download). Long-press → Save to Photos."
-        : "Opened in new tab (preview blocks download). Long-press → Download image.",
+        ? i18n.t(
+            "save_opened_iframe_ios",
+            "Opened in new tab (preview blocks download). Long-press → Save to Photos.",
+          )
+        : i18n.t(
+            "save_opened_iframe_android",
+            "Opened in new tab (preview blocks download). Long-press → Download image.",
+          ),
     };
   }
 
   if (anchorDownload(blob, fileName)) {
-    return { status: "saved", message: "Saved to Downloads! Check your Downloads folder." };
+    return {
+      status: "saved",
+      message: i18n.t("save_saved_downloads", "Saved to Downloads! Check your Downloads folder."),
+    };
   }
 
   if (await tryWebShare(blob, fileName)) {
     return {
       status: "shared",
-      message: "Share sheet opened. Tap Save Image or Save to Files.",
+      message: isIOS()
+        ? i18n.t("save_share_sheet_ios", "Share sheet opened. Tap Save Image or Save to Files.")
+        : i18n.t(
+            "save_share_sheet_android",
+            "Share sheet opened. Tap Save to Downloads / Save to Files.",
+          ),
     };
   }
 
@@ -291,7 +316,10 @@ export async function saveWallpaperToDownloads(
   return {
     status: "opened",
     message: isIOS()
-      ? "Opened in new tab. Long-press the image → Save to Photos."
-      : "Opened in new tab. Long-press the image → Download image.",
+      ? i18n.t("save_opened_ios", "Opened in new tab. Long-press the image → Save to Photos.")
+      : i18n.t(
+          "save_opened_android",
+          "Opened in new tab. Long-press the image → Download image / Save.",
+        ),
   };
 }

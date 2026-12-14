@@ -44,22 +44,24 @@ export function GuideHumiditySection({ topic, i18nLanguage }: GuideHumiditySecti
         <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <h4 className="font-bold text-foreground flex items-center gap-1.5">
             <span>💧</span>
-            <span>Relative Humidity (%)</span>
+            <span>{t("humidity_relative_label", "Relative Humidity (%)")}</span>
           </h4>
           <p className="text-muted-foreground text-[11px] leading-relaxed">
-            Percentage of moisture the air holds relative to its maximum capacity at that specific
-            temperature. 35%–55% is ideal for indoor health and respiratory comfort.
+            t("humidity_relative_desc", "Percentage of moisture the air holds relative to its
+            maximum capacity at that specific temperature. 35%–55% is ideal for indoor health and
+            respiratory comfort.")
           </p>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <h4 className="font-bold text-foreground flex items-center gap-1.5">
             <span>🌡️</span>
-            <span>Dew Point Temperature</span>
+            <span>{t("humidity_dew_point_label", "Dew Point Temperature")}</span>
           </h4>
           <p className="text-muted-foreground text-[11px] leading-relaxed">
-            The true measure of atmospheric mugginess. A dew point below 15°C feels dry and crisp;
-            16°C–20°C feels comfortable; above 21°C feels oppressive and tropical.
+            t("humidity_dew_point_desc", "The true measure of atmospheric mugginess. A dew point
+            below 15°C feels dry and crisp; 16°C–20°C feels comfortable; above 21°C feels oppressive
+            and tropical.")
           </p>
         </div>
       </div>

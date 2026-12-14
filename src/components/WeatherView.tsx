@@ -5,7 +5,6 @@ import { type Weather, type Place, type WeatherUnit } from "@/lib/weather";
 import { OutdoorActivityPlanner } from "./OutdoorActivityPlanner";
 import { WeatherPostcardModal } from "./WeatherPostcardModal";
 import { WeatherGuideModal } from "./WeatherGuideModal";
-import type { GuideTopic } from "./WeatherGuideTypes";
 import { ForecastDetailModal } from "./ForecastDetailModal";
 import { AiGalleryModal } from "./AiGalleryModal";
 import { PaymentModal } from "./PaymentModal";
@@ -15,8 +14,7 @@ import { WeatherAlertWatcher } from "./WeatherAlertWatcher";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useWeatherView } from "@/hooks/useWeatherView";
 
-import { WeatherHeader } from "./WeatherHeader";
-import { WeatherHero } from "./WeatherHero";
+import { CurrentConditionsCard } from "./CurrentConditionsCard";
 import { WeatherWallpaper } from "./WeatherWallpaper";
 import { QuickActions } from "./QuickActions";
 import { HourlyForecastStrip } from "./HourlyForecastStrip";
@@ -63,7 +61,7 @@ export function WeatherView({
   const { t } = useTranslation();
 
   const {
-    cardClasses,
+    theme,
     buttonClasses,
     conditionLabel,
     tempC,
@@ -75,6 +73,8 @@ export function WeatherView({
     setPostcardOpen,
     guideTopic,
     setGuideTopic,
+    outfitStyle,
+    setOutfitStyle,
     forecastModalTab,
     setForecastModalTab,
     isPaymentOpen,
@@ -136,20 +136,11 @@ export function WeatherView({
           </span>
         </div>
       )}
-      {/* 1. Header Card: City Name & Favorite Star */}
-      <WeatherHeader
+      {/* 1. Current Conditions: city + favourite + icon + temp + condition,
+          divider, 3-up strip (Feels like / Humidity / Wind) — replaces
+          WeatherHeader + WeatherHero as a single card (B1). */}
+      <CurrentConditionsCard
         place={place}
-        weather={{
-          current: { temp: weather.current.temp ?? 0, code: weather.current.code },
-          unit,
-        }}
-        isFavorite={isFavorite}
-        onToggleFavorite={onToggleFavorite}
-        conditionLabel={conditionLabel}
-      />
-
-      {/* 2. Hero Weather Card: Conditions & Details */}
-      <WeatherHero
         weather={{
           current: {
             temp: weather.current.temp ?? 0,
@@ -160,20 +151,23 @@ export function WeatherView({
           },
           unit,
         }}
+        isFavorite={isFavorite}
+        onToggleFavorite={onToggleFavorite}
         conditionLabel={conditionLabel}
-        isRaining={isRaining}
+        theme={theme}
       />
 
-      {/* 3. Hero Atmospheric Wallpaper Card with AI Gallery tap */}
+      {/* 2. Hero Atmospheric Wallpaper Card with AI Gallery tap (B2: controls above image). */}
       <WeatherWallpaper
         place={place}
         weather={weather}
         conditionLabel={conditionLabel}
         customBgUrl={customBgUrl}
         onOpenGallery={() => setGalleryOpen(true)}
+        cardStyle={theme.style}
       />
 
-      {/* 4. Quick Action Buttons: 2 Lines (3 buttons top, 2 buttons bottom) */}
+      {/* 3. Quick Action Buttons: 2 Lines (3 buttons top, 2 buttons bottom) */}
       <QuickActions
         onOpenGallery={() => setGalleryOpen(true)}
         onOpenPostcard={() => setPostcardOpen(true)}
@@ -183,44 +177,67 @@ export function WeatherView({
         buttonClasses={buttonClasses}
       />
 
-      {/* 5. 24-Hour Hourly Forecast Strip */}
-      <HourlyForecastStrip weather={weather} onOpenDetail={handleOpenHourly} />
+      {/* 4. Severe Weather Alert Watcher — now ABOVE the 24-hour hourly strip (B3). */}
+      <ErrorBoundary section="Weather Alert Watcher">
+        <WeatherAlertWatcher
+          weather={weather}
+          unit={unit}
+          activeAlerts={tickerAlerts ?? []}
+          cityName={place.name}
+          cardStyle={theme.style}
+        />
+      </ErrorBoundary>
 
-      {/* 6. What to Wear Recommendation Section */}
+      {/* 5. 24-Hour Hourly Forecast Strip */}
+      <HourlyForecastStrip weather={weather} onOpenDetail={handleOpenHourly} theme={theme} />
+
+      {/* 6. What to Wear Recommendation Section (C1: Casual / Business / Sport tabs). */}
       <OutfitRecommendation
         tempC={tempC}
         weatherCode={weather.current.code}
         isRaining={isRaining}
         windKmh={windKmh}
+        theme={theme}
+        outfitStyle={outfitStyle}
+        onOutfitStyleChange={setOutfitStyle}
       />
 
-      {/* 7. Current Metrics Grid */}
+      {/* 7. Current Metrics Grid (C2: every tile opens the guide on its own topic). */}
       <CurrentMetricsGrid
-        weather={weather as { current: { uv: number; aqi?: number | undefined } }}
+        weather={{
+          current: {
+            uv: weather.current.uv,
+            aqi: weather.current.aqi,
+            wind: weather.current.wind,
+            pressure: weather.current.pressure,
+            humidity: weather.current.humidity,
+            code: weather.current.code,
+          },
+          unit,
+        }}
         onOpenGuide={handleOpenGuide}
+        theme={theme}
       />
 
       {/* 8. 7-Day Forecast */}
-      <DailyForecast weather={weather} onOpenDetail={handleOpenDaily} />
+      <DailyForecast weather={weather} onOpenDetail={handleOpenDaily} theme={theme} />
 
       {/* 9. Interactive Rain Radar */}
       <ErrorBoundary section="Weather Radar">
         <WeatherRadar lat={place.lat} lon={place.lon} cityName={place.name} />
       </ErrorBoundary>
 
-      {/* 10. Astronomy Tracker */}
+      {/* 10. Astronomy Tracker. C2: AstronomyTracker has rendered a "📖 Trajectory
+          Guide ↗" button since it existed, but only ever showed it when an
+          onOpenGuide prop was passed — and nothing ever passed one, so the guide
+          link was invisible. It now opens the Sun & Moon topic. */}
       <ErrorBoundary section="Astronomy Tracker">
-        <AstronomyTracker weather={weather} />
+        <AstronomyTracker weather={weather} onOpenGuide={() => handleOpenGuide("astronomy")} />
       </ErrorBoundary>
 
       {/* 11. Outdoor Activity Planner */}
       <ErrorBoundary section="Outdoor Activity Planner">
         {weather && <OutdoorActivityPlanner weather={weather} unit={unit} />}
-      </ErrorBoundary>
-
-      {/* 12. Severe Weather Alert Watcher */}
-      <ErrorBoundary section="Weather Alert Watcher">
-        <WeatherAlertWatcher weather={weather} unit={unit} activeAlerts={tickerAlerts ?? []} />
       </ErrorBoundary>
 
       {/* Modals */}
@@ -260,7 +277,7 @@ export function WeatherView({
         <WeatherGuideModal
           isOpen={true}
           onClose={() => setGuideTopic(null)}
-          initialTopic={guideTopic as GuideTopic}
+          initialTopic={guideTopic}
           selectedWeatherCode={weather.current.code}
         />
       )}

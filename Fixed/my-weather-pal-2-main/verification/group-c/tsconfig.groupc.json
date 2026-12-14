@@ -1,0 +1,17 @@
+{
+  "_comment": "Compiles the Group C harness fixtures (frozen pre-fix copies used as negative controls) to ESM so plain Node can import them. Run from verification/group-c/: node ../../node_modules/typescript/bin/tsc -p verification/group-c/tsconfig.groupc.json",
+  "include": ["fixtures/**/*.ts", "fixtures/**/*.tsx"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "outDir": "build",
+    "rootDir": "fixtures",
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmitOnError": false,
+    "esModuleInterop": true
+  }
+}

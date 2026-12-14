@@ -89,20 +89,23 @@ const EXPECTED_LANG_CODES: string[] = [
 
 /** Keys per namespace. Identical in every language (parity is asserted below). */
 const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
-  common: 340,
-  weather: 75,
-  gallery: 127,
-  guide: 172,
-  payment: 64,
-  settings: 68,
+  common: 341,
+  weather: 77,
+  gallery: 160,
+  guide: 211,
+  payment: 79,
+  settings: 69,
   alerts: 81,
   outfit: 24,
-  activity: 48,
+  activity: 60,
   postcard: 21,
   errors: 13,
 };
 
-const EXPECTED_TOTAL_KEYS = 1_033;
+// 1,033 as snapshotted 2026-12-11, plus the 13 Landmarks-tab style keys added
+// 2026-12-13 (lib/i18nExtraPart5.ts) and the 90 Group-E2 keys added 2026-12-13
+// (lib/i18nExtraPart6.ts), each in all 14 languages.
+const EXPECTED_TOTAL_KEYS = 1_136;
 
 /**
  * The only English keys whose stored value equals the key name, i.e. keys added
@@ -362,6 +365,52 @@ describe("built resources", () => {
     }
     expect(found).toEqual(EXPECTED_LANG_CODES.map((lang) => `${lang}.postcard.styles`));
     expect(found.length).toBe(EXPECTED_NON_STRING_VALUES);
+  });
+
+  it("no translation is a placeholder left in from authoring", () => {
+    // WHY: on 2026-12-13 the Group E2 batch shipped `uv_advice_low` in English as the
+    // literal "ORIGINAL ENGLISH STRING". Every other guard in this file missed it:
+    // key parity passed (all 14 had the key), the raw-placeholder check passed (that
+    // only finds values equal to the KEY name), and the untranslated-count check only
+    // compares NON-English languages against English. A placeholder only shows up in
+    // English, which no other test here inspects for sense.
+    // This is a pattern scan, not an allowlist, so a differently-worded placeholder fails too.
+    //
+    // TWO TRAPS THIS PATTERN HAD TO SURVIVE, both found by running it against the live data:
+    //
+    // 1. Case-insensitivity. With /i the first version flagged 10 real strings, all Spanish:
+    //    "Borrar todo" and "Elegir Otro Método" — Spanish "todo" means "all" and "método"
+    //    contains "todo". A guard that cries on correct Spanish gets deleted, so the markers
+    //    are case-sensitive; lowercase "placeholder" is listed explicitly because it cannot be
+    //    Spanish or Portuguese content.
+    //
+    // 2. Backreference numbering. `(.)\1{4,}` looks like "any character 5 times". Inside a
+    //    larger alternation it is not: \1 refers to the FIRST capture group in the whole
+    //    pattern, which is the word alternation. When that group did not participate in the
+    //    match, \1 matched the empty string, so `\1{4,}` matched everywhere and the pattern
+    //    reported 15,890 of 15,904 translations as defects while looking perfectly normal.
+    //    Group 1 in the final pattern is the repeated-character group only — `(?:...)` is
+    //    non-capturing for exactly this reason. If you add a capturing group here, this test
+    //    stops testing anything.
+    //
+    // Measured 2026-12-13 against the compiled dictionaries: 0 offenders across all 14
+    // languages, and 8 of 8 injected defects caught ("ORIGINAL ENGLISH STRING", "placeholder",
+    // "TODO: add", "FIXME later", "TBD", "lorem ipsum", "DUMMY value", "", and "aaaaa").
+    const MARKER =
+      /\b(?:ORIGINAL|PLACEHOLDER|placeholder|DUMMY)\b|\bTODO:|FIXME|\bTBD\b|lorem ipsum|^\s*$|(.)\1{4,}/;
+    const offenders: string[] = [];
+    for (const lang of EXPECTED_LANG_CODES) {
+      const dict = dictFor(lang);
+      for (const [ns, values] of Object.entries(dict)) {
+        for (const [key, value] of Object.entries(values)) {
+          if (typeof value !== "string") continue;
+          if (MARKER.test(value)) {
+            offenders.push(`${lang}.${ns}.${key} = ${value.slice(0, 60)}`);
+          }
+        }
+      }
+    }
+    expect(offenders, `placeholder-looking translations: ${offenders.join(" | ")}`).toEqual([]);
   });
 });
 

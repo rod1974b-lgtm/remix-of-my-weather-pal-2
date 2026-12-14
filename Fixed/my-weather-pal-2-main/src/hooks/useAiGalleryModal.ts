@@ -46,6 +46,9 @@ export interface UseAiGalleryModalReturn {
   activeCountry: string;
   activeCode: number;
   activeDesc: string;
+  /** Only defined when the caller handed us a located Place; Commons geosearch needs it. */
+  activeLat: number | undefined;
+  activeLon: number | undefined;
 
   // State
   activeTab: "city" | "slots" | "studio";
@@ -93,6 +96,11 @@ export function useAiGalleryModal({
   const activeCountry = currentPlace?.country || country || countryName || "Thailand";
   const activeCode = currentWeather?.weatherCode ?? currentWeatherCode ?? weatherCode ?? 0;
   const activeDesc = currentWeather?.description || weatherDesc || t("clear_sky", "Clear sky");
+  // Coordinates come only from a located Place — the name-only fallbacks ("Bangkok")
+  // have none. Left undefined rather than defaulted to 0,0, because 0,0 is the Gulf
+  // of Guinea and a geosearch there returns photographs of somewhere else.
+  const activeLat = Number.isFinite(currentPlace?.lat) ? currentPlace?.lat : undefined;
+  const activeLon = Number.isFinite(currentPlace?.lon) ? currentPlace?.lon : undefined;
 
   const [activeTab, setActiveTab] = useState<"city" | "slots" | "studio">("city");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -145,6 +153,8 @@ export function useAiGalleryModal({
     activeCountry,
     activeCode,
     activeDesc,
+    activeLat,
+    activeLon,
     activeTab,
     setActiveTab,
     toastMessage,

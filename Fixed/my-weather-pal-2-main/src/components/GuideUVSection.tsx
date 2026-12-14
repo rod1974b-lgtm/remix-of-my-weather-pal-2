@@ -44,33 +44,48 @@ export function GuideUVSection({ topic, i18nLanguage }: GuideUVSectionProps) {
         {[
           {
             range: "0 – 2",
-            level: "Low",
+            level: t("uv_low", "Low"),
             color: "bg-emerald-500",
-            text: "Minimal sun hazard. Safe to stay outside without sunscreen unless near reflective water or snow.",
+            text: t(
+              "uv_advice_low",
+              "Minimal sun hazard. Safe to stay outside without sunscreen unless near reflective water or snow.",
+            ),
           },
           {
             range: "3 – 5",
-            level: "Moderate",
+            level: t("uv_moderate", "Moderate"),
             color: "bg-yellow-500",
-            text: "Moderate risk of harm. Wear a hat, sunglasses, and apply SPF 30+ sunscreen if outdoors for extended periods.",
+            text: t(
+              "uv_advice_moderate",
+              "Moderate risk of harm. Wear a hat, sunglasses, and apply SPF 30+ sunscreen if outdoors for extended periods.",
+            ),
           },
           {
             range: "6 – 7",
-            level: "High",
+            level: t("uv_high", "High"),
             color: "bg-amber-500",
-            text: "High risk of skin damage. Seek shade during midday hours (10 AM - 4 PM), wear protective clothing, reapply sunscreen every 2 hours.",
+            text: t(
+              "uv_advice_high",
+              "High risk of skin damage. Seek shade during midday hours (10 AM - 4 PM), wear protective clothing, reapply sunscreen every 2 hours.",
+            ),
           },
           {
             range: "8 – 10",
-            level: "Very High",
+            level: t("uv_very_high", "Very High"),
             color: "bg-red-500",
-            text: "Very high risk. Unprotected skin can burn in 10-15 minutes. Minimize midday sun exposure completely.",
+            text: t(
+              "uv_advice_very_high",
+              "Very high risk. Unprotected skin can burn in 10-15 minutes. Minimize midday sun exposure completely.",
+            ),
           },
           {
             range: "11+",
-            level: "Extreme",
+            level: t("uv_extreme", "Extreme"),
             color: "bg-purple-600",
-            text: "Extreme hazard. Take all precautions: stay indoors where possible, wear wide-brim hats, UV400 eyewear, and maximum protection.",
+            text: t(
+              "uv_advice_extreme",
+              "Extreme hazard. Take all precautions: stay indoors where possible, wear wide-brim hats, UV400 eyewear, and maximum protection.",
+            ),
           },
         ].map((uv) => (
           <div

@@ -19,6 +19,7 @@ import {
   readCardStyle,
   type CardStyleKey,
 } from "@/lib/cardUtils";
+import { publishCardStyle } from "@/lib/cardStyleState";
 import { FONT_SIZE_VALUES, readFontSize } from "@/lib/storageSchema";
 import {
   LEGACY_SKY_PREF_KEY,
@@ -169,16 +170,17 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
   // Takes a raw string (the <select> gives `e.target.value as CardStyleOption`
   // today) and validates it instead of trusting the cast. An unknown value keeps
   // the current style rather than storing junk.
+  //
+  // 2026-12-12: the write and the broadcast moved to publishCardStyle() in
+  // lib/cardStyleState.ts, which is also where the event name and the allow-list
+  // check live. This used to spell "weather:card-style-change" here and again in
+  // useWeatherView - two string literals that nothing verified were the only link
+  // between this picker and the cards it is supposed to restyle.
   const handleCardStyleChange = (style: string) => {
     if (!(ALLOWED_CARD_STYLES as string[]).includes(style)) return;
-    const validated = style as CardStyleOption;
-    setCardStyle(validated);
-    try {
-      localStorage.setItem(CARD_STYLE_KEY, validated);
-      window.dispatchEvent(new CustomEvent("weather:card-style-change", { detail: validated }));
-    } catch (_) {
-      // ignore localStorage write errors
-    }
+    const published = publishCardStyle(style, "AppMenu");
+    if (published === null) return;
+    setCardStyle(published);
   };
 
   const handleFontChange = (val: string) => {

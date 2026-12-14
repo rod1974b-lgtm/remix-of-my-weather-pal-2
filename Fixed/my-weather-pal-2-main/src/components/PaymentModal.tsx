@@ -12,9 +12,13 @@ import {
   unlockTierDirectly,
   setPendingDonationTier,
   getPendingDonationTier,
+  getPendingDonationOpenedAt,
   clearPendingDonationTier,
+  getDonationReceipts,
   type RootBeerTier,
   type DonationProvider,
+  type DonationProviderName,
+  type DonationReceipt,
 } from "@/lib/monetization";
 import { redeemPromoCode } from "@/lib/promoCodes";
 
@@ -24,8 +28,11 @@ interface PaymentModalProps {
   onSuccess?: (tierId: string) => void;
 }
 
+/** How long after a checkout was opened the modal may still offer the confirm step. */
+const CHECKOUT_RESTORE_WINDOW_MS = 2 * 60 * 60 * 1000;
+
 export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: PaymentModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const tierSelectorRef = useRef<HTMLButtonElement>(null);
@@ -38,8 +45,15 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   );
 
   const [hasOpenedCheckout, setHasOpenedCheckout] = useState(false);
+  // E1: the user has to state, explicitly, that the payment went through.
+  // Unlocking is refused while this is false (see handleManualConfirmDonation).
+  const [checkoutAcknowledged, setCheckoutAcknowledged] = useState(false);
+  // Which provider the user actually clicked, for the receipt. Kept separate
+  // from `selectedProvider` (a display label for the notice text).
+  const [grantProvider, setGrantProvider] = useState<DonationProviderName>("unknown");
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [gpayLoading, setGpayLoading] = useState(false);
+  const [receiptNote, setReceiptNote] = useState<DonationReceipt | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Promo Code Redemption State
@@ -60,18 +74,43 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     setPendingDonationTier(selectedTierId);
   }, [selectedTierId]);
 
-  // Window focus listener to detect user returning from payment tab
-  useEffect(() => {
-    const handleWindowFocus = () => {
-      const pendingTier = getPendingDonationTier();
-      if (pendingTier && pendingTier === selectedTierId) {
-        setHasOpenedCheckout(true);
-      }
-    };
+  // E1 (2026-12-13) — this used to be a `window` focus listener: it fired on
+  // every alt-tab back, paid or not, and its only effect was to reveal the
+  // "I Contributed — Unlock My Perks Now!" button. In other words, clicking
+  // away from the tab was enough to be offered a free unlock.
+  //
+  // It is now evaluated ONCE, on mount, and only honours a checkout this code
+  // genuinely opened (setPendingDonationTier(tierId, true), written at click
+  // time) that is still inside a 2-hour window. The legitimate case still
+  // works: Buy Me a Coffee reloads this page, so a fresh mount is exactly what
+  // the supporter comes back to — and the tier they were mid-checkout for is
+  // restored along with it.
+  // Read the marker DURING the first render, before any effect below can
+  // overwrite it: `setPendingDonationTier(selectedTierId)` (the sync effect)
+  // runs first and would otherwise replace the tier the reload left behind with
+  // this modal's own default, making the restore fire on any stale marker.
+  const [restoredCheckout] = useState(() => {
+    const tier = getPendingDonationTier();
+    const openedAt = getPendingDonationOpenedAt();
+    if (!tier || openedAt === null) return null;
+    if (Date.now() - openedAt > CHECKOUT_RESTORE_WINDOW_MS) return null;
+    return { tier, openedAt };
+  });
 
-    window.addEventListener("focus", handleWindowFocus);
-    return () => window.removeEventListener("focus", handleWindowFocus);
-  }, [selectedTierId]);
+  useEffect(() => {
+    if (!restoredCheckout) return;
+    if (restoredCheckout.tier !== selectedTierId) setSelectedTierId(restoredCheckout.tier);
+    setHasOpenedCheckout(true);
+    // Runs once per mount on purpose: a focus event must not re-arm this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restoredCheckout]);
+
+  // Surface the most recent locally recorded grant, so the supporter can see
+  // that their confirmation was written down (and quote it to support).
+  useEffect(() => {
+    const [latest] = getDonationReceipts();
+    if (latest) setReceiptNote(latest);
+  }, [hasOpenedCheckout]);
 
   // Focus close button on open
   useEffect(() => {
@@ -82,10 +121,20 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     (provider: DonationProvider, label: string) => {
       if (!tier) return;
       try {
-        setPendingDonationTier(tier.id);
+        // checkoutOpened = true is what makes a later mount recognise that a
+        // real checkout happened, rather than a stray focus event.
+        setPendingDonationTier(tier.id, true);
         const url = getDonationUrl(tier.id, provider);
         setSelectedProvider(label);
+        setGrantProvider(
+          provider === "buymeacoffee"
+            ? "buymeacoffee"
+            : provider === "paypal"
+              ? "paypal"
+              : "unknown",
+        );
         setHasOpenedCheckout(true);
+        setCheckoutAcknowledged(false);
         setErrorMessage(null);
 
         const popup = window.open(url, "_blank", "noopener,noreferrer");
@@ -102,6 +151,7 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   const handleGooglePay = async () => {
     if (!tier) return;
     setGpayLoading(true);
+    setGrantProvider("googlepay");
     setErrorMessage(null);
 
     await purchaseViaGooglePay(
@@ -129,7 +179,18 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
 
   const handleManualConfirmDonation = () => {
     if (!tier) return;
-    unlockTierDirectly(tier.id);
+    if (!checkoutAcknowledged) {
+      // No unlock without the explicit statement. This is the whole point of
+      // the checkbox: the button alone used to be enough.
+      setErrorMessage(
+        t(
+          "pay_modal_ack_required",
+          "Please tick the box confirming you completed the payment before unlocking.",
+        ),
+      );
+      return;
+    }
+    unlockTierDirectly(tier.id, { provider: grantProvider, method: "self_reported" });
     clearPendingDonationTier();
     if (onSuccess) {
       onSuccess(tier.id);
@@ -242,6 +303,10 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                     onClick={() => {
                       setSelectedTierId(id);
                       setHasOpenedCheckout(false);
+                      setCheckoutAcknowledged(false);
+                      // Drop the "checkout was opened" marker too: it belongs to
+                      // the tier that was selected, not to this one.
+                      clearPendingDonationTier();
                       setErrorMessage(null);
                     }}
                     className={`py-1.5 px-1 rounded-xl text-xs font-semibold transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900 ${
@@ -355,11 +420,11 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
 
             {hasOpenedCheckout && (
               <div
-                className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 rounded-2xl space-y-2 text-center animate-in fade-in duration-300"
+                className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 rounded-2xl space-y-2.5 animate-in fade-in duration-300"
                 role="status"
                 aria-live="polite"
               >
-                <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+                <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium text-center">
                   {t(
                     "pay_modal_opened_notice",
                     "Opened {{provider}} in your browser. Completed your contribution?",
@@ -368,13 +433,58 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                     },
                   )}
                 </p>
+
+                {/*
+                  E1: the unlock button used to sit here on its own, one click
+                  from a full tier grant, and the panel appeared merely because
+                  a checkout tab had been opened. The tick below is now the
+                  actual statement — handleManualConfirmDonation refuses without
+                  it — and the note underneath tells the supporter the
+                  confirmation was written down locally with a timestamp.
+                */}
+                <label className="flex items-start gap-2 text-[11px] text-emerald-900 dark:text-emerald-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={checkoutAcknowledged}
+                    onChange={(e) => setCheckoutAcknowledged(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-emerald-500 accent-emerald-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <span>
+                    {t(
+                      "pay_modal_acknowledge",
+                      "I confirm the payment went through on {{provider}}.",
+                      { provider: selectedProvider || "checkout" },
+                    )}
+                  </span>
+                </label>
+
                 <button
                   type="button"
                   onClick={handleManualConfirmDonation}
-                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-[0.98] cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
+                  disabled={!checkoutAcknowledged}
+                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
                 >
                   {t("pay_modal_confirm_unlock", "I Contributed — Unlock My Perks Now! 🎉")}
                 </button>
+
+                <p className="text-[10px] text-emerald-700/80 dark:text-emerald-300/70 leading-relaxed">
+                  {receiptNote
+                    ? t(
+                        "pay_modal_receipt_saved",
+                        "Recorded on this device: {{tier}} on {{date}}.",
+                        {
+                          tier:
+                            ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find(
+                              (x) => x.id === receiptNote.tierId,
+                            )?.name ?? receiptNote.tierId,
+                          date: new Date(receiptNote.at).toLocaleString(i18n.language),
+                        },
+                      )
+                    : t(
+                        "pay_modal_receipt_note",
+                        "Your confirmation is stored on this device with a timestamp so support can check it against your payment history.",
+                      )}
+                </p>
               </div>
             )}
 

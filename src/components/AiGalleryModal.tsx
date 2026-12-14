@@ -74,6 +74,8 @@ export function AiGalleryModal({
     activeCountry,
     activeCode,
     activeDesc,
+    activeLat,
+    activeLon,
     activeTab,
     setActiveTab,
     toastMessage,
@@ -178,6 +180,8 @@ export function AiGalleryModal({
                   onApplyWallpaper={galleryActions.applySelectedWallpaper}
                   onDownload={galleryActions.handleDownload}
                   i18nLanguage={i18n.language}
+                  activeLat={activeLat}
+                  activeLon={activeLon}
                 />
               )}
             </div>

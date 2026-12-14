@@ -27,7 +27,7 @@ export function WeatherGuideModal({
   const { t, i18n } = useTranslation();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  const { topic, setTopic, lang } = useGuideTopic(
+  const { topic, setTopic, lang, showSpotlight } = useGuideTopic(
     isOpen,
     initialTopic || "all",
     selectedWeatherCode,
@@ -126,12 +126,18 @@ export function WeatherGuideModal({
 
           {/* Scrollable content body */}
           <div className="flex-1 overflow-y-auto p-5 space-y-6" role="tabpanel">
-            {/* Spotlight card when user clicks on a weather code */}
-            <GuideSpotlightCard
-              matchedItem={matchedItem ?? undefined}
-              selectedWeatherCode={selectedWeatherCode}
-              i18nLanguage={i18n.language}
-            />
+            {/* C3: the "Currently Selected Condition" spotlight renders only where it
+                is relevant — the Overview and the Icons & WMO tab. It used to render
+                on every topic, so tapping "UV Index Scale" put a wide condition card
+                above the UV table and pushed the table the reader asked for down the
+                screen. `showSpotlight` comes from useGuideTopic (SPOTLIGHT_TOPICS). */}
+            {showSpotlight && (
+              <GuideSpotlightCard
+                matchedItem={matchedItem ?? undefined}
+                selectedWeatherCode={selectedWeatherCode}
+                i18nLanguage={i18n.language}
+              />
+            )}
 
             {/* SECTION: ICONS & WMO */}
             <GuideIconsSection

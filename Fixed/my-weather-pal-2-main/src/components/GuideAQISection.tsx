@@ -45,44 +45,62 @@ export function GuideAQISection({ topic, i18nLanguage }: GuideAQISectionProps) {
           {
             aqi: "0 – 50",
             pm: "< 12 µg/m³",
-            grade: "Good",
+            grade: t("aqi_good", "Good"),
             color: "bg-emerald-500",
-            desc: "Air quality is considered satisfactory, and air pollution poses little or no risk.",
+            desc: t(
+              "aqi_desc_good",
+              "Air quality is considered satisfactory, and air pollution poses little or no risk.",
+            ),
           },
           {
             aqi: "51 – 100",
             pm: "12.1 – 35.4 µg/m³",
-            grade: "Moderate",
+            grade: t("aqi_moderate", "Moderate"),
             color: "bg-yellow-500",
-            desc: "Acceptable quality. Very small number of unusually sensitive individuals may experience minor symptoms.",
+            desc: t(
+              "aqi_desc_moderate",
+              "Acceptable quality. Very small number of unusually sensitive individuals may experience minor symptoms.",
+            ),
           },
           {
             aqi: "101 – 150",
             pm: "35.5 – 55.4 µg/m³",
-            grade: "Unhealthy for Sensitive Groups",
+            grade: t("aqi_unhealthy_sensitive", "Unhealthy for Sensitive Groups"),
             color: "bg-amber-500",
-            desc: "Children, elderly, and people with respiratory or heart disease should reduce prolonged outdoor exertion.",
+            desc: t(
+              "aqi_desc_sensitive",
+              "Children, elderly, and people with respiratory or heart disease should reduce prolonged outdoor exertion.",
+            ),
           },
           {
             aqi: "151 – 200",
             pm: "55.5 – 150.4 µg/m³",
-            grade: "Unhealthy",
+            grade: t("aqi_unhealthy", "Unhealthy"),
             color: "bg-red-500",
-            desc: "Everyone may begin to experience health effects. Sensitive groups may experience more serious health effects. Wear N95 masks.",
+            desc: t(
+              "aqi_desc_unhealthy",
+              "Everyone may begin to experience health effects. Sensitive groups may experience more serious health effects. Wear N95 masks.",
+            ),
           },
           {
             aqi: "201 – 300",
             pm: "150.5 – 250.4 µg/m³",
-            grade: "Very Unhealthy",
+            grade: t("aqi_very_unhealthy", "Very Unhealthy"),
             color: "bg-purple-600",
-            desc: "Health alert: everyone may experience more serious health effects. Avoid outdoor physical activities.",
+            desc: t(
+              "aqi_desc_very_unhealthy",
+              "Health alert: everyone may experience more serious health effects. Avoid outdoor physical activities.",
+            ),
           },
           {
             aqi: "301+",
             pm: "> 250.5 µg/m³",
-            grade: "Hazardous",
+            grade: t("aqi_hazardous", "Hazardous"),
             color: "bg-rose-950",
-            desc: "Health warnings of emergency conditions. The entire population is likely to be affected. Keep windows closed with HEPA purifiers.",
+            desc: t(
+              "aqi_desc_hazardous",
+              "Health warnings of emergency conditions. The entire population is likely to be affected. Keep windows closed with HEPA purifiers.",
+            ),
           },
         ].map((row) => (
           <div

@@ -74,10 +74,10 @@ export function readProPackage(): ProPackageStatus {
       }
     }
 
-    // Specific rules:
-    // - Small: 2 slots, ads still on
-    // - Medium: 4 slots, ads off for 30 days
-    // - Large: 6 slots, ads off for 365 days
+    // Specific rules (the 10-slot ladder, Group D item 5):
+    // - Small: 3 slots, ads still on
+    // - Medium: 6 slots, ads off for 30 days
+    // - Large: 10 slots, ads off for 365 days
     // - Party Pack: Unlimited slots, ads off forever
     const lowerTier = (proTier || "").toLowerCase();
     const isSmall = lowerTier.includes("small") || proTierId.includes("small");
@@ -98,13 +98,13 @@ export function readProPackage(): ProPackageStatus {
       slots = "Unlimited";
       adFree = adFree || !hasExpiry;
     } else if (isLarge) {
-      slots = 6;
+      slots = 10;
       adFree = adFree || !hasExpiry;
     } else if (isMedium) {
-      slots = 4;
+      slots = 6;
       adFree = adFree || !hasExpiry;
     } else if (isSmall) {
-      slots = 2;
+      slots = 3;
       adFree = false; // Ads stay on for Small
     }
 

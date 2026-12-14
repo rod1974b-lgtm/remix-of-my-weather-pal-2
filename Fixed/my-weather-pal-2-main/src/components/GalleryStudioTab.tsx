@@ -1,6 +1,7 @@
 // src/components/GalleryStudioTab.tsx
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
 
 interface GalleryStudioTabProps {
   customPrompt: string;
@@ -72,7 +73,14 @@ export function GalleryStudioTab({
               id="style-wash"
               value={styleWash}
               onChange={(e) => setStyleWash(e.target.value)}
-              className="w-full rounded-xl bg-black/40 border border-white/20 p-2 text-xs text-white"
+              className={cn(
+                "w-full rounded-xl bg-black/40 border border-white/20 p-2 text-xs text-white",
+                // The option list a browser draws for a <select> is its own white
+                // menu. Left to inherit, these options render white-on-white and look
+                // like an empty, unclickable dropdown — the same defect already fixed
+                // once in WeatherWallpaper.tsx. The closed control keeps white text.
+                "[&>option]:text-zinc-900",
+              )}
             >
               <option value="fluid luminous">
                 {t("style_wash_fluid_luminous", "Fluid Luminous Wash")}
@@ -97,7 +105,10 @@ export function GalleryStudioTab({
               id="atmosphere"
               value={atmosphere}
               onChange={(e) => setAtmosphere(e.target.value)}
-              className="w-full rounded-xl bg-black/40 border border-white/20 p-2 text-xs text-white"
+              className={cn(
+                "w-full rounded-xl bg-black/40 border border-white/20 p-2 text-xs text-white",
+                "[&>option]:text-zinc-900",
+              )}
             >
               <option value="golden hour sunrise">
                 {t("atmosphere_golden_hour", "Golden Hour Sunrise")}

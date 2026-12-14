@@ -1,5 +1,6 @@
 // src/components/CompanionModalBadge.tsx
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { type Mascot, getActiveMascot, playCozyChime, getModalCompanionTip } from "@/lib/mascots";
 
 interface CompanionModalBadgeProps {
@@ -11,6 +12,7 @@ export const CompanionModalBadge: React.FC<CompanionModalBadgeProps> = ({
   modalType,
   className = "",
 }) => {
+  const { t } = useTranslation();
   const [mascot, setMascot] = useState<Mascot>(() => getActiveMascot());
   const [speechOpen, setSpeechOpen] = useState(false);
 
@@ -41,7 +43,10 @@ export const CompanionModalBadge: React.FC<CompanionModalBadgeProps> = ({
         type="button"
         onClick={handleTap}
         className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md transition-all active:scale-95 cursor-pointer shadow-xs"
-        title={`${mascot.name} (${mascot.species}) — Tap for tip`}
+        title={t("mascot_badge_tip", "{{name}} ({{species}}) — Tap for tip", {
+          name: mascot.name,
+          species: mascot.species,
+        })}
       >
         <span className="text-base select-none">{mascot.emoji}</span>
         <span className="text-[11px] font-medium text-white/90 hidden sm:inline-block">

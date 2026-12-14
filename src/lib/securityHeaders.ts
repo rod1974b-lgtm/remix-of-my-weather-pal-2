@@ -51,7 +51,9 @@ export const FONT_HOSTS: readonly string[] = [];
 /**
  * Image hosts.
  *   images.unsplash.com      - curated artwork lists in lib/aiWatercolorGenerator.ts
- *   upload.wikimedia.org     - landmark artwork in the same file
+ *   upload.wikimedia.org     - landmark artwork in the same file, AND every real
+ *                              landmark photo: lib/realLandmarks.ts renders both
+ *                              the full file and the 800px thumbnail from this host
  *   en.wikipedia.org         - geosearch page thumbnails (scanWikipediaLandmarks)
  *   cdn.rainviewer.com       - radar tiles, lib/rainViewer.ts getRadarTileUrl
  *   *.tile.openstreetmap.org - base map, lib/rainViewer.ts getBaseMapTileUrl
@@ -77,6 +79,11 @@ export const IMG_HOSTS: readonly string[] = [
  *   api.rainviewer.com                                   - lib/rainViewer.ts
  *   data.tmd.go.th                                       - lib/tmdAlerts.functions.ts
  *   en.wikipedia.org                                     - lib/aiWatercolorGenerator.ts
+ *   commons.wikimedia.org                                - lib/realLandmarks.ts
+ *     The MediaWiki API call that searches for real landmark photographs
+ *     (generator=search on the File namespace, plus list=geosearch). The images
+ *     those calls return are hosted on upload.wikimedia.org, already listed above
+ *     for img-src and for saveWallpaper.ts - only the API host is new here.
  *   ai.gateway.lovable.dev                               - lib/aiWatercolor.functions.ts
  *     (server-side today: it runs inside a createServerFn handler, so the page's
  *      CSP does not gate it. Listed anyway so that moving the image call
@@ -101,6 +108,7 @@ export const CONNECT_HOSTS: readonly string[] = [
   "https://api.rainviewer.com",
   "https://data.tmd.go.th",
   "https://en.wikipedia.org",
+  "https://commons.wikimedia.org",
   "https://ai.gateway.lovable.dev",
   "https://pay.google.com",
   "https://www.paypal.com",

@@ -1,5 +1,6 @@
 // src/components/WallpaperGallery.tsx
 import { useEffect, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { saveWallpaperToDownloads, isIOS, isMobile } from "@/lib/saveWallpaper";
 
 export interface GalleryWallpaper {
@@ -24,6 +25,7 @@ export function WallpaperGallery({
   onClose,
   onSetAsBackground,
 }: Props) {
+  const { t } = useTranslation();
   const [index, setIndex] = useState(startIndex);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -66,7 +68,9 @@ export function WallpaperGallery({
       const result = await saveWallpaperToDownloads(current.url, `weather-pal-${current.id}`);
       showToast(result.message);
     } catch {
-      showToast("Could not save. Long-press the image → Save Image.");
+      showToast(
+        t("wallpaper_save_failed_long", "Could not save. Long-press the image → Save Image."),
+      );
     } finally {
       setSaving(false);
     }
@@ -82,33 +86,37 @@ export function WallpaperGallery({
   if (!current) return null;
 
   const saveLabel = saving
-    ? "Saving…"
+    ? t("wallpaper_saving", "Saving…")
     : isIOS()
-      ? "Save to Photos / Files"
+      ? t("wallpaper_save_ios", "Save to Photos / Files")
       : isMobile()
-        ? "Save to Downloads"
-        : "Save to Downloads";
+        ? t("wallpaper_save_downloads", "Save to Downloads")
+        : t("wallpaper_save_downloads", "Save to Downloads");
 
   return (
     <div
       className="fixed inset-0 z-[90] bg-black/95 flex flex-col"
       role="dialog"
       aria-modal="true"
-      aria-label="Wallpaper gallery"
+      aria-label={t("wallpaper_gallery_title", "Wallpaper gallery")}
     >
       {/* Top bar */}
       <div className="flex items-center justify-between px-4 py-3 text-white">
         <div className="min-w-0">
           <p className="font-bold truncate">{current.title}</p>
           <p className="text-xs text-white/70 truncate">
-            {current.subtitle || `${index + 1} of ${wallpapers.length}`} • Tap Save — works on
-            iPhone + Android
+            {current.subtitle ||
+              t("wallpaper_position", "{{current}} of {{total}}", {
+                current: index + 1,
+                total: wallpapers.length,
+              })}{" "}
+            • {t("wallpaper_tap_save_hint", "Tap Save — works on iPhone + Android")}
           </p>
         </div>
         <button
           onClick={onClose}
           className="shrink-0 ml-3 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xl cursor-pointer"
-          aria-label="Close gallery"
+          aria-label={t("wallpaper_close", "Close gallery")}
         >
           ✕
         </button>
@@ -127,14 +135,14 @@ export function WallpaperGallery({
             <button
               onClick={() => setIndex((i) => (i - 1 + wallpapers.length) % wallpapers.length)}
               className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl flex items-center justify-center cursor-pointer"
-              aria-label="Previous wallpaper"
+              aria-label={t("wallpaper_prev", "Previous wallpaper")}
             >
               ‹
             </button>
             <button
               onClick={() => setIndex((i) => (i + 1) % wallpapers.length)}
               className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl flex items-center justify-center cursor-pointer"
-              aria-label="Next wallpaper"
+              aria-label={t("wallpaper_next", "Next wallpaper")}
             >
               ›
             </button>
@@ -165,29 +173,35 @@ export function WallpaperGallery({
             disabled={saving}
             className="flex-1 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-white font-bold py-3.5 px-4 rounded-full shadow-lg active:scale-[0.98] transition cursor-pointer"
           >
-            {saving ? "⏳ Saving…" : `⬇️ ${saveLabel}`}
+            {saving ? t("wallpaper_saving", "Saving…") : `⬇️ ${saveLabel}`}
           </button>
           <button
             onClick={handleShare}
             disabled={saving}
             className="px-4 py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold cursor-pointer"
           >
-            ↗ Share
+            {t("wallpaper_share", "Share")}
           </button>
           {onSetAsBackground && (
             <button
               onClick={() => onSetAsBackground(current)}
               className="px-4 py-3.5 rounded-full bg-white text-black font-semibold cursor-pointer"
             >
-              Set BG
+              {t("wallpaper_set_bg", "Set BG")}
             </button>
           )}
         </div>
 
         <p className="text-center text-[11px] text-white/60 mt-2 leading-relaxed">
           {isIOS()
-            ? "iPhone: Tap Save → Share sheet → Save Image or Save to Files. Safari cannot download directly."
-            : "Android / Desktop: Saves straight to Downloads. If a new tab opens, long-press → Download image."}
+            ? t(
+                "wallpaper_hint_ios",
+                "iPhone: Tap Save → Share sheet → Save Image or Save to Files. Safari cannot download directly.",
+              )
+            : t(
+                "wallpaper_hint_android",
+                "Android / Desktop: Saves straight to Downloads. If a new tab opens, long-press → Download image.",
+              )}
         </p>
 
         {toast && (

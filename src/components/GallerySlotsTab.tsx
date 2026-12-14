@@ -51,11 +51,22 @@ export function GallerySlotsTab({
     savedSlotIndexes: savedArtworks.map((s) => s.slotIndex ?? -1),
   });
 
+  // D2 (2026-12-13, now in BOTH trees). `your_slots` is "Your Slots ({{count}})" in all 14
+  // locales, and root never passed a count, so nothing was interpolated and the header showed
+  // the raw placeholder: "Your Slots ({{count}})", "สล็อตของคุณ ({{count}})", etc. Note that
+  // t(key, fallback) can never rescue this — the stored value always wins over the fallback,
+  // so root's "Your Active Slots" fallback was dead code. Interpolation verified against the
+  // compiled dictionaries: count 3 renders "(3)" in every language.
+  // The aria-label deliberately uses `tab_your_slots` ("Your Slots") instead: an aria-label
+  // interpolated with a live count would be announced as "Your Slots (0)" and then re-read on
+  // every save, which is noise for a screen reader.
   return (
-    <div className="space-y-4" role="list" aria-label={t("your_slots", "Your Wallpaper Slots")}>
+    <div className="space-y-4" role="list" aria-label={t("tab_your_slots", "Your Slots")}>
       <div className="flex items-center justify-between p-3 rounded-2xl bg-white/10">
         <div>
-          <h4 className="text-xs font-bold">{t("your_slots", "Your Active Slots")}</h4>
+          <h4 className="text-xs font-bold">
+            {t("your_slots", "Your Slots ({{count}})", { count: savedArtworks.length })}
+          </h4>
           <p className="text-[11px] text-white/60">
             {slotLimits.isUnlimited
               ? t("unlimited_slots_desc", "Unlimited Party Pack Slots")
@@ -98,7 +109,10 @@ export function GallerySlotsTab({
                     ))}
                     <img
                       src={resolveAssetUrl(item.url)}
-                      alt={`${item.title} - Slot ${slotNumber}`}
+                      alt={t("slot_alt", "{{title}} — Slot {{slot}}", {
+                        title: item.title,
+                        slot: slotNumber,
+                      })}
                       className="absolute inset-0 w-full h-full object-cover"
                       onError={(e) => {
                         const target = e.currentTarget;

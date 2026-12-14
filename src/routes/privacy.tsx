@@ -255,7 +255,7 @@ function Privacy() {
               <li>
                 <strong>Open-Meteo:</strong>{" "}
                 {t(
-                  "privacy_s4_openmeteo",
+                  "privacy_s5_openmeteo",
                   "Weather, hourly forecasts, and air quality indices. Account-free and logs no personal IP data.",
                 )}
               </li>
@@ -270,7 +270,7 @@ function Privacy() {
               <li>
                 <strong>Google Pay / PayPal / Buy Me a Coffee:</strong>{" "}
                 {t(
-                  "privacy_s4_payments",
+                  "privacy_s5_payments",
                   "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
                 )}
               </li>
@@ -317,7 +317,7 @@ function Privacy() {
             </h2>
             <p>
               {t(
-                "privacy_s6_body",
+                "privacy_s4_body",
                 "The App uses your device's local storage (localStorage and IndexedDB) solely for convenience features:",
               )}
             </p>
@@ -339,7 +339,7 @@ function Privacy() {
             </ul>
             <p>
               {t(
-                "privacy_s6_clear",
+                "privacy_s4_footer",
                 "You can wipe this data at any time by clearing your browser cache or resetting app storage in Android settings.",
               )}
             </p>

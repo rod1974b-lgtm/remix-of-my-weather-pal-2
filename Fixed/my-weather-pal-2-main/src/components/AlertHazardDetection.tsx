@@ -2,6 +2,14 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveOfficialAlertCopy } from "@/lib/alertTranslations";
+import {
+  airTiming,
+  coldTiming,
+  heatTiming,
+  rainTiming,
+  thunderstormTiming,
+  windTiming,
+} from "@/lib/hazardTiming";
 import type { Weather, WeatherUnit } from "@/lib/weather";
 import type { TickerAlertItem } from "./WeatherView";
 import type { AlertWatcherConfig, DetectedHazard } from "./WeatherAlertTypes";
@@ -41,6 +49,9 @@ export function AlertHazardDetection({
         descKey: "hazard_thunderstorm_desc",
         adviceKey: "hazard_thunderstorm_advice",
         metricValue: "WMO " + code,
+        // B3: which of the next 24 hourly readings are storm hours, so the
+        // banner can say when, not only what.
+        timing: thunderstormTiming(weather),
       });
     }
 
@@ -56,6 +67,9 @@ export function AlertHazardDetection({
         descKey: "hazard_wind_desc",
         adviceKey: "hazard_wind_advice",
         metricValue: `${Math.round(wind_speed)} ${unit === "imperial" ? "mph" : "km/h"}`,
+        // currentOnly on purpose: the hourly request in lib/weather.ts does not
+        // ask for wind_speed, so there is no forward gust window to report.
+        timing: windTiming(),
       });
     }
 
@@ -72,6 +86,7 @@ export function AlertHazardDetection({
         descKey: "hazard_heat_desc",
         adviceKey: "hazard_heat_advice",
         metricValue: `${Math.round(effectiveTemp)}°`,
+        timing: heatTiming(weather, unit),
       });
     }
 
@@ -87,6 +102,7 @@ export function AlertHazardDetection({
         descKey: "hazard_cold_desc",
         adviceKey: "hazard_cold_advice",
         metricValue: `${Math.round(temp)}°`,
+        timing: coldTiming(weather, unit),
       });
     }
 
@@ -123,6 +139,7 @@ export function AlertHazardDetection({
           precipitation != null
             ? `${precipitation.toFixed(1)} ${unit === "imperial" ? "in" : "mm"}`
             : "Heavy",
+        timing: rainTiming(weather),
       });
     }
 
@@ -138,6 +155,8 @@ export function AlertHazardDetection({
         descKey: "hazard_air_desc",
         adviceKey: "hazard_air_advice",
         metricValue: aqi ? `AQI ${aqi}` : pm25 ? `${Math.round(pm25)} µg/m³` : undefined,
+        // currentOnly: no forward AQI in the payload, only the current reading.
+        timing: airTiming(),
       });
     }
 

@@ -6,13 +6,14 @@ import { getTmdAlertsFn } from "@/lib/tmdAlerts.functions";
 import type { Place, Weather, WeatherUnit } from "@/lib/weather";
 import type { TickerAlertItem } from "@/components/WeatherView";
 import { describe } from "@/lib/weather";
+import { makeCardTheme, type CardStyleKey, type CardTheme } from "@/lib/cardUtils";
+import { readStoredCardStyle, subscribeToCardStyle } from "@/lib/cardStyleState";
 import {
-  CARD_STYLE_KEY,
-  readCardStyle,
-  getCardClasses,
-  isCardStyleKey,
-  type CardStyleKey,
-} from "@/lib/cardUtils";
+  publishOutfitStyle,
+  readStoredOutfitStyle,
+  type OutfitStyleKey,
+} from "@/lib/outfitStyleState";
+import type { GuideTopic } from "@/components/WeatherGuideTypes";
 
 export interface UseWeatherViewOptions {
   place: Place;
@@ -29,9 +30,16 @@ export interface UseWeatherViewOptions {
 
 export interface UseWeatherViewReturn {
   // Card style state
-  cardStyle: string;
+  cardStyle: CardStyleKey;
   setCardStyle: React.Dispatch<React.SetStateAction<CardStyleKey>>;
-  cardClasses: string;
+  /**
+   * The full theme object every card on this screen must render with. Added
+   * 2026-12-12: `cardClasses` / `buttonClasses` existed but only
+   * WeatherWallpaper and QuickActions used them, so the other cards kept their
+   * own hardcoded glass and the AppMenu picker changed 2 of 9 things.
+   */
+  theme: CardTheme;
+  /** Kept for the existing QuickActions call site. Same value as theme.button. */
   buttonClasses: string;
 
   // Weather computed values
@@ -40,20 +48,31 @@ export interface UseWeatherViewReturn {
   isRaining: boolean;
   windKmh: number;
 
+  /** C1: which "What to Wear" activity context is selected (persisted). */
+  outfitStyle: OutfitStyleKey;
+  setOutfitStyle: (style: OutfitStyleKey) => void;
+
   // Modal states
   galleryOpen: boolean;
   setGalleryOpen: React.Dispatch<React.SetStateAction<boolean>>;
   postcardOpen: boolean;
   setPostcardOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  guideTopic: string | null;
-  setGuideTopic: React.Dispatch<React.SetStateAction<string | null>>;
+  /**
+   * Guide topic. Typed as GuideTopic rather than string: `string | null` let any
+   * caller pass any string, and WeatherView had to write `guideTopic as GuideTopic`
+   * to satisfy the modal. A typo in a topic id then selected a tab that does not
+   * exist and the guide opened with an empty body — which is what happened with
+   * "conditions". Now the compiler checks the topic against the union.
+   */
+  guideTopic: GuideTopic | null;
+  setGuideTopic: React.Dispatch<React.SetStateAction<GuideTopic | null>>;
   forecastModalTab: "hourly" | "daily" | null;
   setForecastModalTab: React.Dispatch<React.SetStateAction<"hourly" | "daily" | null>>;
   isPaymentOpen: boolean;
   setIsPaymentOpen: React.Dispatch<React.SetStateAction<boolean>>;
 
   // Handlers
-  handleOpenGuide: (topic: string) => void;
+  handleOpenGuide: (topic: GuideTopic) => void;
   handleOpenHourly: () => void;
   handleOpenDaily: () => void;
   handleOpenCompare: () => void;
@@ -71,36 +90,25 @@ export function useWeatherView({
   customBgUrl,
   onOpenSettings,
 }: UseWeatherViewOptions): UseWeatherViewReturn {
-  // Card Appearance state synced from AppMenu
+  // Card Appearance state synced from AppMenu. The read, the event name and the
+  // validation all live in lib/cardStyleState.ts now, so this subscriber and
+  // AppMenu's producer cannot drift apart.
   const [cardStyle, setCardStyle] = useState<CardStyleKey>(() => {
     if (typeof window === "undefined") return "glass-dark";
     try {
-      return readCardStyle(CARD_STYLE_KEY, "WeatherView:cardStyle");
+      return readStoredCardStyle("WeatherView:cardStyle");
     } catch {
       return "glass-dark";
     }
   });
 
-  useEffect(() => {
-    const handleCardStyleChange = (e: Event) => {
-      const customEvent = e as CustomEvent<string>;
-      if (isCardStyleKey(customEvent.detail)) {
-        setCardStyle(customEvent.detail);
-      }
-    };
-    window.addEventListener("weather:card-style-change", handleCardStyleChange as EventListener);
-    return () => {
-      window.removeEventListener(
-        "weather:card-style-change",
-        handleCardStyleChange as EventListener,
-      );
-    };
-  }, []);
+  useEffect(() => subscribeToCardStyle(setCardStyle), []);
 
-  // Compute CSS styling based on selected cardStyle
-  const { card: cardClasses, button: buttonClasses } = useMemo(() => {
-    return getCardClasses(cardStyle);
-  }, [cardStyle]);
+  // The theme every card on this screen renders with. makeCardTheme returns the
+  // full set (card shell + text tints + chips + overlays), not just the two
+  // strings the wallpaper and quick actions used.
+  const theme = useMemo(() => makeCardTheme(cardStyle), [cardStyle]);
+  const buttonClasses = theme.button;
 
   // Fetch TMD alerts periodically and pass to parent via onAlertsDiscovered
   const fetchTmdAlerts = useCallback(async () => {
@@ -141,19 +149,35 @@ export function useWeatherView({
   // Anything downstream that compares wind against a fixed threshold needs km/h, or the
   // same number silently means a different speed for imperial users. That is the same
   // defect class as the millimetre rain threshold in AlertHazardDetection.
-  const windKmh = unit === "imperial" ? (curr.wind ?? 0) * 1.60934 : (curr.wind ?? 0);
+  const windKmhRaw = curr?.wind ?? 0;
+  const windKmh = unit === "imperial" ? windKmhRaw * 1.60934 : windKmhRaw;
   const conditionLabel = curr ? describe(curr.code, t).label : "";
   const currTemp = curr?.temp ?? 0;
   const tempC = unit === "imperial" ? ((currTemp - 32) * 5) / 9 : currTemp;
 
+  // C1: the outfit context lives here rather than inside OutfitRecommendation so
+  // the weather card and (later) the activity planner can share one selection.
+  const [outfitStyle, setOutfitStyleState] = useState<OutfitStyleKey>(() => {
+    try {
+      return readStoredOutfitStyle("useWeatherView");
+    } catch {
+      return "casual";
+    }
+  });
+  const setOutfitStyle = useCallback((style: OutfitStyleKey) => {
+    // publishOutfitStyle validates and returns null for anything outside the
+    // allow-list, so an unknown value cannot reach the outfit table.
+    if (publishOutfitStyle(style, "useWeatherView")) setOutfitStyleState(style);
+  }, []);
+
   // Modals state
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [postcardOpen, setPostcardOpen] = useState(false);
-  const [guideTopic, setGuideTopic] = useState<string | null>(null);
+  const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
   const [forecastModalTab, setForecastModalTab] = useState<"hourly" | "daily" | null>(null);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
 
-  const handleOpenGuide = (topic: string) => {
+  const handleOpenGuide = (topic: GuideTopic) => {
     setGuideTopic(topic);
   };
 
@@ -173,7 +197,7 @@ export function useWeatherView({
   return {
     cardStyle,
     setCardStyle,
-    cardClasses,
+    theme,
     buttonClasses,
     conditionLabel,
     tempC,
@@ -189,6 +213,8 @@ export function useWeatherView({
     setForecastModalTab,
     isPaymentOpen,
     setIsPaymentOpen,
+    outfitStyle,
+    setOutfitStyle,
     handleOpenGuide,
     handleOpenHourly,
     handleOpenDaily,

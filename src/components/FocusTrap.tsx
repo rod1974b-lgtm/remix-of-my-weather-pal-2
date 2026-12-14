@@ -63,13 +63,40 @@ export function FocusTrap({
       announce(activationMessage);
     }
 
-    // Focus the initial element or the first focusable element
-    const focusTarget = initialFocusRef?.current || containerRef.current;
-    if (focusTarget) {
-      // Small delay to ensure DOM is ready
-      setTimeout(() => {
-        focusTarget.focus({ preventScroll: true });
-      }, 0);
+    // Focus the initial element or the first focusable element.
+    //
+    // GUARDED ON PURPOSE. This effect depends on the props it was given, and the
+    // app passes those props as inline closures — `onClose={() => setGalleryOpen(false)}`
+    // in src/components/WeatherView.tsx, `onApplyBackground` in src/hooks/useAiGalleryModal.ts.
+    // A new arrow function has a new identity every render, so any re-render of the
+    // host re-runs this effect. Unconditional, it yanks focus back to the close
+    // button 0ms later.
+    //
+    // Measured 2026-12-12 (Fixed/verification/group-c/focus-steal.exp.mjs): with the
+    // AI Gallery modal open and the cursor in the "Scene Description" textarea, one
+    // host re-render moved document.activeElement from TEXTAREA#scene-prompt to
+    // BUTTON (the ✕). That is the reported "can't type in the prompt box" — every
+    // keystroke that caused a parent re-render (the toast, the slot state) threw the
+    // cursor out of the box. The dropdown had the same problem: focus lands on the
+    // <select>, the OS option list opens, and a re-render steals it shut.
+    //
+    // So: only place focus when nothing inside the dialog already has it. First open
+    // still focuses the close button (focus starts outside the dialog), Esc-to-close
+    // and the outside-click handler are untouched, and focus is still restored to
+    // the trigger on unmount.
+    const alreadyInsideDialog =
+      containerRef.current &&
+      document.activeElement !== document.body &&
+      containerRef.current.contains(document.activeElement);
+
+    if (!alreadyInsideDialog) {
+      const focusTarget = initialFocusRef?.current || containerRef.current;
+      if (focusTarget) {
+        // Small delay to ensure DOM is ready
+        setTimeout(() => {
+          focusTarget.focus({ preventScroll: true });
+        }, 0);
+      }
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {

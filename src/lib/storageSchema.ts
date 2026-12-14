@@ -288,6 +288,59 @@ export function readImageRefArray(
   return readJsonStringArray(key, { maxItems, isAllowedItem: isSafeImageRef }, context);
 }
 
+export interface JsonObjectArrayOptions {
+  maxItems?: number;
+  /**
+   * Required. Unlike `readJsonSafe`, whose type parameter is only what the caller
+   * hopes for, this decides what survives: an item that fails the predicate is
+   * dropped, so the caller really does get `T[]` and not "whatever was stored".
+   */
+  isAllowedItem: (item: unknown) => boolean;
+}
+
+/**
+ * Read a JSON array of OBJECTS. `readJsonStringArray` only ever returns strings,
+ * so a cache of richer records (a real-photo entry needs its url AND its license
+ * and author together - splitting them into parallel arrays would let them drift
+ * apart) needs its own reader.
+ *
+ * Same contract as every other reader here: malformed JSON, a non-array payload,
+ * or items failing the predicate return what is valid (usually []), never throw,
+ * and log once.
+ */
+export function readJsonObjectArray<T>(
+  key: string,
+  options: JsonObjectArrayOptions,
+  context = "readJsonObjectArray",
+): T[] {
+  const raw = readRaw(key);
+  if (raw === null) return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    reject(context, key, "stored value is not valid JSON");
+    return [];
+  }
+
+  if (!Array.isArray(parsed)) {
+    reject(context, key, "stored value is not an array");
+    return [];
+  }
+
+  const maxItems = options.maxItems ?? 50;
+  const out: T[] = [];
+  for (const item of parsed) {
+    if (out.length >= maxItems) break;
+    if (options.isAllowedItem(item)) out.push(item as T);
+  }
+  if (out.length !== parsed.length) {
+    reject(context, key, `${parsed.length - out.length} of ${parsed.length} items rejected`);
+  }
+  return out;
+}
+
 // =============================================================================
 // Font size
 // =============================================================================

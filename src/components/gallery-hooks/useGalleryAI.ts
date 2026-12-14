@@ -31,7 +31,14 @@ export function useGalleryAI({
   const [isGenerating, setIsGenerating] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
   const [styleWash, setStyleWash] = useState("fluid luminous");
-  const [atmosphere, setAtmosphere] = useState("golden hour");
+  // Must be one of the <option value="..."> strings in GalleryStudioTab, or React
+  // renders a controlled <select> whose value matches nothing: the browser then
+  // displays the FIRST option ("Golden Hour Sunrise") while the state says
+  // "golden hour". Measured 2026-12-12 in
+  // Fixed/verification/group-c/group-c-baseline.check.mjs — select.value came out as
+  // "golden hour sunrise" with state "golden hour". The user picked nothing, yet the
+  // first generation used a different lighting string than the one on screen.
+  const [atmosphere, setAtmosphere] = useState("golden hour sunrise");
 
   const handleGenerateAiScene = useCallback(async () => {
     if (!customPrompt.trim()) {

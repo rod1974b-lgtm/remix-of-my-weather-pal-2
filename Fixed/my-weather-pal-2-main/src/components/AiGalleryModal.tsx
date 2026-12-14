@@ -19,6 +19,8 @@ export interface UserSlotLimits {
   totalAllowed: number;
   unlockedVia: "free" | "ad_reward" | "supporter";
   isUnlimited: boolean;
+  /** Slot indexes (0-based) currently unlocked by that slot's own 24h ad grant. */
+  adUnlockedSlots?: number[];
 }
 
 export interface AiGalleryModalProps {
@@ -74,6 +76,8 @@ export function AiGalleryModal({
     activeCountry,
     activeCode,
     activeDesc,
+    activeLat,
+    activeLon,
     activeTab,
     setActiveTab,
     toastMessage,
@@ -178,6 +182,8 @@ export function AiGalleryModal({
                   onApplyWallpaper={galleryActions.applySelectedWallpaper}
                   onDownload={galleryActions.handleDownload}
                   i18nLanguage={i18n.language}
+                  activeLat={activeLat}
+                  activeLon={activeLon}
                 />
               )}
             </div>
@@ -197,10 +203,11 @@ export function AiGalleryModal({
                   setTargetSlotIndex={setTargetSlotIndex}
                   onApplyWallpaper={galleryActions.applySelectedWallpaper}
                   onSaveToSlot={galleryActions.handleSaveToSlot}
-                  onWatchAdForBonus={galleryAdBonus.handleWatchAdForBonus}
+                  onWatchAdForSlot={galleryAdBonus.handleWatchAdForSlot}
                   onUploadPhoto={galleryPhotoUpload.handleUploadPhoto}
                   fileInputRef={galleryPhotoUpload.fileInputRef}
                   isWatchingAd={galleryAdBonus.isWatchingAd}
+                  watchingSlot={galleryAdBonus.watchingSlot}
                   onOpenPaymentModal={onOpenPaymentModal}
                 />
               )}

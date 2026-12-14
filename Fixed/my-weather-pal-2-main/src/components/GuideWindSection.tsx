@@ -45,38 +45,56 @@ export function GuideWindSection({ topic, i18nLanguage }: GuideWindSectionProps)
           {
             force: "0 - 1",
             speed: "< 5 km/h",
-            name: "Calm / Light Air",
-            desc: "Smoke rises vertically. Leaves are motionless. Water surface is mirror-smooth.",
+            name: t("wind_band_calm", "Calm / Light Air"),
+            desc: t(
+              "wind_desc_calm",
+              "Smoke rises vertically. Leaves are motionless. Water surface is mirror-smooth.",
+            ),
           },
           {
             force: "2 - 3",
             speed: "6 - 19 km/h",
-            name: "Light to Gentle Breeze",
-            desc: "Wind felt on face. Leaves rustle gently. Ordinary wind vanes moved by breeze.",
+            name: t("wind_band_light_breeze", "Light to Gentle Breeze"),
+            desc: t(
+              "wind_desc_light_breeze",
+              "Wind felt on face. Leaves rustle gently. Ordinary wind vanes moved by breeze.",
+            ),
           },
           {
             force: "4 - 5",
             speed: "20 - 38 km/h",
-            name: "Moderate to Fresh Breeze",
-            desc: "Small trees begin to sway. Dust and loose paper raised. Crested wavelets on inland waters.",
+            name: t("wind_band_moderate", "Moderate to Fresh Breeze"),
+            desc: t(
+              "wind_desc_moderate",
+              "Small trees begin to sway. Dust and loose paper raised. Crested wavelets on inland waters.",
+            ),
           },
           {
             force: "6 - 7",
             speed: "39 - 61 km/h",
-            name: "Strong Breeze to Near Gale",
-            desc: "Large branches in motion. Whistling heard in telegraph wires. Umbrellas used with difficulty.",
+            name: t("wind_band_strong", "Strong Breeze to Near Gale"),
+            desc: t(
+              "wind_desc_strong",
+              "Large branches in motion. Whistling heard in telegraph wires. Umbrellas used with difficulty.",
+            ),
           },
           {
             force: "8 - 9",
             speed: "62 - 88 km/h",
-            name: "Gale to Severe Gale",
-            desc: "Twigs break off trees. Progress generally impeded. Slight structural damage occurs.",
+            name: t("wind_band_gale", "Gale to Severe Gale"),
+            desc: t(
+              "wind_desc_gale",
+              "Twigs break off trees. Progress generally impeded. Slight structural damage occurs.",
+            ),
           },
           {
             force: "10+",
             speed: "> 89 km/h",
-            name: "Storm to Hurricane Force",
-            desc: "Trees uprooted. Considerable structural damage. Widespread power outages and destruction.",
+            name: t("wind_band_storm", "Storm to Hurricane Force"),
+            desc: t(
+              "wind_desc_storm",
+              "Trees uprooted. Considerable structural damage. Widespread power outages and destruction.",
+            ),
           },
         ].map((b) => (
           <div

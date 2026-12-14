@@ -24,6 +24,8 @@ import { extraResources } from "./i18nExtra";
 import { extraResourcesPart2 } from "./i18nExtraPart2";
 import { extraResourcesPart3 } from "./i18nExtraPart3";
 import { extraResourcesPart4 } from "./i18nExtraPart4";
+import { extraResourcesPart5 } from "./i18nExtraPart5";
+import { extraResourcesPart6 } from "./i18nExtraPart6";
 
 export const baseKeys = enJson;
 
@@ -1188,12 +1190,16 @@ function buildNamespaceResources(
     { data: (extraResourcesPart2["en"] as Record<string, ResourceKey>) || {}, lang: "en" },
     { data: (extraResourcesPart3["en"] as Record<string, ResourceKey>) || {}, lang: "en" },
     { data: (extraResourcesPart4["en"] as Record<string, ResourceKey>) || {}, lang: "en" },
+    { data: (extraResourcesPart5["en"] as Record<string, ResourceKey>) || {}, lang: "en" },
+    { data: (extraResourcesPart6["en"] as Record<string, ResourceKey>) || {}, lang: "en" },
     { data: (allLanguagesExtension["en"] as Record<string, ResourceKey>) || {}, lang: "en" },
     // 3. Translated extras for this language
     { data: (extraResources[langCode] as Record<string, ResourceKey>) || {}, lang: langCode },
     { data: (extraResourcesPart2[langCode] as Record<string, ResourceKey>) || {}, lang: langCode },
     { data: (extraResourcesPart3[langCode] as Record<string, ResourceKey>) || {}, lang: langCode },
     { data: (extraResourcesPart4[langCode] as Record<string, ResourceKey>) || {}, lang: langCode },
+    { data: (extraResourcesPart5[langCode] as Record<string, ResourceKey>) || {}, lang: langCode },
+    { data: (extraResourcesPart6[langCode] as Record<string, ResourceKey>) || {}, lang: langCode },
     // 4. Main file for this language
     { data: langJson as Record<string, ResourceKey>, lang: langCode },
     // 5. Complete 14-language extension

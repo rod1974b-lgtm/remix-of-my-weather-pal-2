@@ -264,9 +264,30 @@ describe("monetization module", () => {
       expect(result).toBe(true);
       expect(localStorage.getItem(STORAGE_KEYS.PRO_TIER)).toBe("Small Root Beer");
       expect(localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID)).toBe("small_root_beer_tier");
-      expect(localStorage.getItem(STORAGE_KEYS.PRO_SLOTS)).toBe("2");
+      // UPDATED 2026-12-13: "2" -> "3". The 10-slot ladder (Group D item 5) gives
+      // Small 3 slots so it covers both ad-unlockable slots; the label the user is
+      // charged for says "3 Wallpaper Slots", so a stored 2 here would mean the
+      // purchase and the entitlement disagreed.
+      expect(localStorage.getItem(STORAGE_KEYS.PRO_SLOTS)).toBe("3");
       expect(localStorage.getItem(STORAGE_KEYS.PRO_ADFREE)).toBe("false");
       expect(localStorage.getItem(STORAGE_KEYS.ADFREE)).toBe("false");
+    });
+
+    it("gives every tier enough slots to cover the two ad-unlockable ones", () => {
+      // AD_UNLOCKABLE_SLOT_INDEXES is [1, 2] - slots #2 and #3. Any tier below 3
+      // unlocked tiles would leave a Watch-Ad slot in the grid that the paid user
+      // is still being shown an ad for.
+      for (const tierId of [
+        "small_root_beer_tier",
+        "medium_root_beer_tier",
+        "large_root_beer_tier",
+      ]) {
+        localStorage.clear();
+        unlockTierDirectly(tierId);
+        const slots = Number(localStorage.getItem(STORAGE_KEYS.PRO_SLOTS));
+        expect(Number.isFinite(slots), tierId).toBe(true);
+        expect(slots >= 3, tierId).toBe(true);
+      }
     });
 
     it("should unlock medium tier with 30-day expiry", () => {

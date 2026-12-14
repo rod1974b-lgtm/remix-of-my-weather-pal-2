@@ -1,6 +1,7 @@
 // src/components/WeatherAlertTypes.ts
 import type { Weather, WeatherUnit } from "@/lib/weather";
 import type { TickerAlertItem } from "./WeatherView";
+import type { HazardTiming } from "@/lib/hazardTiming";
 
 export interface AlertWatcherConfig {
   soundEnabled: boolean;
@@ -32,6 +33,10 @@ export interface WeatherAlertWatcherProps {
   unit: WeatherUnit;
   activeAlerts?: TickerAlertItem[];
   onOpenDetail?: () => void;
+  /** City name shown in the watcher summary header. */
+  cityName?: string;
+  /** Card theme key (B4) so the banners follow the AppMenu Card Style. */
+  cardStyle?: "glass-dark" | "glass-deep" | "glass-light" | "glass-vibrant" | "glass-clear";
 }
 
 export interface DetectedHazard {
@@ -55,6 +60,13 @@ export interface DetectedHazard {
   descText?: string | undefined;
   adviceText?: string | undefined;
   metricValue?: string | undefined;
+  /**
+   * B3 (2026-12-12): when the hazard is expected, derived from the hourly and
+   * daily forecast blocks. See lib/hazardTiming.ts — wind and air are
+   * `currentOnly` because the API payload has no forward wind or AQI data, and
+   * the banner says "active now" rather than inventing a window.
+   */
+  timing?: HazardTiming;
 }
 
 export interface AlertBannerProps {
