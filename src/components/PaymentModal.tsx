@@ -207,20 +207,20 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     setPromoError(null);
     setPromoSuccess(null);
 
-    const expectedTier = tier?.name || "Party Pack Root Beer";
+    const expectedTier = tier?.name ?? ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[0]?.name ?? "Small Root Beer";
     const result = await redeemPromoCode(code, expectedTier);
     setRedeemLoading(false);
 
     if (result.success) {
       setPromoSuccess(result.message);
       setPromoCodeInput("");
-      setTimeout(() => {
-        if (onSuccess) {
-          onSuccess(result.tierId ?? tier?.id ?? "party_pack_root_beer_tier");
-        } else {
-          onClose();
-        }
-      }, 1200);
+      // Do NOT auto-close: keep modal open so the supporter can see the
+      // confirmation and the receipt note below updates with the new grant.
+      // The unlock has already been written to the ledger (claimPromoCode
+      // runs synchronously before resolving). User closes manually.
+      if (onSuccess) {
+        onSuccess(result.tierId ?? tier?.id ?? "small_root_beer_tier");
+      }
     } else {
       setPromoError(result.message);
     }
