@@ -79,8 +79,7 @@ export function ThankYouModal({ tier, onClose }: ThankYouModalProps) {
   // tier names are now localised everywhere, matching PaymentModal's header).
   // Unknown tier -> show raw tier id, same as before, no crash.
   const labelSuffix = tierKeySuffix(tier);
-  const label =
-    tierObj && labelSuffix ? t(`tier_name_${labelSuffix}`, tierObj.name) : tier;
+  const label = tierObj && labelSuffix ? t(`tier_name_${labelSuffix}`, tierObj.name) : tier;
 
   // FIXED #1: Message from i18n. Unknown tier -> generic message.
   const message = isKnownTier

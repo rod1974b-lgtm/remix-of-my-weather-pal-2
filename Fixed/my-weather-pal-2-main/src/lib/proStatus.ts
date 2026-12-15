@@ -86,8 +86,7 @@ export function readProPackage(): ProPackageStatus {
     const slots: number | "Unlimited" = ladderSlots === null ? 1 : ladderSlots;
     const grantedTierId = getGrantedTierId();
 
-    const isParty =
-      grantedTierId === "party_pack_root_beer_tier" || proLifetime;
+    const isParty = grantedTierId === "party_pack_root_beer_tier" || proLifetime;
 
     // P2 fix: these tier rules used to set `adFree = true` unconditionally, which
     // silently overrode the expiry computed above — a 30-day Medium stayed ad-free
@@ -104,8 +103,7 @@ export function readProPackage(): ProPackageStatus {
 
     // Entitlement requires a REAL tier. A leftover ad-free flag, or a tier string
     // that resolves to nothing, is not a package.
-    const isUnlocked =
-      grantedTierId !== null && (slots === "Unlimited" || Number(slots) > 1);
+    const isUnlocked = grantedTierId !== null && (slots === "Unlimited" || Number(slots) > 1);
 
     const effectiveSlots = slots === "Unlimited" ? 999 : Number(slots);
 
@@ -113,20 +111,15 @@ export function readProPackage(): ProPackageStatus {
     // be shown as the name of a package this device does not hold. adFreeDesc used to
     // echo `weather:pro_adfree` verbatim; the unified grant path writes that key as
     // "true"/"false", which would have rendered the word "true" on screen.
-    const tierName = grantedTierId
-      ? (getTierById(grantedTierId)?.name ?? "Supporter")
-      : "Free";
-    const configDesc = grantedTierId
-      ? TIER_PAYMENT_CONFIG[grantedTierId]?.adFreeDesc
-      : undefined;
+    const tierName = grantedTierId ? (getTierById(grantedTierId)?.name ?? "Supporter") : "Free";
+    const configDesc = grantedTierId ? TIER_PAYMENT_CONFIG[grantedTierId]?.adFreeDesc : undefined;
     const adFreeDesc = configDesc
       ? adFree
         ? configDesc
         : grantedTierId === "small_root_beer_tier"
           ? "Ads remain active"
           : "Ad-free period ended"
-      : proAdFreeRaw ||
-        (adFree ? (isParty ? "FOREVER" : "Active") : "Standard ads");
+      : proAdFreeRaw || (adFree ? (isParty ? "FOREVER" : "Active") : "Standard ads");
 
     return {
       isUnlocked,

@@ -5,6 +5,7 @@
 and make slot counts derive from the tier ladder (Single source of truth).
 
 ## Files changed (4 in `src/lib/` + 1 in `src/components/`)
+
 - `promoCodes.ts` — claim path hands off to `unlockTierDirectly`; `slots` field in
   `VALID_CODE_HASHES` is now **descriptive only**.
 - `monetization.ts` — new exported `slotsForTierId()`, `getGrantedTierId()`,
@@ -21,18 +22,18 @@ and make slot counts derive from the tier ladder (Single source of truth).
 
 ## Behavioural proof (compiled modules + Map-backed localStorage)
 
-| Test | Before | After |
-|------|--------|-------|
-| A1 promo claim succeeds | PASS | PASS |
-| A2 **receipt ledger written on promo redeem** | **FAIL (empty)** | **PASS** |
-| A3 receipt method = "promo_code" | FAIL | PASS |
-| A4 receipt tierId = real ladder tier | FAIL | PASS |
-| A6 3 promo grants → 3 receipts | FAIL (0) | PASS |
-| B1-B3 spaced re-claim refused | PASS | PASS |
-| C1-C4 **ladder slots granted** (Small 3, Medium 6, Large 10, Party ∞) | **FAIL (1/2/6/∞)** | **PASS** |
-| D1 fake tier not a paid tier | PASS | PASS |
-| D2 **no substring grant** (stored 99 + `..._large`) | **FAIL (10 slots, unlocked)** | **PASS** |
-| E1-E4 URL-return grant still works | PASS | PASS |
+| Test                                                                  | Before                        | After    |
+| --------------------------------------------------------------------- | ----------------------------- | -------- |
+| A1 promo claim succeeds                                               | PASS                          | PASS     |
+| A2 **receipt ledger written on promo redeem**                         | **FAIL (empty)**              | **PASS** |
+| A3 receipt method = "promo_code"                                      | FAIL                          | PASS     |
+| A4 receipt tierId = real ladder tier                                  | FAIL                          | PASS     |
+| A6 3 promo grants → 3 receipts                                        | FAIL (0)                      | PASS     |
+| B1-B3 spaced re-claim refused                                         | PASS                          | PASS     |
+| C1-C4 **ladder slots granted** (Small 3, Medium 6, Large 10, Party ∞) | **FAIL (1/2/6/∞)**            | **PASS** |
+| D1 fake tier not a paid tier                                          | PASS                          | PASS     |
+| D2 **no substring grant** (stored 99 + `..._large`)                   | **FAIL (10 slots, unlocked)** | **PASS** |
+| E1-E4 URL-return grant still works                                    | PASS                          | PASS     |
 
 **Baseline (Fixed tree before edits):** 24 passed / 8 failed  
 **After edits (Fixed tree):** 32 passed / 0 failed

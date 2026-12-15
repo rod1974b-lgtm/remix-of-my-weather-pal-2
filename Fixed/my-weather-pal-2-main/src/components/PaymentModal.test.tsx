@@ -40,12 +40,15 @@ const initI18n = async () => {
           close: "Close",
           pay_error_link: "Could not open payment link. Please try again.",
           pay_modal_error_google_play: "Payment could not be completed.",
-          pay_modal_ack_required: "Please tick the box confirming you completed the payment before unlocking.",
-          pay_modal_opened_notice: "Opened {{provider}} in your browser. Completed your contribution?",
+          pay_modal_ack_required:
+            "Please tick the box confirming you completed the payment before unlocking.",
+          pay_modal_opened_notice:
+            "Opened {{provider}} in your browser. Completed your contribution?",
           pay_modal_acknowledge: "I confirm the payment went through on {{provider}}.",
           pay_modal_confirm_unlock: "I Contributed — Unlock My Perks Now! 🎉",
           pay_modal_receipt_saved: "Recorded on this device: {{tier}} on {{date}}.",
-          pay_modal_receipt_note: "Your confirmation is stored on this device with a timestamp so support can check it against your payment history.",
+          pay_modal_receipt_note:
+            "Your confirmation is stored on this device with a timestamp so support can check it against your payment history.",
           pay_modal_perks_title: "What You Unlock Forever",
           pay_modal_or_web: "Select Payment Option",
           pay_modal_support_via: "Choose Payment Option",
@@ -69,7 +72,9 @@ const initI18n = async () => {
   });
 };
 
-const renderPaymentModal = (props: { tierId?: string; onClose?: () => void; onSuccess?: (tierId: string) => void } = {}) => {
+const renderPaymentModal = (
+  props: { tierId?: string; onClose?: () => void; onSuccess?: (tierId: string) => void } = {},
+) => {
   return render(
     <I18nextProvider i18n={i18n}>
       <PaymentModal
@@ -77,7 +82,7 @@ const renderPaymentModal = (props: { tierId?: string; onClose?: () => void; onSu
         onClose={props.onClose || vi.fn()}
         onSuccess={props.onSuccess}
       />
-    </I18nextProvider>
+    </I18nextProvider>,
   );
 };
 
@@ -140,7 +145,7 @@ describe("PaymentModal", () => {
 
       // Wait a bit to ensure no auto-close happened
       await act(async () => {
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await new Promise((resolve) => setTimeout(resolve, 1500));
       });
 
       // Modal should still be open
@@ -161,7 +166,7 @@ describe("PaymentModal", () => {
       // onSuccess should be called if redemption succeeds
       // but modal should not auto-close
       await act(async () => {
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await new Promise((resolve) => setTimeout(resolve, 1500));
       });
 
       expect(screen.getByText("Small Root Beer")).toBeInTheDocument();
@@ -175,7 +180,8 @@ describe("PaymentModal", () => {
       // tier?.name || "Party Pack Root Beer" would silently select the most expensive tier
       // This test will FAIL with the old code, proving the fix works
       const cheapestTier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[0];
-      const mostExpensiveTier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1];
+      const mostExpensiveTier =
+        ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1];
 
       expect(cheapestTier.id).toBe("small_root_beer_tier");
       expect(cheapestTier.name).toBe("Small Root Beer");

@@ -67,9 +67,7 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   // the orphaned RedeemPromoModal (which was imported nowhere and used no t()).
   const [promoPreview, setPromoPreview] = useState<PromoValidationResult | null>(null);
 
-  const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find(
-    (t) => t.id === selectedTierId,
-  )!;
+  const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((t) => t.id === selectedTierId)!;
   const config = TIER_PAYMENT_CONFIG[selectedTierId];
 
   const isAndroidMedian = typeof window !== "undefined" && isMedianAndroidApp();
@@ -233,7 +231,8 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     setPromoError(null);
     setPromoSuccess(null);
 
-    const expectedTier = tier?.name ?? ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[0]?.name ?? "Small Root Beer";
+    const expectedTier =
+      tier?.name ?? ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[0]?.name ?? "Small Root Beer";
     const result = await redeemPromoCode(code, expectedTier);
     setRedeemLoading(false);
 
@@ -245,13 +244,9 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
       const grantedSuffix = tierKeySuffix(result.tierId);
       // grantedSuffix truthy only when result.tierId matches a real tier.
       // Use the translated tier name when we have a suffix; fall back to tierId.
-      const tierLabel = grantedSuffix
-        ? t(`tier_name_${grantedSuffix}`)
-        : result.tierId;
+      const tierLabel = grantedSuffix ? t(`tier_name_${grantedSuffix}`) : result.tierId;
       setPromoSuccess(
-        grantedSuffix
-          ? `${tierLabel} unlocked. This code is now deactivated.`
-          : result.message,
+        grantedSuffix ? `${tierLabel} unlocked. This code is now deactivated.` : result.message,
       );
       setPromoCodeInput("");
       setPromoPreview(null);
@@ -312,10 +307,11 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
               🍺
             </div>
             <h2 id="payment-modal-title" className="text-xl font-bold tracking-tight">
-              {t(`tier_name_${tierSuffix}`, tier.name as string ?? "Supporter")}
+              {t(`tier_name_${tierSuffix}`, (tier.name as string) ?? "Supporter")}
             </h2>
             <p className="text-xs text-amber-100/90 mt-1">
-              {config.displayPrice} • {t(`tier_tagline_${tierSuffix}`, tier.tagline as string ?? "Unlock perks")}
+              {config.displayPrice} •{" "}
+              {t(`tier_tagline_${tierSuffix}`, (tier.tagline as string) ?? "Unlock perks")}
             </p>
           </div>
 
@@ -381,7 +377,10 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                     ✓
                   </span>
                   <span>
-                    {t(`tier_perk_backgrounds_${tierSuffix}`, tier.perks?.backgrounds || tier.bonus.label)}
+                    {t(
+                      `tier_perk_backgrounds_${tierSuffix}`,
+                      tier.perks?.backgrounds || tier.bonus.label,
+                    )}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -616,11 +615,9 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                           )}
                     </p>
                     <p className="opacity-90">
-                      {t(
-                        "redeem_preview_campaign",
-                        "Campaign: {{campaign}} • Ready to claim",
-                        { campaign: promoPreview.campaign },
-                      )}
+                      {t("redeem_preview_campaign", "Campaign: {{campaign}} • Ready to claim", {
+                        campaign: promoPreview.campaign,
+                      })}
                     </p>
                   </div>
                 )}

@@ -53,7 +53,7 @@ If stage 2 gives you ~82 errors **all in `*.test.ts`** files, that is not a code
 `tsconfig.json` `exclude` line has not been committed yet, and CI's `bunx tsc --noEmit` will fail on a fresh
 clone. Same for stage 3 if it reports thousands of `prettier/prettier` problems: your working tree, not HEAD.
 
-**Safety note on the junction:** the script removes it with plain `rmdir` *before* removing the scratch folder.
+**Safety note on the junction:** the script removes it with plain `rmdir` _before_ removing the scratch folder.
 `rmdir /s` on a junction would follow it into `Fixed\node_modules` and destroy the install. Stage 8 re-checks
 that `Fixed\node_modules\typescript\bin\tsc` still exists and prints `[ALARM]` if it does not. If you hand-edit
 this script, keep that ordering.
@@ -69,8 +69,8 @@ this script, keep that ordering.
 Expected: all 9 stages PASS except it reports lint as advisory. Two corrections to that script's own
 self-description, because both are now stale:
 
-- Its header says *"this tree carries thousands of pre-existing eslint problems, so a lint pass here is not
-  currently achievable."* **That is no longer true** — `eslint src` in Fixed is 0/0.
+- Its header says _"this tree carries thousands of pre-existing eslint problems, so a lint pass here is not
+  currently achievable."_ **That is no longer true** — `eslint src` in Fixed is 0/0.
 - Its stage 4 (`storage-security.check.mjs`) has a negative control 2 that copies a sabotaged tree to `%TEMP%`.
   In my sandbox that copy has no `node_modules` and reports
   `NOT RUN - sabotaged tree could not be imported: Cannot find package 'clsx'`, which forces the stage to FAIL.

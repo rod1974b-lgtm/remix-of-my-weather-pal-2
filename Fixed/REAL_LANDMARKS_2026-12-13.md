@@ -15,17 +15,19 @@ round — commit/push stays yours.** No new packages; no API key (Commons needs 
 ## What was added / changed
 
 New files (both trees, byte-identical):
+
 - `src/lib/realLandmarks.ts` — Commons data layer: cache → coordinate search →
   progressively weaker quoted text searches; strict record validation on the way out
   of storage; credit HTML stripped to plain text; never throws.
 - `src/lib/landmarkStyleState.ts` — persisted style choice ("watercolor" | "real"),
   allow-list validated, watercolor default.
 - `src/components/gallery-hooks/useRealLandmarks.ts` — fetch state (loading/ready/failed
-  + retry), gated on the real style being active.
+  - retry), gated on the real style being active.
 - `src/lib/i18nExtraPart5.ts` — the 13 new keys in all 14 languages (verified complete:
   13 × 14, no duplicates against any other source).
 
 Modified (both trees):
+
 - `GalleryCityTab.tsx` — rewritten as two views; the watercolor markup itself is
   unchanged, only re-homed into its own component so the two card shapes can't drift.
 - `AiGalleryModal.tsx` / `useAiGalleryModal.ts` — forward `activeLat`/`activeLon` from
@@ -46,14 +48,15 @@ Modified (both trees):
 Three stale test assertions from the earlier 10-slot ladder round (Group D3) were
 updated **in the Fixed tree only** — root still runs the old 2/4/6 ladder, so copying
 them there would make root's suite red against root's code:
+
 - `slotLayout.test.ts`: free-user teaser 2→3 (two ad-unlockable slots now), corrupt-
   storage cap MAX_TILES→MAX_SLOTS (10 now binds before 12).
 - `monetization.test.ts`: Small tier PRO_SLOTS "2"→"3", plus a new guard that every
   tier's slot count covers both ad-unlockable slots.
-**Decision you may want to revisit:** the 10-slot ladder itself (monetization.ts,
-proStatus.ts, slotLayout.ts) is still Fixed-only. This round deliberately did NOT port
-a paid-tier entitlement change (Small 2→3, Medium 4→6, Large 6→10) as a side effect of
-a gallery feature. Say the word and I'll port the whole ladder as its own round.
+  **Decision you may want to revisit:** the 10-slot ladder itself (monetization.ts,
+  proStatus.ts, slotLayout.ts) is still Fixed-only. This round deliberately did NOT port
+  a paid-tier entitlement change (Small 2→3, Medium 4→6, Large 6→10) as a side effect of
+  a gallery feature. Say the word and I'll port the whole ladder as its own round.
 
 ## Verification (what I actually ran)
 

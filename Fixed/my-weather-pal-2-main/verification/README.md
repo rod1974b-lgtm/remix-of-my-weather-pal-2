@@ -7,7 +7,7 @@ the app — it is tooling only, and it does not modify `node_modules` or any sou
 
 `vitest` cannot run inside Claude's Linux sandbox: `node_modules` was installed on Windows, so only
 `win32` rollup/rolldown/esbuild native binaries are present, and the sandbox has no npm registry
-egress to fetch a Linux set. `tsc` is pure JavaScript, so it *does* run — and that made a workaround
+egress to fetch a Linux set. `tsc` is pure JavaScript, so it _does_ run — and that made a workaround
 possible: compile `src` and the test files to ESM with `tsc`, then run them under plain Node with a
 shim that supplies `describe` / `it` / `expect` / `vi`.
 
@@ -16,19 +16,19 @@ harness exists so the claim "227 tests pass" is evidence rather than an assumpti
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `build.sh` | `tsc` → ESM for `src/**` and the test files; renames `.js` → `.mjs`; rewrites `@/...` imports; stands in for `import.meta.env` |
-| `tsconfig.harness.json` | Compile settings for the source tree (strictness relaxed — this is a runner, not the real gate) |
-| `tsconfig.tests.json` | Compile settings for `*.test.ts` + `test-setup.ts` |
-| `rewrite.mjs` | Rewrites `@/...` and extensionless relative imports to real `.mjs` paths |
-| `rewrite2.mjs` | Same for test files whose sibling imports lost their extension |
-| `hooks.mjs` | Node loader hook mapping the bare specifier `vitest` → `vshim.mjs` (non-destructive) |
-| `vshim.mjs` | The shim: jsdom setup, `vi.fn`, the `expect` matcher set, `describe`/`it` nesting with correct hook inheritance and ordering |
-| `run.mjs` | Runs one compiled suite |
-| `run-all.sh` | Runs all seven suites, one process each, prints the tally |
-| `tsconfig.testcheck.json` | Typechecks the **test** files under the app's own strict flags — see "Finding: the test files do not typecheck" below |
-| `out/` | Generated compile output — safe to delete, `build.sh` recreates it |
+| File                      | Purpose                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `build.sh`                | `tsc` → ESM for `src/**` and the test files; renames `.js` → `.mjs`; rewrites `@/...` imports; stands in for `import.meta.env` |
+| `tsconfig.harness.json`   | Compile settings for the source tree (strictness relaxed — this is a runner, not the real gate)                                |
+| `tsconfig.tests.json`     | Compile settings for `*.test.ts` + `test-setup.ts`                                                                             |
+| `rewrite.mjs`             | Rewrites `@/...` and extensionless relative imports to real `.mjs` paths                                                       |
+| `rewrite2.mjs`            | Same for test files whose sibling imports lost their extension                                                                 |
+| `hooks.mjs`               | Node loader hook mapping the bare specifier `vitest` → `vshim.mjs` (non-destructive)                                           |
+| `vshim.mjs`               | The shim: jsdom setup, `vi.fn`, the `expect` matcher set, `describe`/`it` nesting with correct hook inheritance and ordering   |
+| `run.mjs`                 | Runs one compiled suite                                                                                                        |
+| `run-all.sh`              | Runs all seven suites, one process each, prints the tally                                                                      |
+| `tsconfig.testcheck.json` | Typechecks the **test** files under the app's own strict flags — see "Finding: the test files do not typecheck" below          |
+| `out/`                    | Generated compile output — safe to delete, `build.sh` recreates it                                                             |
 
 ## Usage
 
@@ -49,7 +49,7 @@ node run.mjs out/lib/monetization.test.mjs
 Both of these produced false test failures before they were fixed, and both are easy to get wrong
 in any hand-rolled harness:
 
-1. **`vi.resetAllMocks()` semantics.** `@vitest/spy`'s `mockReset()` clears the *current*
+1. **`vi.resetAllMocks()` semantics.** `@vitest/spy`'s `mockReset()` clears the _current_
    implementation but calls fall back to the **original** one (`state.getOriginal()`). A shim that
    sets the implementation to `undefined` instead silently neuters a `localStorage` mock the moment
    any suite calls `afterEach(() => vi.resetAllMocks())` — which `weather.test.ts` does. That was

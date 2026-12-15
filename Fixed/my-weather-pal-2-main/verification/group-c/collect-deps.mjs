@@ -55,7 +55,8 @@ function scanDir(dir, exts, acc) {
 const roots = new Set();
 for (const f of files) {
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) scanDir(f, [".ts", ".tsx", ".mjs"], roots);
-  else if (fs.existsSync(f)) for (const s of bareSpecifiers(fs.readFileSync(f, "utf8"))) roots.add(s);
+  else if (fs.existsSync(f))
+    for (const s of bareSpecifiers(fs.readFileSync(f, "utf8"))) roots.add(s);
 }
 
 const seen = new Set();

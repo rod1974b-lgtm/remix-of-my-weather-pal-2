@@ -4,11 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
     "strict": false,
     "noUncheckedIndexedAccess": false,
@@ -21,9 +17,7 @@
     "rootDir": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src",
     "baseUrl": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src",
     "paths": {
-      "@/*": [
-        "*"
-      ]
+      "@/*": ["*"]
     }
   },
   "include": [

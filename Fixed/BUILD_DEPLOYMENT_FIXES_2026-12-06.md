@@ -13,12 +13,12 @@ Three decisions you made before this pass:
 
 ## Summary of what changed
 
-| Item | Audit said | Actually true (measured) | What I did |
-|---|---|---|---|
-| B1 Dependency vulnerabilities | "Not Checked" | Checked offline. **Two real advisories** apply, one of them to a package you actually deploy | Wrote `DEPENDENCY_AUDIT_2026-12-06.md` + an informational `deps` CI job |
-| B2 No CI/CD pipeline | "Not Fixed / No GitHub Actions" | **Wrong.** `.github/workflows/ci.yml` exists at HEAD and runs lint + tests. The real problem is that it *cannot pass* | Rewrote the workflow: 7 jobs, gates separated from informational checks, added a Nitro-output assertion |
-| B3 Env config documentation | "Partial" | Real gap: 2 env vars read by code were undocumented and untyped. Two vars the audit asked for **do not exist in this codebase** | Added them to `.env.example` + `src/env.d.ts`, added `scripts/check-env-docs.mjs` as a hard CI gate |
-| B4 Tailwind v4 migration | "Partial / verify utilities" | Migration is **done and correct**. No v3-only utilities in use. One advisory worth acting on | Verified against the installed `tailwindcss@4.3.5` source; documented the one soft issue |
+| Item                          | Audit said                      | Actually true (measured)                                                                                                        | What I did                                                                                              |
+| ----------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| B1 Dependency vulnerabilities | "Not Checked"                   | Checked offline. **Two real advisories** apply, one of them to a package you actually deploy                                    | Wrote `DEPENDENCY_AUDIT_2026-12-06.md` + an informational `deps` CI job                                 |
+| B2 No CI/CD pipeline          | "Not Fixed / No GitHub Actions" | **Wrong.** `.github/workflows/ci.yml` exists at HEAD and runs lint + tests. The real problem is that it _cannot pass_           | Rewrote the workflow: 7 jobs, gates separated from informational checks, added a Nitro-output assertion |
+| B3 Env config documentation   | "Partial"                       | Real gap: 2 env vars read by code were undocumented and untyped. Two vars the audit asked for **do not exist in this codebase** | Added them to `.env.example` + `src/env.d.ts`, added `scripts/check-env-docs.mjs` as a hard CI gate     |
+| B4 Tailwind v4 migration      | "Partial / verify utilities"    | Migration is **done and correct**. No v3-only utilities in use. One advisory worth acting on                                    | Verified against the installed `tailwindcss@4.3.5` source; documented the one soft issue                |
 
 Verification commands for every claim are at the bottom of this file.
 
@@ -76,11 +76,11 @@ There is one protective setting already in place that is worth knowing about bef
 
 ### Pinned versions to move to, when you decide to bump
 
-| Package | Now | Patched target |
-|---|---|---|
-| `vite` | `8.1.5` (pinned exact) | `8.1.7` |
-| `nitro` | `3.0.260603-beta` | `3.0.261029-rc` |
-| `@tanstack/react-start` | `1.168.60` | already patched — keep |
+| Package                 | Now                    | Patched target         |
+| ----------------------- | ---------------------- | ---------------------- |
+| `vite`                  | `8.1.5` (pinned exact) | `8.1.7`                |
+| `nitro`                 | `3.0.260603-beta`      | `3.0.261029-rc`        |
+| `@tanstack/react-start` | `1.168.60`             | already patched — keep |
 
 One caution before bumping Vite past 8.1.6: TanStack/router issue #8031 reports that Start + Nitro on Vite 8.2 with Rolldown 1.2.2+ emits an SSR service chunk re-exporting an undeclared `ssr_exports` namespace, so every request 500s **while `vite build` exits 0**. Your `package.json` pins `"overrides": { "rolldown": "1.2.1" }`, which sits on the safe side of that boundary — but it means a Vite bump and a rolldown bump are coupled, and a build that exits 0 is not proof the deployed server works. Bump Vite, keep rolldown pinned, and then actually load a page.
 
@@ -92,7 +92,7 @@ I did **not** change `package.json`, per your decision.
 
 The audit's "No CI/CD Pipeline Visible" is incorrect, and the correction matters because it changes what needs fixing.
 
-What is at HEAD (`git show HEAD:.github/workflows/ci.yml`) — 15 lines, one `test` job that already runs `bun install --frozen-lockfile`, `bun run lint` and `bun run test:run`. It is tracked in git. So there *is* a pipeline; it just cannot go green, for the reasons in B1 (frozen-lockfile mismatch) and the lint count below.
+What is at HEAD (`git show HEAD:.github/workflows/ci.yml`) — 15 lines, one `test` job that already runs `bun install --frozen-lockfile`, `bun run lint` and `bun run test:run`. It is tracked in git. So there _is_ a pipeline; it just cannot go green, for the reasons in B1 (frozen-lockfile mismatch) and the lint count below.
 
 Also present in the working tree but **untracked and therefore never run by GitHub**: `.github/workflows/deploy.yml` (Cloudflare Pages via `cloudflare/pages-action@v1`, directory `.output/public`, secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Not ignored by `.gitignore` — just never `git add`ed.
 
@@ -123,17 +123,17 @@ Informational (`continue-on-error`): `deps`, `typecheck-tests`.
 
 **New app-only gate: `verification/tsconfig.appcheck.json`.** My first version of the workflow had `build` depending on the job running plain `tsc --noEmit` — which in the root tree dies on those 150 test-file errors, blocking `build`, which meant the separate informational job never got to report anything and CI stayed red for the wrong reason. The type gate now runs `-p verification/tsconfig.appcheck.json` (identical compiler options to `tsconfig.json`, but excluding test files). Measured:
 
-| check | exit | errors |
-|---|---|---|
-| Fixed tree, app code only | 0 | 0 |
-| **root tree, app code only** | **0** | **0** |
-| root tree, plain `tsconfig.json` | 2 | 150 |
+| check                            | exit  | errors |
+| -------------------------------- | ----- | ------ |
+| Fixed tree, app code only        | 0     | 0      |
+| **root tree, app code only**     | **0** | **0**  |
+| root tree, plain `tsconfig.json` | 2     | 150    |
 
 The root `tsconfig.json` is **not** modified, so Lovable's own build behaviour is unchanged. This also confirms the 66 type errors measured in the root tree on 2025-12-05 have genuinely been reconciled.
 
 **Nitro output assertion.** `deploy.yml` uploads `.output/public`, and nothing verified that directory exists. The `build` job now fails loudly if `.output/public` or `.output/server/index.mjs` is missing. Confirmed the layout is right today: `.output/nitro.json` records `"publicDir": "public"`.
 
-**Bundle analysis.** The old workflow echoed *"Warning: Bundle stats not found"* and still reported green. It now exits 1. I also verified the path assumption rather than trusting it: in `rollup-plugin-visualizer@5.14.0`, `dist/plugin/index.js` reaches `opts.emitFile ? this.emitFile(...) : { mkdir(dirname(filename)); writeFile(filename) }`, and `emitFile` defaults to falsy — so `filename: "dist/stats.html"` really is written to `<repo>/dist/stats.html`. `dist/` does not exist in the tree right now because no analyze build has run locally.
+**Bundle analysis.** The old workflow echoed _"Warning: Bundle stats not found"_ and still reported green. It now exits 1. I also verified the path assumption rather than trusting it: in `rollup-plugin-visualizer@5.14.0`, `dist/plugin/index.js` reaches `opts.emitFile ? this.emitFile(...) : { mkdir(dirname(filename)); writeFile(filename) }`, and `emitFile` defaults to falsy — so `filename: "dist/stats.html"` really is written to `<repo>/dist/stats.html`. `dist/` does not exist in the tree right now because no analyze build has run locally.
 
 **`--coverage` is deliberately absent.** `vitest.config.ts` declares coverage thresholds (lines 30 / functions 30 / branches 60) with `provider: "v8"`, but `@vitest/coverage-v8` is not in `devDependencies`. A `--coverage` run fails on the missing provider, so those thresholds are unenforceable. The workflow runs plain `bun run test:run` with a comment saying why. The `vitest.config.ts` header comment even tells you to add it — that instruction has not been carried out.
 
@@ -199,12 +199,12 @@ These names still exist in v4.3.5 with **different values**, which is the danger
 
 Usage in `Fixed/my-weather-pal-2-main/src`:
 
-| | v4 new name | old name still used |
-|---|---|---|
-| shadow | `shadow-xs` 29 | `shadow-sm` 16 |
-| blur | `blur-xs` 5 | `blur-sm` 1 |
+|               | v4 new name          | old name still used  |
+| ------------- | -------------------- | -------------------- |
+| shadow        | `shadow-xs` 29       | `shadow-sm` 16       |
+| blur          | `blur-xs` 5          | `blur-sm` 1          |
 | backdrop-blur | `backdrop-blur-xs` 5 | `backdrop-blur-sm` 1 |
-| rounded | `rounded-xs` 4 | `rounded-sm` 2 |
+| rounded       | `rounded-xs` 4       | `rounded-sm` 2       |
 
 Five files mix `shadow-xs` and `shadow-sm` in the same file: `AlertBanner.tsx`, `GallerySlotsTab.tsx`, `WeatherPostcardModal.tsx`, `WeatherRadar.tsx`, `WallpaperGallery`/`WeatherWallpaper.tsx`. That is the actual finding here — not a broken migration, but an **inconsistent** one, where two visually different shadow depths coexist in one component for no design reason. It is cosmetic, it is safe to leave, and it is worth a pass whenever you next touch those files.
 
@@ -213,9 +213,14 @@ Five files mix `shadow-xs` and `shadow-sm` in the same file: `AlertBanner.tsx`, 
 `bg-gradient-to-*`: **12 uses, and all 12 still work.** This I verified in code rather than trusting the upgrade guide. In `dist/lib.mjs`:
 
 ```js
-var Bl = ["t","tr","r","br","b","bl","l","tl"];
-function Yl(e){ if (e.kind==="static" && e.root.startsWith("bg-gradient-to-")) {
-  let i = e.root.slice(15); return Bl.includes(i) && (e.root = `bg-linear-to-${i}`), e } return e }
+var Bl = ["t", "tr", "r", "br", "b", "bl", "l", "tl"];
+function Yl(e) {
+  if (e.kind === "static" && e.root.startsWith("bg-gradient-to-")) {
+    let i = e.root.slice(15);
+    return (Bl.includes(i) && (e.root = `bg-linear-to-${i}`), e);
+  }
+  return e;
+}
 ```
 
 That is a rename pass that rewrites `bg-gradient-to-<dir>` to `bg-linear-to-<dir>` for the eight valid directions. So the old names are accepted aliases in 4.3.5, not removed. Renaming to `bg-linear-to-*` is housekeeping, not a bug fix.

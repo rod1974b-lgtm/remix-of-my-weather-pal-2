@@ -1,7 +1,9 @@
 # My Weather Pal - Final Fixed Version
+
 # Copied from Fixed folder to main project folder
 
 This is the final fixed version of My Weather Pal v2 with all audit fixes applied:
+
 - Fixed weather icon mappings in src/lib/weatherIcons.tsx
 - Added missing landmark titles for Ratchaburi, Bangkok, and Chiang Mai
 - Added missing translation keys to all 13 non-English locale files

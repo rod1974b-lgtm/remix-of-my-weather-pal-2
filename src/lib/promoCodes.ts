@@ -21,10 +21,7 @@ export interface PromoValidationResult {
 
 export async function computeCodeHash(code: string): Promise<string> {
   const enc = new TextEncoder();
-  const buf = await window.crypto.subtle.digest(
-    "SHA-256",
-    enc.encode(code.trim().toUpperCase()),
-  );
+  const buf = await window.crypto.subtle.digest("SHA-256", enc.encode(code.trim().toUpperCase()));
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -515,8 +512,7 @@ export async function claimPromoCode(
   expectedTier?: string,
 ): Promise<ClaimPromoCodeResult> {
   const check = await verifyPromoCode(rawCode, expectedTier);
-  if (!check.valid)
-    return { success: false, message: check.message || "Invalid promo code." };
+  if (!check.valid) return { success: false, message: check.message || "Invalid promo code." };
 
   // Must be the SAME normalisation verifyPromoCode() used, or the "already used"
   // guard below records a different key than the one the check looked up.
@@ -564,8 +560,7 @@ export async function claimPromoCode(
     // was spent. This also means a failed grant never mints a receipt.
     return {
       success: false,
-      message:
-        "Could not apply this code on this device. It has NOT been used - try again.",
+      message: "Could not apply this code on this device. It has NOT been used - try again.",
     };
   }
 
@@ -586,10 +581,7 @@ export async function claimPromoCode(
   };
 }
 
-export async function redeemPromoCode(
-  inputCode: string,
-  expectedTier?: string,
-) {
+export async function redeemPromoCode(inputCode: string, expectedTier?: string) {
   const res = await claimPromoCode(inputCode, expectedTier);
   return {
     success: res.success,

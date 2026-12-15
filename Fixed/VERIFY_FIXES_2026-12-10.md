@@ -25,7 +25,7 @@ total 2577 errors   all 2,577 = rule `prettier/prettier`   files with problems: 
 ```
 
 Root has 164 `.ts`/`.tsx` files; exactly **10** carried CR+LF on disk. Prettier wants LF,
-so it demanded an `Insert ⏎` at the end of *every line* of those ten files. That is where
+so it demanded an `Insert ⏎` at the end of _every line_ of those ten files. That is where
 2,570 of 2,577 came from.
 
 The part that matters: **their git blobs were already LF.** `git show HEAD:src/server.ts`
@@ -36,7 +36,7 @@ your Windows working copy, invisible to everything that actually ships.
 Proof, run against HEAD's own copies: 6 of those files fail `prettier --check` at HEAD too
 (they were genuinely unformatted before), and after stripping CR from the worktree, 7 of the
 10 became **byte-for-byte identical to HEAD's blobs** — `cmp` reports no difference at all.
-They only *looked* like 2,570 errors because a copy step (or an editor) had put CRLF back.
+They only _looked_ like 2,570 errors because a copy step (or an editor) had put CRLF back.
 
 ### Honest note on the numbers: they measure different snapshots
 
@@ -55,16 +55,16 @@ clean" so far was true of a different tree or a different copy.
 
 What I did:
 
-* Root tree — stripped the CR from those 10 files (`sed 's/\r$//'`, plus a final newline
+- Root tree — stripped the CR from those 10 files (`sed 's/\r$//'`, plus a final newline
   where one was missing). Immediately after that, 7 of the 10 matched HEAD byte-for-byte.
   **Today it is 4** (`accessibility.test.ts`, `alertTranslations.test.ts`,
   `monetization.test.ts`, `server.ts`) — because I then reformatted 3 of them and 3 had
   already been changed by the earlier session (§1a).
-* Fixed tree — same treatment for the 2 files that had it there
+- Fixed tree — same treatment for the 2 files that had it there
   (`src/lib/contentSecurityPolicy.ts`, `src/lib/weather.test.ts`).
-* New: `Fixed/root-tools/normalize-eol.mjs` — normalise, or `--check` to report only. It
+- New: `Fixed/root-tools/normalize-eol.mjs` — normalise, or `--check` to report only. It
   refuses to touch `.bat`/`.cmd`/`.ps1`, because cmd.exe cannot parse an LF-only batch file.
-* `VERIFY_ROOT.bat` now normalises its **own scratch copy** before stage 3, and adds
+- `VERIFY_ROOT.bat` now normalises its **own scratch copy** before stage 3, and adds
   **stage 1b** which reports CRLF found on your disk as a separate NOTE, never mixed into
   the lint number.
 
@@ -77,12 +77,12 @@ broken tool.
 
 Comparing `git show HEAD:<file>` with the file on disk, ignoring my prettier pass:
 
-* `src/routes/__root.tsx` — the PWA guard (`if (FEATURE_FLAGS.ENABLE_PWA) return;`), a
+- `src/routes/__root.tsx` — the PWA guard (`if (FEATURE_FLAGS.ENABLE_PWA) return;`), a
   reindent, and an added comment. This is the service-worker fix; it is wanted. But it is a
   real behaviour change sitting uncommitted in your working copy.
-* `src/lib/weather.test.ts` — a 23-line **duplicate** `const mockWeather` block was deleted
+- `src/lib/weather.test.ts` — a 23-line **duplicate** `const mockWeather` block was deleted
   (528 lines at HEAD, 505 now).
-* `src/lib/astronomy.test.ts` — a 13-language English-fallback loop was replaced with 14
+- `src/lib/astronomy.test.ts` — a 13-language English-fallback loop was replaced with 14
   language-specific assertions (34 assertion lines changed; 326 lines at the 07:55 backup,
   400 now).
 
@@ -94,11 +94,11 @@ nothing about whether a test rewrite you have not reviewed is about to go into a
 
 Three files were genuinely not in prettier style, in both trees:
 
-* `src/lib/contentSecurityPolicy.ts` — `'; '` should be `"; "` (prettier's
+- `src/lib/contentSecurityPolicy.ts` — `'; '` should be `"; "` (prettier's
   `singleQuote: false`) and the file had no final newline. Pure style; the CSP header it
   builds is unchanged.
-* `src/lib/contentSecurityPolicy.test.ts` — a 180-character line and a 7-host array on one line.
-* `src/lib/i18n.test.ts` — a namespace array wrapped by hand instead of one-per-line.
+- `src/lib/contentSecurityPolicy.test.ts` — a 180-character line and a 7-host array on one line.
+- `src/lib/i18n.test.ts` — a namespace array wrapped by hand instead of one-per-line.
 
 Fixed with `prettier --write` in **both trees**. Verified afterwards in a fresh scratch copy
 of root: **tsc 0 errors, `eslint .` exit 0, `prettier --check` clean.**
@@ -108,22 +108,22 @@ of root: **tsc 0 errors, `eslint .` exit 0, `prettier --check` clean.**
 It ran the SW harness against `git show HEAD:public\sw.js` and demanded that it FAIL. That
 worked while HEAD held the broken single-cache worker. On 2026-12-09 you committed the fixed
 four-cache worker (`dd39852`), so HEAD became good code, the control could no longer fail,
-and the script printed *"NEGATIVE CONTROL FAILED - the harness passed broken code"* at the
+and the script printed _"NEGATIVE CONTROL FAILED - the harness passed broken code"_ at the
 exact moment your worker was correct.
 
 You chose a checked-in fixture, so:
 
-* `Fixed/my-weather-pal-2-main/verification/pwa/negative-control/sw-single-cache.js` — the
+- `Fixed/my-weather-pal-2-main/verification/pwa/negative-control/sw-single-cache.js` — the
   real pre-fix worker, extracted from commit `bd13d38` (3,447 bytes, one `CACHE_NAME =
-  'weather-pal-v1'`, all-or-nothing `cache.addAll()`). It is git-tracked-able and cannot
+'weather-pal-v1'`, all-or-nothing `cache.addAll()`). It is git-tracked-able and cannot
   drift with your commits.
-* `sw-behaviour.check.mjs` now has a **negative-control mode**: when a worker declares one
+- `sw-behaviour.check.mjs` now has a **negative-control mode**: when a worker declares one
   cache it keeps running instead of exiting at the shape check, so the output shows the
   actual damage. Against the fixture: **15 failures / 39 checks**, including
   `image cache trimmed to its ceiling (before 125, after 126)` and
   `all precached shell assets intact (3/5)` — the shell being evicted by images, which is
   the defect the suite exists to catch. Against root's worker: **ALL 36 SW CHECKS PASSED**.
-* Stage 6 keeps the `git show HEAD:public\sw.js` probe, but as an **informational line**:
+- Stage 6 keeps the `git show HEAD:public\sw.js` probe, but as an **informational line**:
   "HEAD's committed sw.js already declares the four caches" / "still the OLD single-cache
   version". That one is genuinely useful — it tells you whether what Lovable builds has
   actually been committed.
@@ -144,7 +144,7 @@ reported FAIL. The simulator was wrong, not the tree. Found and fixed:
 
 1. **`mklink /J` regex was `([^"\s]+)`** — it stopped at the first space, so the junction to
    the toolchain pointed at `…/mnt/My` instead of `…/mnt/My weather pal/…`. Every stage that
-   borrowed `node_modules` failed. That is a *path containing your folder name*, so it only
+   borrowed `node_modules` failed. That is a _path containing your folder name_, so it only
    ever broke in this project.
 2. **`findstr` flag-stripper was `/[ivbrxlgsdmoun]*\b`** — the `*` matched a bare `/` at a
    word boundary, so `/c:"SHELL_CACHE"` became `:"SHELL_CACHE"` and the quotes stayed inside
@@ -181,8 +181,8 @@ subscriber still saw six tiles.
 
 Nothing caught it because the config deliberately turns both detectors off:
 
-* `eslint.config.js` → `"@typescript-eslint/no-unused-vars": "off"`
-* `tsconfig.json` → `"noUnusedLocals": false`
+- `eslint.config.js` → `"@typescript-eslint/no-unused-vars": "off"`
+- `tsconfig.json` → `"noUnusedLocals": false`
 
 Fix: line 80 now uses `tileCount`, in **both trees**. `slotLayout.ts` itself is correct —
 checked by compiling it and calling it directly (no browser, no vitest needed):
@@ -254,7 +254,7 @@ nsMode: "fallback"
 langs whose namespace count differs from en: none
 ```
 
-So the *app* is consistent across all 14 languages — that part of the test's intent is true.
+So the _app_ is consistent across all 14 languages — that part of the test's intent is true.
 What is false is the file: the 11 real namespaces are named differently from the 11 it
 expects, and the six it drills do not exist. Under `bun run test:run` (which is literally
 CI's `test` job) vitest would import it, hit `ReferenceError: namespaces is not defined` at
@@ -286,20 +286,20 @@ The changelog says "Both trees typecheck clean", which is true, but nothing had 
 ignore its own output folder. The 624 in the harness scripts are real and were fixed with
 `prettier --write` (that is the 627 → 7 → 0 sequence below).
 
-* `eslint.config.js` in Fixed now ignores `verification/out` and `.axeprobe*.mjs`
+- `eslint.config.js` in Fixed now ignores `verification/out` and `.axeprobe*.mjs`
   (1 leftover probe script, `.axeprobe2.mjs`), and separately ignores `verification/pwa/negative-control` —
-  excluded on purpose, because that file is *deliberately* the old broken worker and you do
+  excluded on purpose, because that file is _deliberately_ the old broken worker and you do
   not want anyone "fixing" the defect the harness exists to catch.
-* `prettier --write` applied to the verification scripts (627 → 7 problems).
-* `verification/selfcheck/render.test.ts` had 7 `@typescript-eslint/no-explicit-any`
+- `prettier --write` applied to the verification scripts (627 → 7 problems).
+- `verification/selfcheck/render.test.ts` had 7 `@typescript-eslint/no-explicit-any`
   violations: `(globalThis as any)` used to fabricate `localStorage`/`window`/`document`
   (there is no browser there). Replaced with one typed `FabricatedGlobals` interface cast
   through `unknown`, so the intent is still expressed and the types are still checked.
-* Result: **`eslint src` exit 0, `eslint .` exit 0, tsc 0, prettier clean** in Fixed.
+- Result: **`eslint src` exit 0, `eslint .` exit 0, tsc 0, prettier clean** in Fixed.
 
 ## 10. Leftovers I could not remove, and one I could not move
 
-* `My weather pal\verification\pwa\pwa\` — a **doubled folder** of 9 harness copies
+- `My weather pal\verification\pwa\pwa\` — a **doubled folder** of 9 harness copies
   (incl. 4 `.dbg*.mjs`). Anyone who runs one gets `ENOENT … verification/public/sw.js`,
   because the harnesses resolve their target as "two levels up", which from that nesting is
   `verification\`, not the repo. I tried to move it and the mount refused
@@ -308,14 +308,15 @@ ignore its own output folder. The 624 in the harness scripts are real and were f
 
   Follow-up, because my first version of this note was wrong: I claimed "the correct copies
   already exist at `verification\pwa\` in root". They did not — root's `verification\pwa\`
-  contained *only* the doubled `pwa` subfolder. I have now copied the 5 working harnesses
+  contained _only_ the doubled `pwa` subfolder. I have now copied the 5 working harnesses
   into `My weather pal\verification\pwa\` and verified them from root:
   **manifest 20/20, SW behaviour 36/36**, so the doubled folder is now redundant rather than
   the only copy. It still cannot be deleted from here (mount refuses), so the `rmdir` above
   is still yours to run.
-* 4 `.dbg.mjs`–`.dbg4.mjs` debug leftovers in `Fixed\…\verification\pwa\` (now ignored by
+
+- 4 `.dbg.mjs`–`.dbg4.mjs` debug leftovers in `Fixed\…\verification\pwa\` (now ignored by
   eslint, but they are still junk).
-* Correction to an earlier note of mine: `predeploy-simple.bat` was reported to me as
+- Correction to an earlier note of mine: `predeploy-simple.bat` was reported to me as
   0 bytes ("runs nothing, exits 0, indistinguishable from success"). It is not. It is
   **1,550 bytes** at `Fixed\my-weather-pal-2-main\predeploy-simple.bat` and does run
   install → typecheck → lint → test → build. That stale claim is dropped; `audit_bats.mjs`
@@ -353,14 +354,14 @@ between root and Fixed. Only root has `src/lib/contentSecurityPolicy.test.ts` an
 
 Be suspicious of these until they run on your machine:
 
-* `vitest` render + axe, and `vite build` — the sandbox's `node_modules` was installed on
+- `vitest` render + axe, and `vite build` — the sandbox's `node_modules` was installed on
   Windows and has no Linux rollup binary, so vitest/vite cannot start here. CI runs them.
-* Whether the service worker actually installs **in Lovable** — that needs the deployed app
+- Whether the service worker actually installs **in Lovable** — that needs the deployed app
   and DevTools. The harness proves the worker's logic, not its registration in your preview.
   Registration is now guarded (`if (FEATURE_FLAGS.ENABLE_PWA) return;` before the
   unregister-and-purge effect in `__root.tsx`), and `envFlagOn()` makes the flag opt-OUT, so
   a missing env var means ON.
-* Anything after `git commit`. Root currently passes, but Lovable builds the **commit**, not
+- Anything after `git commit`. Root currently passes, but Lovable builds the **commit**, not
   your working copy. Nothing here is committed yet.
 
 ## Commands for you (Windows cmd, at the repo root)

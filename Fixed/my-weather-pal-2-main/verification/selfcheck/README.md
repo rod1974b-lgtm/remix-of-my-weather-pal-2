@@ -8,15 +8,15 @@ Fixed\my-weather-pal-2-main\RUN_ALL_CHECKS.bat
 
 ## What it runs, in order
 
-| # | Stage | Command | Fails the run? |
-|---|---|---|---|
-| 1 | Scanner self-test | `node verification/selfcheck/selftest.mjs` | Yes (canary — if this fails, no other check's numbers can be trusted) |
-| 2 | Compile `src` → runnable `.mjs` | `node verification/selfcheck/build.mjs` | Yes |
-| 3 | Static i18n scan | `node verification/selfcheck/scan.test.mjs src verification\out` | Yes |
-| 4 | Type-check | `tsc --noEmit -p tsconfig.json` | Yes |
-| 5 | Render + axe | `vitest run verification/selfcheck/render.test.ts --config verification\selfcheck\vitest.config.ts` | Yes |
-| 6 | Lint report | `eslint src --no-warn --quiet` | No (advisory) |
-| 7 | Build | `vite build` | Yes |
+| #   | Stage                           | Command                                                                                             | Fails the run?                                                        |
+| --- | ------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 1   | Scanner self-test               | `node verification/selfcheck/selftest.mjs`                                                          | Yes (canary — if this fails, no other check's numbers can be trusted) |
+| 2   | Compile `src` → runnable `.mjs` | `node verification/selfcheck/build.mjs`                                                             | Yes                                                                   |
+| 3   | Static i18n scan                | `node verification/selfcheck/scan.test.mjs src verification\out`                                    | Yes                                                                   |
+| 4   | Type-check                      | `tsc --noEmit -p tsconfig.json`                                                                     | Yes                                                                   |
+| 5   | Render + axe                    | `vitest run verification/selfcheck/render.test.ts --config verification\selfcheck\vitest.config.ts` | Yes                                                                   |
+| 6   | Lint report                     | `eslint src --no-warn --quiet`                                                                      | No (advisory)                                                         |
+| 7   | Build                           | `vite build`                                                                                        | Yes                                                                   |
 
 Each stage appends a `PASS`/`FAIL`/`SKIP` line to `verification/selfcheck/.last-run.log`, which is
 printed at the end as a summary matrix.

@@ -363,12 +363,12 @@ function selftest() {
     },
     {
       name: "parens inside a quoted path are data",
-      lines: ['if exist x (', '  copy /y "a (1).txt" "b.txt"', ")"],
+      lines: ["if exist x (", '  copy /y "a (1).txt" "b.txt"', ")"],
       expect: 0,
     },
     {
       name: "for ... in (...) do is a clause, not text",
-      lines: ['if exist x (', "  for /f \"tokens=*\" %%a in ('dir /b') do echo found", ")"],
+      lines: ["if exist x (", "  for /f \"tokens=*\" %%a in ('dir /b') do echo found", ")"],
       expect: 0,
     },
     {
@@ -414,7 +414,9 @@ function selftest() {
     console.log("  OK    fixer repairs the stage 1b shape; 0 defects afterwards, 1 line changed");
   } else {
     fail++;
-    console.log(`  WRONG fixer did not repair the shape (${r.changed} changed, ${after.defects.length} defects after)`);
+    console.log(
+      `  WRONG fixer did not repair the shape (${r.changed} changed, ${after.defects.length} defects after)`,
+    );
     for (const l of r.lines) console.log("        " + l);
     for (const d of after.defects) console.log(`        still bad: line ${d.line}: ${d.note}`);
   }
@@ -434,7 +436,8 @@ function selftest() {
   } else {
     fail++;
     console.log(`  WRONG fixer rewrote ${g.changed} safe line(s)`);
-    for (let i = 0; i < safe.length; i++) if (safe[i] !== g.lines[i]) console.log(`        ${safe[i]}  ->  ${g.lines[i]}`);
+    for (let i = 0; i < safe.length; i++)
+      if (safe[i] !== g.lines[i]) console.log(`        ${safe[i]}  ->  ${g.lines[i]}`);
   }
   console.log(`---\nselftest ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
@@ -453,56 +456,56 @@ export function main(argvIn) {
     process.exit(2);
   }
 
-let bad = 0;
-let escaped = 0;
-for (const f of files) {
-  const raw = readFileSync(f);
-  if (raw.length === 0) {
-    bad++;
-    console.log(`\n${f}\n   ZERO BYTES - cmd.exe runs nothing and exits 0.`);
-    continue;
-  }
-  const text = raw.toString("latin1");
-  const bareLF = (text.match(/(^|[^\r])\n/g) || []).length;
-  const bareCR = (text.match(/\r(?!\n)/g) || []).length;
-  const bom = raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf;
-  const lines = text.split("\r\n");
-  const { defects, styles, endDepth } = analyse(lines);
-
-  if (defects.length || endDepth !== 0 || bareLF || bom) {
-    bad++;
-    console.log(`\n${f}`);
-    if (bareLF) console.log(`   BARE-LF x${bareLF} - cmd.exe cannot parse an LF-only batch file`);
-    if (bareCR) console.log(`   bare CR x${bareCR}`);
-    if (bom) console.log("   UTF-8 BOM");
-    if (endDepth !== 0) console.log(`   file ends with ${endDepth} block(s) still open`);
-    for (const d of defects) {
-      console.log(`   line ${d.line}: ${d.note}`);
-      console.log(`      ${d.text}`);
+  let bad = 0;
+  let escaped = 0;
+  for (const f of files) {
+    const raw = readFileSync(f);
+    if (raw.length === 0) {
+      bad++;
+      console.log(`\n${f}\n   ZERO BYTES - cmd.exe runs nothing and exits 0.`);
+      continue;
     }
-    if (doFix) {
-      const r = fixLines(lines);
-      writeFileSync(f, Buffer.from(r.lines.join("\r\n"), "latin1"));
-      escaped += r.changed;
-      const re = analyse(readFileSync(f).toString("latin1").split("\r\n"));
-      const clean = re.defects.length === 0 && re.endDepth === 0;
-      console.log(
-        `   -> escaped ${r.changed} line(s); re-check: ${re.defects.length} defect(s), endDepth ${re.endDepth} ${clean ? "[OK]" : "[STILL BROKEN]"}`,
-      );
-      if (!clean) process.exit(1);
+    const text = raw.toString("latin1");
+    const bareLF = (text.match(/(^|[^\r])\n/g) || []).length;
+    const bareCR = (text.match(/\r(?!\n)/g) || []).length;
+    const bom = raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf;
+    const lines = text.split("\r\n");
+    const { defects, styles, endDepth } = analyse(lines);
+
+    if (defects.length || endDepth !== 0 || bareLF || bom) {
+      bad++;
+      console.log(`\n${f}`);
+      if (bareLF) console.log(`   BARE-LF x${bareLF} - cmd.exe cannot parse an LF-only batch file`);
+      if (bareCR) console.log(`   bare CR x${bareCR}`);
+      if (bom) console.log("   UTF-8 BOM");
+      if (endDepth !== 0) console.log(`   file ends with ${endDepth} block(s) still open`);
+      for (const d of defects) {
+        console.log(`   line ${d.line}: ${d.note}`);
+        console.log(`      ${d.text}`);
+      }
+      if (doFix) {
+        const r = fixLines(lines);
+        writeFileSync(f, Buffer.from(r.lines.join("\r\n"), "latin1"));
+        escaped += r.changed;
+        const re = analyse(readFileSync(f).toString("latin1").split("\r\n"));
+        const clean = re.defects.length === 0 && re.endDepth === 0;
+        console.log(
+          `   -> escaped ${r.changed} line(s); re-check: ${re.defects.length} defect(s), endDepth ${re.endDepth} ${clean ? "[OK]" : "[STILL BROKEN]"}`,
+        );
+        if (!clean) process.exit(1);
+      }
+    }
+    if (styles.length && process.env.PAREN_CHECK_STYLES) {
+      console.log(`\n${f}  comment-line parens (style only, cmd ignores these)`);
+      for (const s of styles) console.log(`   line ${s.line}: ${s.text}`);
     }
   }
-  if (styles.length && process.env.PAREN_CHECK_STYLES) {
-    console.log(`\n${f}  comment-line parens (style only, cmd ignores these)`);
-    for (const s of styles) console.log(`   line ${s.line}: ${s.text}`);
-  }
-}
 
-console.log("---");
-console.log(
-  `checked ${files.length} .bat file(s): ${bad} with parse defects${doFix ? `, ${escaped} line(s) escaped` : ""}. Proof: node paren_check.mjs --selftest`,
-);
-process.exit(bad ? 1 : 0);
+  console.log("---");
+  console.log(
+    `checked ${files.length} .bat file(s): ${bad} with parse defects${doFix ? `, ${escaped} line(s) escaped` : ""}. Proof: node paren_check.mjs --selftest`,
+  );
+  process.exit(bad ? 1 : 0);
 }
 
 // Only run when executed directly, so audit_bats.mjs can import analyse()/fixLines() safely.

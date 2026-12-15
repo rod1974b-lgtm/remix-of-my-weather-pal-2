@@ -70,8 +70,10 @@ export function setupDom(html = '<!doctype html><html><body><div id="root"></div
  * produces a test that never typed anything.
  */
 export function typeInto(dom, el, text) {
-  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value")
-    .set;
+  const setter = Object.getOwnPropertyDescriptor(
+    dom.window.HTMLTextAreaElement.prototype,
+    "value",
+  ).set;
   setter.call(el, text);
   el.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
 }

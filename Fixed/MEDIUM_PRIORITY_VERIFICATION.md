@@ -16,27 +16,27 @@ present.
 Being precise about what is committed versus what is only in the working tree, because it matters for
 what Lovable actually renders:
 
-| Verified in this report | In `HEAD`? |
-|---|---|
-| Component splits (`WeatherView` 328 lines, `OutdoorActivityPlanner` 130, `ActivityScoringLogic`, etc.) | **Yes** — committed since `b68f5b8` (2026-12-04) |
-| `FocusTrap.tsx` | **Yes** (94 lines at HEAD) |
-| Route `head()` meta blocks (M6) | **Yes** |
-| `nsMode: "fallback"` i18n fix | **No** — 1 occurrence in the working tree, 0 at HEAD |
-| `src/lib/i18nNamespaces.ts` | **No** — absent from HEAD entirely |
-| Test suites | **No** — HEAD contains **2** test files total (`weatherSafe.test.ts`); 6 of the 7 in the Fixed tree are uncommitted |
+| Verified in this report                                                                                | In `HEAD`?                                                                                                          |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Component splits (`WeatherView` 328 lines, `OutdoorActivityPlanner` 130, `ActivityScoringLogic`, etc.) | **Yes** — committed since `b68f5b8` (2026-12-04)                                                                    |
+| `FocusTrap.tsx`                                                                                        | **Yes** (94 lines at HEAD)                                                                                          |
+| Route `head()` meta blocks (M6)                                                                        | **Yes**                                                                                                             |
+| `nsMode: "fallback"` i18n fix                                                                          | **No** — 1 occurrence in the working tree, 0 at HEAD                                                                |
+| `src/lib/i18nNamespaces.ts`                                                                            | **No** — absent from HEAD entirely                                                                                  |
+| Test suites                                                                                            | **No** — HEAD contains **2** test files total (`weatherSafe.test.ts`); 6 of the 7 in the Fixed tree are uncommitted |
 
 Only **M2** and **M3** are genuinely open. And both are worse than the audit describes: M2 is not
 merely a maintenance-burden smell, it has measurable user-visible consequences (83 keys render in
 English for every non-English user, and 4 keys resolve to the wrong text).
 
-| Item | Audit claim | Verified verdict |
-|---|---|---|
-| M1 Massive single-file components | ❌ Not fixed | **Fixed** — audit's numbers are stale |
-| M2 Duplicate i18n dictionaries | ❌ Not fixed | **Not fixed — and more severe than stated** |
-| M3 Inconsistent state management | ❌ Not fixed | **Partially fixed** — pattern is consistent, but 7 concrete defects |
-| M4 Missing unit tests (0% coverage) | ❌ Not fixed | **Fixed** — 227 tests, all passing (verified by running them) |
-| M5 Accessibility gaps | ⚠️ Partial | **Mostly fixed** — 6 real gaps remain |
-| M6 SEO / meta tags incomplete | ❌ Not fixed | **Fixed** — audit claim is incorrect; 1 gap remains |
+| Item                                | Audit claim  | Verified verdict                                                    |
+| ----------------------------------- | ------------ | ------------------------------------------------------------------- |
+| M1 Massive single-file components   | ❌ Not fixed | **Fixed** — audit's numbers are stale                               |
+| M2 Duplicate i18n dictionaries      | ❌ Not fixed | **Not fixed — and more severe than stated**                         |
+| M3 Inconsistent state management    | ❌ Not fixed | **Partially fixed** — pattern is consistent, but 7 concrete defects |
+| M4 Missing unit tests (0% coverage) | ❌ Not fixed | **Fixed** — 227 tests, all passing (verified by running them)       |
+| M5 Accessibility gaps               | ⚠️ Partial   | **Mostly fixed** — 6 real gaps remain                               |
+| M6 SEO / meta tags incomplete       | ❌ Not fixed | **Fixed** — audit claim is incorrect; 1 gap remains                 |
 
 ### Before any of this: the fixes verified here are not in Lovable yet
 
@@ -51,7 +51,7 @@ git show HEAD:src/lib/i18n.ts | grep -c nsMode → 0
 Lovable only ever sees the branch tip. The single most consequential fix in the project — the
 `nsMode: "fallback"` change that makes ~230 translation keys resolve at all, instead of rendering as
 `feels_like`, `hazard_thunderstorm_title`, `nav_gallery` — **is not in HEAD**, and neither is
-`i18nNamespaces.ts` nor 6 of the 7 test suites. The component splits and meta tags *are* committed.
+`i18nNamespaces.ts` nor 6 of the 7 test suites. The component splits and meta tags _are_ committed.
 So your deployed app is currently running with the namespace bug live, while your local working tree
 is in considerably better shape than anything Lovable can see. Committing and pushing is the step
 that makes this verification real rather than theoretical.
@@ -74,13 +74,13 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json   →  exit 0  (n
 The audit's estimated line counts versus the current tree, plus the same files as they already
 stood in commit `b68f5b8` (2026-12-04), which proves the split predates this audit pass:
 
-| Component | Audit claimed | Now (Fixed tree) | At commit `b68f5b8` | Now (root tree) |
-|---|---|---|---|---|
-| `WeatherView.tsx` | ~565 | **329** | 328 | 242 |
-| `OutdoorActivityPlanner.tsx` | ~1215 | **130** | 130 | 130 |
-| `WeatherAlertWatcher.tsx` | ~728 | **88** | 135 | 91 |
-| `AiGalleryModal.tsx` | ~45 KB | **245 lines / 8.0 KB** | 354 | 227 |
-| `WeatherGuideModal.tsx` | ~90 KB | **162 lines / 7.5 KB** | 178 | 162 |
+| Component                    | Audit claimed | Now (Fixed tree)       | At commit `b68f5b8` | Now (root tree) |
+| ---------------------------- | ------------- | ---------------------- | ------------------- | --------------- |
+| `WeatherView.tsx`            | ~565          | **329**                | 328                 | 242             |
+| `OutdoorActivityPlanner.tsx` | ~1215         | **130**                | 130                 | 130             |
+| `WeatherAlertWatcher.tsx`    | ~728          | **88**                 | 135                 | 91              |
+| `AiGalleryModal.tsx`         | ~45 KB        | **245 lines / 8.0 KB** | 354                 | 227             |
+| `WeatherGuideModal.tsx`      | ~90 KB        | **162 lines / 7.5 KB** | 178                 | 162             |
 
 The splits the audit recommended are present as real extracted modules, not just renamed code:
 
@@ -94,12 +94,12 @@ are each now thin composition layers over those hooks plus presentational sub-co
 
 The audit's own list omitted the component that is genuinely still too big:
 
-| File | Lines | Bytes |
-|---|---|---|
-| `src/components/WeatherRadar.tsx` | **983** | 36,856 |
-| `src/components/WeatherGuideHelpers.ts` | 867 | 47,009 (mostly data) |
-| `src/components/WeatherPostcardModal.tsx` | 573 | 21,916 |
-| `src/components/AppMenu.tsx` | 538 | 21,384 |
+| File                                      | Lines   | Bytes                |
+| ----------------------------------------- | ------- | -------------------- |
+| `src/components/WeatherRadar.tsx`         | **983** | 36,856               |
+| `src/components/WeatherGuideHelpers.ts`   | 867     | 47,009 (mostly data) |
+| `src/components/WeatherPostcardModal.tsx` | 573     | 21,916               |
+| `src/components/AppMenu.tsx`              | 538     | 21,384               |
 
 `WeatherRadar.tsx` is the largest component in the project — 983 lines against a tree where every
 audit-named component is now under 330.
@@ -107,8 +107,8 @@ audit-named component is now under 330.
 **And 426 of those 983 lines (43%) are not logic.** Lines 23–448 are an inline translation
 dictionary: `RADAR_DICT_EN` (28 keys) plus `RADAR_DICT_ALL` with 13 more languages, resolved by
 `const dict = RADAR_DICT_ALL[rawLang] ?? RADAR_DICT_EN` at line 458. The component's actual
-behaviour is about 557 lines. So the honest framing for M1 is that radar needs its *dictionary
-extracted* more than its logic split — moving those 426 lines into the locale layer would drop the
+behaviour is about 557 lines. So the honest framing for M1 is that radar needs its _dictionary
+extracted_ more than its logic split — moving those 426 lines into the locale layer would drop the
 file to roughly 560 lines, which is in line with everything else in the tree.
 
 Note the Fixed tree's `WeatherRadar.tsx` is 983 lines while the root tree's is 569 — the Fixed tree
@@ -125,20 +125,20 @@ as one source, plus 11 dictionaries), and one of those dictionaries — `rainVie
 entirely dead code. The overlap is not cosmetic: it creates a hidden precedence chain that decides
 which translation a user actually sees. The full inventory, verified by importing each module:
 
-| # | Source | Where | Languages | Keys |
-|---|---|---|---|---|
-| 1 | Locale files | `src/locales/{en,th,…,vi}.ts` (from `.json`) | 14 | en 618, others 533 |
-| 2 | `allLanguagesExtension` | `src/lib/i18n.ts:49` — inline in the init file, lines 49–1117 | 14 | — |
-| 3 | `extraResources` | `src/lib/i18nExtra.ts` | 6 (en/th/es/fr/de/pt) | 158 |
-| 4 | `extraResourcesPart2` | `src/lib/i18nExtraPart2.ts` | 8 (ja/zh/hi/ru/ar/ko/id/vi) | 158 |
-| 5 | `extraResourcesPart3` | `src/lib/i18nExtraPart3.ts` | 14 | 104 |
-| 6 | `extraResourcesPart4` | `src/lib/i18nExtraPart4.ts` | 14 (135 of 263 per non-English) | 263 |
-| 7 | `WATCHER_EN` | `src/lib/alertTranslations.ts` | 1 | 51 |
-| 8 | `WATCHER_I18N` | `src/lib/alertTranslations.ts:123` | 13 | 51 |
-| 9 | `ASTRONOMY_I18N` | `src/lib/astronomy.ts:234` | 14 | 17 |
-| 10 | `RADAR_DICT_EN` | `src/components/WeatherRadar.tsx:23` | 1 | 28 |
-| 11 | `RADAR_DICT_ALL` | `src/components/WeatherRadar.tsx:56` | 13 | 28 |
-| 12 | `RADAR_I18N` | `src/lib/rainViewer.ts:131` | 14 | 16 |
+| #   | Source                  | Where                                                         | Languages                       | Keys               |
+| --- | ----------------------- | ------------------------------------------------------------- | ------------------------------- | ------------------ |
+| 1   | Locale files            | `src/locales/{en,th,…,vi}.ts` (from `.json`)                  | 14                              | en 618, others 533 |
+| 2   | `allLanguagesExtension` | `src/lib/i18n.ts:49` — inline in the init file, lines 49–1117 | 14                              | —                  |
+| 3   | `extraResources`        | `src/lib/i18nExtra.ts`                                        | 6 (en/th/es/fr/de/pt)           | 158                |
+| 4   | `extraResourcesPart2`   | `src/lib/i18nExtraPart2.ts`                                   | 8 (ja/zh/hi/ru/ar/ko/id/vi)     | 158                |
+| 5   | `extraResourcesPart3`   | `src/lib/i18nExtraPart3.ts`                                   | 14                              | 104                |
+| 6   | `extraResourcesPart4`   | `src/lib/i18nExtraPart4.ts`                                   | 14 (135 of 263 per non-English) | 263                |
+| 7   | `WATCHER_EN`            | `src/lib/alertTranslations.ts`                                | 1                               | 51                 |
+| 8   | `WATCHER_I18N`          | `src/lib/alertTranslations.ts:123`                            | 13                              | 51                 |
+| 9   | `ASTRONOMY_I18N`        | `src/lib/astronomy.ts:234`                                    | 14                              | 17                 |
+| 10  | `RADAR_DICT_EN`         | `src/components/WeatherRadar.tsx:23`                          | 1                               | 28                 |
+| 11  | `RADAR_DICT_ALL`        | `src/components/WeatherRadar.tsx:56`                          | 13                              | 28                 |
+| 12  | `RADAR_I18N`            | `src/lib/rainViewer.ts:131`                                   | 14                              | 16                 |
 
 ### The real source inventory
 
@@ -155,11 +155,11 @@ Translation data is defined in eight places, all merged in `src/lib/i18n.ts` →
 Separately, three component-level dictionaries resolve their own text at runtime and never pass
 through i18next at all:
 
-| Dictionary | File | Languages | Distinct keys |
-|---|---|---|---|
-| `WATCHER_I18N` | `src/lib/alertTranslations.ts:123` | 13 | 51 |
-| `ASTRONOMY_I18N` | `src/lib/astronomy.ts:234` | 14 | 17 |
-| `RADAR_I18N` | `src/lib/rainViewer.ts:131` | 14 | 16 |
+| Dictionary       | File                               | Languages | Distinct keys |
+| ---------------- | ---------------------------------- | --------- | ------------- |
+| `WATCHER_I18N`   | `src/lib/alertTranslations.ts:123` | 13        | 51            |
+| `ASTRONOMY_I18N` | `src/lib/astronomy.ts:234`         | 14        | 17            |
+| `RADAR_I18N`     | `src/lib/rainViewer.ts:131`        | 14        | 16            |
 
 Raw locale file sizes (`src/locales/*.ts`, generated from the `.json` by `convert-locales.js`):
 en 618 keys, the other 13 languages 533 keys each.
@@ -179,18 +179,18 @@ effect. This directly contradicts `AGENTS.md` ("Translation files are source of 
 
 Values that exist in both a locale file and a dictionary, where the dictionary silently wins:
 
-| Key | Locale file says | Dictionary wins with |
-|---|---|---|
-| `gallery_title` | "Watercolor Art Gallery — My Weather Pal" | "AI Watercolor Studio & Landmarks" |
-| `updated_just_now` | "Updated just now" | "Updated" |
-| `promo_code_label` | "Have a VIP / Supporter Code?" | "Or enter a VIP promo code:" |
-| `alert_watcher_aria` | "Severe Weather Alert Watcher" | "severe weather alert watcher" |
+| Key                  | Locale file says                          | Dictionary wins with               |
+| -------------------- | ----------------------------------------- | ---------------------------------- |
+| `gallery_title`      | "Watercolor Art Gallery — My Weather Pal" | "AI Watercolor Studio & Landmarks" |
+| `updated_just_now`   | "Updated just now"                        | "Updated"                          |
+| `promo_code_label`   | "Have a VIP / Supporter Code?"            | "Or enter a VIP promo code:"       |
+| `alert_watcher_aria` | "Severe Weather Alert Watcher"            | "severe weather alert watcher"     |
 
 **`rainViewer.RADAR_I18N` is dead code** (new finding). `src/lib/rainViewer.ts:131` exports it with
 14 languages × 16 keys, and `grep -rn RADAR_I18N src` returns exactly one hit — the definition
 itself. Nothing imports it. `WeatherRadar.tsx` carries its own `RADAR_DICT_EN` / `RADAR_DICT_ALL`
 instead (lines 23–448), so 16 keys × 14 languages of carefully written translations sit unused. That
-also means the radar strings exist in *three* places, all with colliding bare key names
+also means the radar strings exist in _three_ places, all with colliding bare key names
 (`title`, `subtitle`, `moderate`) — `title` elsewhere means "Outdoor Activity & Lifestyle Planner".
 Delete `RADAR_I18N`, or make `WeatherRadar` the single owner; do not leave both.
 
@@ -256,12 +256,12 @@ maintainability and quality job, not an emergency patch.
 
 **Important limit on that sweep: it applies to the Fixed tree only. The root tree is worse.**
 
-| | Fixed tree | Root tree (committed HEAD) | Root tree (working) |
-|---|---|---|---|
-| `WeatherRadar.tsx` line count | 983 | 983 | **569** |
-| Radar translation approach | `useTranslation()` + inline `RADAR_DICT_*` | `useTranslation()` + inline `RADAR_DICT_*` | **`useTranslation("radar")`, no dict** |
-| `radar` namespace built by `i18n.ts`? | n/a (dict path) | n/a (dict path) | **No** (`grep -c radar src/lib/i18n.ts` = 0) |
-| Radar keys defined in any locale file? | — | — | **No** (21 of 24 checked keys) |
+|                                        | Fixed tree                                 | Root tree (committed HEAD)                 | Root tree (working)                          |
+| -------------------------------------- | ------------------------------------------ | ------------------------------------------ | -------------------------------------------- |
+| `WeatherRadar.tsx` line count          | 983                                        | 983                                        | **569**                                      |
+| Radar translation approach             | `useTranslation()` + inline `RADAR_DICT_*` | `useTranslation()` + inline `RADAR_DICT_*` | **`useTranslation("radar")`, no dict**       |
+| `radar` namespace built by `i18n.ts`?  | n/a (dict path)                            | n/a (dict path)                            | **No** (`grep -c radar src/lib/i18n.ts` = 0) |
+| Radar keys defined in any locale file? | —                                          | —                                          | **No** (21 of 24 checked keys)               |
 
 The root working tree has **un-fixed** the radar bug that HEAD already fixed. `git diff HEAD --
 src/components/WeatherRadar.tsx` shows it plainly — these lines were removed:
@@ -311,7 +311,7 @@ harness that reproduces `useTranslation()`'s `getFixedT` exactly (this is the on
    the `.ts`.
 
 4. **Retire `allLanguagesExtension` out of `i18n.ts`.** It is a 1,069-line data block inline in the
-   initialisation file and it is the *last* word for 185 keys per language. Move it to a locale
+   initialisation file and it is the _last_ word for 185 keys per language. Move it to a locale
    layer, then re-run the override audit to confirm zero keys are still overridden by a dictionary.
 
 5. **Namespace the three runtime dictionaries, or fold them in.** `WATCHER_I18N`, `ASTRONOMY_I18N`
@@ -323,7 +323,7 @@ harness that reproduces `useTranslation()`'s `getFixedT` exactly (this is the on
 
 6. **Fill the 83 English-only keys in `th` first, then the rest.** `th` is the primary audience and
    the outfit chips/gallery controls are the visible surfaces. Each new key must land in a
-   `NAMESPACE_KEY_MAP` namespace *and* the locale file — one without the other resolves as a raw
+   `NAMESPACE_KEY_MAP` namespace _and_ the locale file — one without the other resolves as a raw
    identifier.
 
 7. **Delete the 53 mapped-but-undefined keys from `NAMESPACE_KEY_MAP`, or define them.** Leaving
@@ -349,23 +349,23 @@ file (the M1 split collapsed it).
 
 ### CustomEvent inventory (15 events; 6 dispatch sites, 13 listen sites)
 
-| Event | Publishers | Subscribers | Status |
-|---|---|---|---|
-| `weather:pro-unlocked` | `monetization.ts`, `promoCodes.ts` | `useGallerySlots.ts`, `proStatus.ts`, `routes/gallery.tsx` | healthy |
-| `weather:notifications-enabled` | `useAlertNotifications.ts`, `AlertNotifications.tsx` | `useAlertConfig.ts` | healthy |
-| `weather:sky-theme-change` | `AppMenu.tsx` | `routes/index.tsx` | healthy |
-| `weather:card-style-change` | `AppMenu.tsx` | `WeatherView.tsx` | healthy |
-| `weather:mascot-changed` | `mascots.ts` | `CompanionModalBadge.tsx`, `WeatherMascot.tsx` | healthy |
-| `weather:custom-bg-change` | `wallpaperStorage.ts` | `routes/index.tsx` | healthy |
-| `weather:mascot-visibility-changed` | `mascots.ts` | `WeatherMascot.tsx` | healthy |
-| `weather:lang-change` | `LanguageSelector.tsx` | `LanguageSelector.tsx` (self) | self-only |
-| **`weather:sky-scheme-change`** | **none** | `routes/index.tsx:228` | **dead listener** |
-| **`weather:mascot-change`** | **none** | `CompanionModalBadge.tsx:22`, `WeatherMascot.tsx:51` | **dead listener** |
-| **`weather:mascot-visibility-change`** | **none** | `WeatherMascot.tsx:53` | **dead listener** |
-| **`weather:trigger-tier-thankyou`** | **none** | `routes/index.tsx:443` | **dead listener** |
-| **`weather:open-payment-modal`** | **none** | `AppMenu.tsx:134` | **dead listener** |
-| **`weather:cache-cleared`** | `storage.ts:421` | **none** | **dead dispatch** |
-| **`weather:ad-slot-bonus`** | `monetization.ts:583` | **none** | **dead dispatch** |
+| Event                                  | Publishers                                           | Subscribers                                                | Status            |
+| -------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | ----------------- |
+| `weather:pro-unlocked`                 | `monetization.ts`, `promoCodes.ts`                   | `useGallerySlots.ts`, `proStatus.ts`, `routes/gallery.tsx` | healthy           |
+| `weather:notifications-enabled`        | `useAlertNotifications.ts`, `AlertNotifications.tsx` | `useAlertConfig.ts`                                        | healthy           |
+| `weather:sky-theme-change`             | `AppMenu.tsx`                                        | `routes/index.tsx`                                         | healthy           |
+| `weather:card-style-change`            | `AppMenu.tsx`                                        | `WeatherView.tsx`                                          | healthy           |
+| `weather:mascot-changed`               | `mascots.ts`                                         | `CompanionModalBadge.tsx`, `WeatherMascot.tsx`             | healthy           |
+| `weather:custom-bg-change`             | `wallpaperStorage.ts`                                | `routes/index.tsx`                                         | healthy           |
+| `weather:mascot-visibility-changed`    | `mascots.ts`                                         | `WeatherMascot.tsx`                                        | healthy           |
+| `weather:lang-change`                  | `LanguageSelector.tsx`                               | `LanguageSelector.tsx` (self)                              | self-only         |
+| **`weather:sky-scheme-change`**        | **none**                                             | `routes/index.tsx:228`                                     | **dead listener** |
+| **`weather:mascot-change`**            | **none**                                             | `CompanionModalBadge.tsx:22`, `WeatherMascot.tsx:51`       | **dead listener** |
+| **`weather:mascot-visibility-change`** | **none**                                             | `WeatherMascot.tsx:53`                                     | **dead listener** |
+| **`weather:trigger-tier-thankyou`**    | **none**                                             | `routes/index.tsx:443`                                     | **dead listener** |
+| **`weather:open-payment-modal`**       | **none**                                             | `AppMenu.tsx:134`                                          | **dead listener** |
+| **`weather:cache-cleared`**            | `storage.ts:421`                                     | **none**                                                   | **dead dispatch** |
+| **`weather:ad-slot-bonus`**            | `monetization.ts:583`                                | **none**                                                   | **dead dispatch** |
 
 The three `-change` (no trailing `d`) listeners are legacy aliases for the `-changed` events and
 can never fire — `mascots.ts` dispatches `weather:mascot-changed`, but `CompanionModalBadge.tsx`
@@ -395,8 +395,8 @@ Fix the 5 dead listeners and 2 dead dispatches — rename the aliases to match t
 and either dispatch the missing events or delete the listeners. Delete the unused 24-key
 `STORAGE_KEYS` in `constants.ts` or make it the single registry and import it. Replace the 3
 literal ad-bonus reads/writes with the constant. Document the pattern in one paragraph in
-`AGENTS.md`: *lib module owns the key, dispatches `weather:<thing>-changed`, components subscribe;
-no app-level React Context by design.* That converts a working-but-undocumented convention into a
+`AGENTS.md`: _lib module owns the key, dispatches `weather:<thing>-changed`, components subscribe;
+no app-level React Context by design._ That converts a working-but-undocumented convention into a
 stated one, which is all M3 actually needs.
 
 ---
@@ -486,7 +486,6 @@ is a cheap way to make the test code obey the same rules as the app code:
 "test:types": "tsc -p verification/tsconfig.testcheck.json --noEmit"
 ```
 
-
 `accessibility.test.ts` is real axe-core, but two limitations matter. First, it runs axe against HTML
 strings the test itself writes (`container.innerHTML = '<img src="test.jpg" />'`), never against the
 app's actual components — so a green run says axe works, not that your UI passes. Second, **5 of its
@@ -527,14 +526,14 @@ with a translated level word, and `AlertBanner.tsx:21-22` has `role="alert"` +
 
 ### Real remaining gaps
 
-| Gap | Location | Severity |
-|---|---|---|
-| `WallpaperGallery.tsx` renders `role="dialog"` + `aria-modal="true"` (`:95-97`) with **no** `FocusTrap` | `src/components/WallpaperGallery.tsx` | Medium |
-| `RedeemPromoModal.tsx` full-screen overlay has **no** `role="dialog"`, no `aria-modal`, no trap | `src/components/RedeemPromoModal.tsx:54-62` | Medium |
-| Four unnamed icon-only close buttons (✕, no `aria-label`, no `title`) | `routes/index.tsx:516`, `PaymentModal.tsx:335`, `RedeemPromoModal.tsx:68`, `WeatherMascot.tsx:166` | Low–Medium |
-| GPS button is emoji-only with `title` but no `aria-label` — accessible name resolves via `title`, so axe passes but it is fragile | `routes/index.tsx:479` | Low |
-| Skip-link text is hardcoded English and sits outside `I18nextProvider` | `routes/__root.tsx:135` | Low |
-| `accessibility.test.ts` tests axe against inline HTML strings, never app components; 5 of its 24 tests have no assertion | `src/lib/accessibility.test.ts` | Medium (process) |
+| Gap                                                                                                                               | Location                                                                                           | Severity         |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------- |
+| `WallpaperGallery.tsx` renders `role="dialog"` + `aria-modal="true"` (`:95-97`) with **no** `FocusTrap`                           | `src/components/WallpaperGallery.tsx`                                                              | Medium           |
+| `RedeemPromoModal.tsx` full-screen overlay has **no** `role="dialog"`, no `aria-modal`, no trap                                   | `src/components/RedeemPromoModal.tsx:54-62`                                                        | Medium           |
+| Four unnamed icon-only close buttons (✕, no `aria-label`, no `title`)                                                             | `routes/index.tsx:516`, `PaymentModal.tsx:335`, `RedeemPromoModal.tsx:68`, `WeatherMascot.tsx:166` | Low–Medium       |
+| GPS button is emoji-only with `title` but no `aria-label` — accessible name resolves via `title`, so axe passes but it is fragile | `routes/index.tsx:479`                                                                             | Low              |
+| Skip-link text is hardcoded English and sits outside `I18nextProvider`                                                            | `routes/__root.tsx:135`                                                                            | Low              |
+| `accessibility.test.ts` tests axe against inline HTML strings, never app components; 5 of its 24 tests have no assertion          | `src/lib/accessibility.test.ts`                                                                    | Medium (process) |
 
 Two structural notes on `FocusTrap.tsx` itself: it attaches its keydown listener to `document`, so
 if two trapped dialogs are ever mounted at once they fight each other; and it does not apply
@@ -553,14 +552,14 @@ an i18n rule breach found while doing a11y, so it is worth fixing alongside the 
 
 The audit said "Only home page has Open Graph / Twitter meta; Gallery, Privacy pages missing" and
 pointed at `index.tsx:52-78`. In the current tree all three routes build complete `head()` blocks,
-and the home page is the *most* complete of them.
+and the home page is the _most_ complete of them.
 
-| Route | og:title | og:desc | og:type | og:url | og:image | og:site_name | twitter:card / title / desc | twitter:image | canonical | JSON-LD `@type`s |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `/` (`index.tsx`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ ✓ ✓ | ✓ | ✓ | WebApplication, Organization, Offer |
-| `/gallery` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ ✓ ✓ | ✓ | ✓ | WebPage, Organization, CreativeWork, ViewAction |
-| `/privacy` | ✓ | ✓ | ✓ | ✓ | **✗** | ✓ | ✓ ✓ ✓ | **✗** | ✓ | WebPage, Organization, CreativeWork |
-| `__root.tsx` | — | — | — | — | — | ✓ | — | — | — | (children supply their own) |
+| Route             | og:title | og:desc | og:type | og:url | og:image | og:site_name | twitter:card / title / desc | twitter:image | canonical | JSON-LD `@type`s                                |
+| ----------------- | -------- | ------- | ------- | ------ | -------- | ------------ | --------------------------- | ------------- | --------- | ----------------------------------------------- |
+| `/` (`index.tsx`) | ✓        | ✓       | ✓       | ✓      | ✓        | ✓            | ✓ ✓ ✓                       | ✓             | ✓         | WebApplication, Organization, Offer             |
+| `/gallery`        | ✓        | ✓       | ✓       | ✓      | ✓        | ✓            | ✓ ✓ ✓                       | ✓             | ✓         | WebPage, Organization, CreativeWork, ViewAction |
+| `/privacy`        | ✓        | ✓       | ✓       | ✓      | **✗**    | ✓            | ✓ ✓ ✓                       | **✗**         | ✓         | WebPage, Organization, CreativeWork             |
+| `__root.tsx`      | —        | —       | —       | —      | —        | ✓            | —                           | —             | —         | (children supply their own)                     |
 
 `public/robots.txt` and `public/sitemap.xml` both exist and cover exactly the three routes that
 actually exist, with the sitemap URLs matching `getCanonicalUrl`.
@@ -653,11 +652,11 @@ runs natively there; my run is evidence the suites genuinely pass rather than me
 
 **No application source file was modified.** Everything I added is verification tooling:
 
-| Path | Type |
-|---|---|
-| `Fixed/MEDIUM_PRIORITY_VERIFICATION.md` | this report |
-| `Fixed/my-weather-pal-2-main/verification/` | new folder — harness, tsconfigs, README |
-| `Fixed/my-weather-pal-2-main/.gitignore` | added one rule: `verification/out/` (generated output) |
+| Path                                        | Type                                                   |
+| ------------------------------------------- | ------------------------------------------------------ |
+| `Fixed/MEDIUM_PRIORITY_VERIFICATION.md`     | this report                                            |
+| `Fixed/my-weather-pal-2-main/verification/` | new folder — harness, tsconfigs, README                |
+| `Fixed/my-weather-pal-2-main/.gitignore`    | added one rule: `verification/out/` (generated output) |
 
 I made one mistake worth recording, because it is easy to repeat: while trying to make the bare
 specifier `vitest` resolve to my shim, I overwrote `node_modules/vitest/`. Deletion is blocked inside

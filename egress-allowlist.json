@@ -39,9 +39,7 @@
           "api.bigdatacloud.net",
           "tile.openstreetmap.org"
         ],
-        "ai_image_generation": [
-          "ai.gateway.lovable.dev"
-        ],
+        "ai_image_generation": ["ai.gateway.lovable.dev"],
         "content_and_media": [
           "images.unsplash.com",
           "upload.wikimedia.org",
@@ -54,18 +52,9 @@
           "pay.google.com",
           "buymeacoffee.com"
         ],
-        "seo_and_structured_data": [
-          "schema.org"
-        ],
-        "own_domain": [
-          "myweatherpal.app",
-          "my-weather-pal.cdn.cloudflare.net"
-        ],
-        "cdn_and_fonts": [
-          "cdn.jsdelivr.net",
-          "fonts.googleapis.com",
-          "fonts.gstatic.com"
-        ]
+        "seo_and_structured_data": ["schema.org"],
+        "own_domain": ["myweatherpal.app", "my-weather-pal.cdn.cloudflare.net"],
+        "cdn_and_fonts": ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"]
       }
     }
   }

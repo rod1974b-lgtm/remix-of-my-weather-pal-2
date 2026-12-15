@@ -167,7 +167,9 @@ try {
   if (defects.length || endDepth !== 0) {
     console.log("[sim] REFUSING TO SIMULATE: cmd.exe and this harness disagree about where the");
     console.log("[sim]         blocks end, so a PASS from here would be meaningless.");
-    console.log("[sim]         cmd counts parentheses across lines; this harness matches a lone ')' line.");
+    console.log(
+      "[sim]         cmd counts parentheses across lines; this harness matches a lone ')' line.",
+    );
     console.log(`[sim] ${defects.length} paren-in-block defect(s):`);
     for (const d of defects) {
       console.log(`[sim]      line ${d.line}: ${d.note}`);

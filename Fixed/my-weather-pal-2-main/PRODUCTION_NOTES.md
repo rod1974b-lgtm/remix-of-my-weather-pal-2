@@ -12,27 +12,29 @@ When continuing development on this project using **Lovable AI**, avoid vague or
 
 ### 🎯 Prompt Copy/Paste Cheatsheet
 
-| Task Goal | ❌ Bad Prompt | ✅ Effective Lovable Prompt |
-| :--- | :--- | :--- |
-| **Component Refactoring** | "Fix the weather component" | `"Split WeatherView.tsx into separate modular components: WeatherHero, HourlyForecastStrip, DailyForecast, and Modals. Keep all state management in WeatherView and pass typed props."` |
-| **Translation Clean-up** | "Clean up translations" | `"Create a shared i18n namespace system to eliminate duplicate translation dictionaries between alertTranslations.ts, OutdoorActivityPlanner.tsx, and locales/en.json."` |
-| **Performance Optimization** | "Make it faster" | `"Add React.lazy() and Suspense for all modal components (AiGalleryModal, PaymentModal, WeatherGuideModal, WeatherPostcardModal) to shrink the initial bundle size."` |
-| **Storage & Cache Fixes** | "Fix cache issues" | `"Implement localStorage quota monitoring with user-facing storage indicator and cache clearing function in AppMenu.tsx. Store large wallpaper assets in IndexedDB."` |
-| **Unit Testing** | "Add tests" | `"Add Vitest unit tests for weather.ts (fetchWeather, caching, normalization), monetization.ts (unlockTierDirectly, processPaymentReturnParams), and astronomy.ts using Vitest."` |
-| **Environment URLs** | "Fix hardcoded URLs" | `"Replace hardcoded production origins in monetization.ts with import.meta.env.VITE_APP_URL and window.location.origin fallbacks."` |
-| **Error Boundaries** | "Fix crashes" | `"Wrap WeatherView, OutdoorActivityPlanner, and WeatherAlertWatcher in React ErrorBoundary components so a failure in one section doesn't crash the entire app."` |
-| **CI/CD Setup** | "Add CI" | `"Create a GitHub Actions workflow (.github/workflows/ci.yml) that runs tsc --noEmit, eslint, vitest, and vite build on every push."` |
+| Task Goal                    | ❌ Bad Prompt               | ✅ Effective Lovable Prompt                                                                                                                                                             |
+| :--------------------------- | :-------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Component Refactoring**    | "Fix the weather component" | `"Split WeatherView.tsx into separate modular components: WeatherHero, HourlyForecastStrip, DailyForecast, and Modals. Keep all state management in WeatherView and pass typed props."` |
+| **Translation Clean-up**     | "Clean up translations"     | `"Create a shared i18n namespace system to eliminate duplicate translation dictionaries between alertTranslations.ts, OutdoorActivityPlanner.tsx, and locales/en.json."`                |
+| **Performance Optimization** | "Make it faster"            | `"Add React.lazy() and Suspense for all modal components (AiGalleryModal, PaymentModal, WeatherGuideModal, WeatherPostcardModal) to shrink the initial bundle size."`                   |
+| **Storage & Cache Fixes**    | "Fix cache issues"          | `"Implement localStorage quota monitoring with user-facing storage indicator and cache clearing function in AppMenu.tsx. Store large wallpaper assets in IndexedDB."`                   |
+| **Unit Testing**             | "Add tests"                 | `"Add Vitest unit tests for weather.ts (fetchWeather, caching, normalization), monetization.ts (unlockTierDirectly, processPaymentReturnParams), and astronomy.ts using Vitest."`       |
+| **Environment URLs**         | "Fix hardcoded URLs"        | `"Replace hardcoded production origins in monetization.ts with import.meta.env.VITE_APP_URL and window.location.origin fallbacks."`                                                     |
+| **Error Boundaries**         | "Fix crashes"               | `"Wrap WeatherView, OutdoorActivityPlanner, and WeatherAlertWatcher in React ErrorBoundary components so a failure in one section doesn't crash the entire app."`                       |
+| **CI/CD Setup**              | "Add CI"                    | `"Create a GitHub Actions workflow (.github/workflows/ci.yml) that runs tsc --noEmit, eslint, vitest, and vite build on every push."`                                                   |
 
 ---
 
 ## 🔒 PROTECTED AREAS & ARCHITECTURE RULES
 
 ### 1. AI Gallery
+
 - **Rule:** Do NOT rewrite `src/components/AIGallery.tsx` or `AiGalleryModal.tsx` logic without explicit intent.
 - **Data Source:** Gallery image URLs, filters, and grid logic must remain intact.
 - **If adding features:** Read the gallery data; do not rewrite or replace it.
 
 ### 2. Translations & Internationalization (14 Languages)
+
 - **Supported Locales:** `en`, `th`, `es`, `ja`, `zh`, `hi`, `fr`, `de`, `pt`, `ru`, `ar`, `ko`, `id`, `vi`.
 - **RTL Support:** `ar` (Arabic) uses Right-to-Left layout. Controlled dynamically via `getDir(lang)` in `__root.tsx`.
 - **Rules:**
@@ -42,6 +44,7 @@ When continuing development on this project using **Lovable AI**, avoid vague or
   - **NEVER** use external runtime translation widgets. Translations must originate from committed locale files.
 
 ### 3. Client-Side & Privacy First Architecture
+
 - No accounts, no user tracking, no backend database.
 - Weather fetching uses Open-Meteo client-side APIs (`api.open-meteo.com` and `air-quality-api.open-meteo.com`).
 - Geocoding uses `geocoding-api.open-meteo.com` and Photon/Komoot (`photon.komoot.io`).
@@ -85,6 +88,7 @@ VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID=your_gateway_merchant_id_here
 Before deploying to production, execute the following commands and verification steps:
 
 ### 1. Build Verification
+
 ```bash
 # 1. Install dependencies
 npm install --legacy-peer-deps
@@ -106,6 +110,7 @@ npm run preview
 ```
 
 ### 2. Critical Pre-Deploy Fixes Verified
+
 - [x] **C1: TypeScript Type Safety:** Run `npx tsc --noEmit` locally.
 - [x] **C2: Environment Variables:** `VITE_APP_URL` configured dynamically via `getAppOrigin()`.
 - [x] **C3: Google Pay Config:** Real merchant credentials supplied via env vars (fallback gracefully redirects to Buy Me a Coffee in web preview).
@@ -118,17 +123,17 @@ npm run preview
 
 The following files and build artifacts are temporary or non-source files that can be safely removed prior to archiving or repository cleanup:
 
-| File / Folder Path | Type | Reason for Cleanup |
-| :--- | :--- | :--- |
-| `public/sw.js` | Legacy File | Unregistered dynamically by `__root.tsx` to prevent stale offline caching. |
-| `FINAL_ROOT_BEER_*.zip` | Archive | Temporary zip artifact from asset bundle. |
-| `wpl-hashes-*.txt`, `wpl-private-*.txt` | Text Files | Generated offline hash lists for promo verification. |
-| `Final-Hash-List-Generator.html` | HTML Tool | Offline generator script used during initial setup. |
-| `MWP.txt` / `checklist.txt` | Text Files | Empty notes files. |
-| `median-env-setup.txt` | Documentation | Local Android native builder setup notes. |
-| `push-ci-cd.bat` | Script | Windows batch script replaced by standard git workflow/GitHub Actions. |
-| `Fixed/.output/` | Build Folder | Temporary Nitro build artifact. |
-| `modelcast_ratchaburi_dargon_jar.png` | Duplicate Image | Typo duplicate of `modelcast_ratchaburi_dragon_jar.png`. |
+| File / Folder Path                      | Type            | Reason for Cleanup                                                         |
+| :-------------------------------------- | :-------------- | :------------------------------------------------------------------------- |
+| `public/sw.js`                          | Legacy File     | Unregistered dynamically by `__root.tsx` to prevent stale offline caching. |
+| `FINAL_ROOT_BEER_*.zip`                 | Archive         | Temporary zip artifact from asset bundle.                                  |
+| `wpl-hashes-*.txt`, `wpl-private-*.txt` | Text Files      | Generated offline hash lists for promo verification.                       |
+| `Final-Hash-List-Generator.html`        | HTML Tool       | Offline generator script used during initial setup.                        |
+| `MWP.txt` / `checklist.txt`             | Text Files      | Empty notes files.                                                         |
+| `median-env-setup.txt`                  | Documentation   | Local Android native builder setup notes.                                  |
+| `push-ci-cd.bat`                        | Script          | Windows batch script replaced by standard git workflow/GitHub Actions.     |
+| `Fixed/.output/`                        | Build Folder    | Temporary Nitro build artifact.                                            |
+| `modelcast_ratchaburi_dargon_jar.png`   | Duplicate Image | Typo duplicate of `modelcast_ratchaburi_dragon_jar.png`.                   |
 
 ---
 
@@ -136,14 +141,15 @@ The following files and build artifacts are temporary or non-source files that c
 
 The app contains a 4-tier supporter system ("Buy Me a Root Beer") designed for zero-backend operation:
 
-| Tier ID | Name | Price | Perks | Duration |
-| :--- | :--- | :--- | :--- | :--- |
-| `small_root_beer_tier` | Small Root Beer | $1.00 | 2 Custom Wallpaper Slots | Permanent slots (Ads on) |
-| `medium_root_beer_tier` | Medium Root Beer | $3.00 | 4 Custom Wallpaper Slots + 30 Days Ad-Free | 30 Days Ad-Free |
-| `large_root_beer_tier` | Large Root Beer | $5.00 | 6 Custom Wallpaper Slots + 365 Days Ad-Free | 365 Days Ad-Free |
-| `party_pack_root_beer_tier` | Party Pack | $10.00 | Unlimited Slots + Ad-Free Forever + Supporter Badge | Permanent Ad-Free |
+| Tier ID                     | Name             | Price  | Perks                                               | Duration                 |
+| :-------------------------- | :--------------- | :----- | :-------------------------------------------------- | :----------------------- |
+| `small_root_beer_tier`      | Small Root Beer  | $1.00  | 2 Custom Wallpaper Slots                            | Permanent slots (Ads on) |
+| `medium_root_beer_tier`     | Medium Root Beer | $3.00  | 4 Custom Wallpaper Slots + 30 Days Ad-Free          | 30 Days Ad-Free          |
+| `large_root_beer_tier`      | Large Root Beer  | $5.00  | 6 Custom Wallpaper Slots + 365 Days Ad-Free         | 365 Days Ad-Free         |
+| `party_pack_root_beer_tier` | Party Pack       | $10.00 | Unlimited Slots + Ad-Free Forever + Supporter Badge | Permanent Ad-Free        |
 
 ### Payment Providers Supported:
+
 1. **Buy Me a Coffee:** Opens tier-specific URL (`bmacExtraUrl`).
 2. **PayPal:** Standard Web Accept with `cmd=_xclick` and dynamic return parameters (`?tier={id}&paid=true`).
 3. **Google Pay:** PaymentRequest API with test/production environment toggle.

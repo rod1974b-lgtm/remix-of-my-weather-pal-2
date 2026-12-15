@@ -1,11 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { createHash } from "node:crypto";
-import {
-  computeCodeHash,
-  verifyPromoCode,
-  claimPromoCode,
-  VALID_CODE_HASHES,
-} from "./promoCodes";
+import { computeCodeHash, verifyPromoCode, claimPromoCode, VALID_CODE_HASHES } from "./promoCodes";
 import { getDonationReceipts } from "./monetization";
 import { readProPackage } from "./proStatus";
 
@@ -129,9 +124,7 @@ describe("promoCodes module", () => {
 
       const result = await verifyPromoCode(code, "Medium Root Beer");
       expect(result.valid).toBe(false);
-      expect(result.message).toContain(
-        "This code is for Small Root Beer, not Medium Root Beer.",
-      );
+      expect(result.message).toContain("This code is for Small Root Beer, not Medium Root Beer.");
     });
 
     it("detects already-claimed codes", async () => {
@@ -152,17 +145,11 @@ describe("promoCodes module", () => {
       const result = await claimPromoCode(code);
       expect(result.success).toBe(true);
       expect(result.message).toContain("Party Pack Root Beer unlocked");
-      expect(localStorage.getItem(`weather:claimed_code:${hashOf(code)}`)).toBe(
-        "true",
-      );
+      expect(localStorage.getItem(`weather:claimed_code:${hashOf(code)}`)).toBe("true");
 
       // The grant is the shared one now, so the keys every other reader uses are set.
-      expect(localStorage.getItem("weather:pro_tier_id")).toBe(
-        "party_pack_root_beer_tier",
-      );
-      expect(
-        localStorage.getItem("weather:monetization:party_pack_root_beer_tier"),
-      ).toBe("true");
+      expect(localStorage.getItem("weather:pro_tier_id")).toBe("party_pack_root_beer_tier");
+      expect(localStorage.getItem("weather:monetization:party_pack_root_beer_tier")).toBe("true");
       expect(localStorage.getItem("weather:adfree")).toBe("true");
 
       // Second claim of same code must fail
@@ -242,11 +229,7 @@ describe("promoCodes module", () => {
       // Nothing was granted, and the code is not marked used.
       expect(getDonationReceipts()).toHaveLength(0);
       expect(localStorage.getItem("weather:pro_tier_id")).toBeNull();
-      expect(
-        localStorage.getItem(
-          `weather:claimed_code:${hashOf("HARNESS-BADTIER")}`,
-        ),
-      ).toBeNull();
+      expect(localStorage.getItem(`weather:claimed_code:${hashOf("HARNESS-BADTIER")}`)).toBeNull();
     });
   });
 });

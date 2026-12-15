@@ -1,24 +1,20 @@
 // Generated PWA Service Worker for My Weather Pal
 // This file is auto-generated - do not edit manually
 
-const CACHE_NAME = 'weather-pal-v1';
-const PRECACHE_URLS = [
-  '/',
-  '/favicon.ico',
-  '/manifest.json',
-];
+const CACHE_NAME = "weather-pal-v1";
+const PRECACHE_URLS = ["/", "/favicon.ico", "/manifest.json"];
 
-self.addEventListener('install', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(PRECACHE_URLS);
-    })
+    }),
   );
   // Skip waiting so the installed SW becomes the active SW
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
@@ -26,31 +22,31 @@ self.addEventListener('activate', (event) => {
           if (cache !== CACHE_NAME) {
             return caches.delete(cache);
           }
-        })
+        }),
       );
-    })
+    }),
   );
   // Claim all clients so the SW controls the page immediately
   self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener("fetch", (event) => {
   // Skip non-GET requests
-  if (event.request.method !== 'GET') {
+  if (event.request.method !== "GET") {
     return;
   }
 
   // Skip full device requests
-  if (event.request.url.includes('__system_promise')) {
+  if (event.request.url.includes("__system_promise")) {
     return;
   }
 
   // For navigation requests, serve the shell
-  if (event.request.mode === 'navigate') {
+  if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request).catch(() => {
-        return caches.match('/');
-      })
+        return caches.match("/");
+      }),
     );
     return;
   }
@@ -59,7 +55,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   // Skip cross-origin requests we don't control
-  if (!url.origin.startsWith('http')) {
+  if (!url.origin.startsWith("http")) {
     event.respondWith(fetch(event.request));
     return;
   }
@@ -73,7 +69,7 @@ self.addEventListener('fetch', (event) => {
         }
         return fetch(event.request).then((fetchResponse) => {
           // Don't cache if not a valid response
-          if (!fetchResponse || fetchResponse.status !== 200 || fetchResponse.type !== 'basic') {
+          if (!fetchResponse || fetchResponse.status !== 200 || fetchResponse.type !== "basic") {
             return fetchResponse;
           }
           const responseToCache = fetchResponse.clone();
@@ -82,18 +78,18 @@ self.addEventListener('fetch', (event) => {
           });
           return fetchResponse;
         });
-      })
+      }),
     );
     return;
   }
 
   // API requests: stale-while-revalidate
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/')) {
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/.well-known/")) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         const promiseFetch = fetch(event.request).then((fetchResponse) => {
           // Update the cache
-          if (fetchResponse && fetchResponse.status === 200 && fetchResponse.type === 'basic') {
+          if (fetchResponse && fetchResponse.status === 200 && fetchResponse.type === "basic") {
             const responseToCache = fetchResponse.clone();
             const cacheDelete = caches.open(CACHE_NAME).then((cache) => {
               cache.put(event.request, responseToCache);
@@ -103,10 +99,12 @@ self.addEventListener('fetch', (event) => {
           return fetchResponse;
         });
 
-        return Promise.all([promiseFetch, cachedResponse]).then(([fetchResponse, cachedResponse]) => {
-          return fetchResponse || cachedResponse;
-        });
-      })
+        return Promise.all([promiseFetch, cachedResponse]).then(
+          ([fetchResponse, cachedResponse]) => {
+            return fetchResponse || cachedResponse;
+          },
+        );
+      }),
     );
     return;
   }
@@ -115,6 +113,6 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request).catch(() => {
       return caches.match(event.request);
-    })
+    }),
   );
 });

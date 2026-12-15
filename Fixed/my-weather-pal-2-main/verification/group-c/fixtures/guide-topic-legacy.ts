@@ -13,15 +13,7 @@ import { useTranslation } from "react-i18next";
 // whose include list holds only fixtures/**, so an `@/components/...` import would
 // not resolve. The ids are the ones in src/components/WeatherGuideTypes.ts.
 type GuideTopic =
-  | "all"
-  | "icons"
-  | "astronomy"
-  | "uv"
-  | "aqi"
-  | "pressure"
-  | "humidity"
-  | "wind"
-  | "conditions";
+  "all" | "icons" | "astronomy" | "uv" | "aqi" | "pressure" | "humidity" | "wind" | "conditions";
 
 export function useGuideTopicLegacy(
   isOpen: boolean,

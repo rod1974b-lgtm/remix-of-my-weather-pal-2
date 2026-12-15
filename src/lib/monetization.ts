@@ -149,7 +149,9 @@ export const ROOT_BEER_TIERS = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE;
  * Returns null for an unknown id — callers must then fall back to the English
  * data field rather than guessing a tier.
  */
-export function tierKeySuffix(tierId: string | null | undefined): "small" | "medium" | "large" | "party_pack" | null {
+export function tierKeySuffix(
+  tierId: string | null | undefined,
+): "small" | "medium" | "large" | "party_pack" | null {
   switch (tierId) {
     case "small_root_beer_tier":
       return "small";
@@ -211,8 +213,7 @@ export const TIER_PAYMENT_CONFIG: Record<string, TierPaymentConfigItem> = {
     adFreeDays: null,
     adFreeDesc: "Ads off forever",
     plan: "tier_party_pack",
-    bmacExtraUrl:
-      "https://buymeacoffee.com/rod1974b/?extra=party-pack-root-beer",
+    bmacExtraUrl: "https://buymeacoffee.com/rod1974b/?extra=party-pack-root-beer",
   },
 };
 
@@ -268,9 +269,7 @@ export const TIER_SLOT_LADDER = { small: 3, medium: 6, large: 10 } as const;
  * Returns null for anything unresolvable - callers must treat null as "no paid
  * entitlement", not as a default tier.
  */
-export function slotsForTierId(
-  tierId: string | null | undefined,
-): number | "Unlimited" | null {
+export function slotsForTierId(tierId: string | null | undefined): number | "Unlimited" | null {
   const id = resolveTierId(tierId ?? undefined);
   if (!id) return null;
   if (id === "small_root_beer_tier") return TIER_SLOT_LADDER.small;
@@ -317,18 +316,12 @@ export function getActiveAdSlotGrants(): Record<number, number> {
     const raw = localStorage.getItem(STORAGE_KEYS.GALLERY_AD_SLOT_BONUS);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
-      return {};
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
     const now = Date.now();
     const out: Record<number, number> = {};
     for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
       const idx = Number(k);
-      if (
-        !Number.isInteger(idx) ||
-        idx < 0 ||
-        typeof v !== "number" ||
-        !Number.isFinite(v)
-      ) {
+      if (!Number.isInteger(idx) || idx < 0 || typeof v !== "number" || !Number.isFinite(v)) {
         continue;
       }
       if (now - v < 24 * 60 * 60 * 1000) out[idx] = v;
@@ -346,10 +339,7 @@ export function grantAdSlotBonus(slotIndex: number): Record<number, number> {
   if (!AD_UNLOCKABLE_SLOT_INDEXES.includes(slotIndex as 1 | 2)) return current;
   current[slotIndex] = Date.now();
   try {
-    localStorage.setItem(
-      STORAGE_KEYS.GALLERY_AD_SLOT_BONUS,
-      JSON.stringify(current),
-    );
+    localStorage.setItem(STORAGE_KEYS.GALLERY_AD_SLOT_BONUS, JSON.stringify(current));
     window.dispatchEvent(
       new CustomEvent("weather:ad-slot-bonus", {
         detail: { slotIndex, timestamp: Date.now() },
@@ -393,16 +383,11 @@ export function resolveTierId(raw: string | null | undefined): string | null {
   // "small-root-beer" / "tier_small" / "tier_large_root_beer" -> "smallrootbeer" / "tiersmall"
   const squashed = lower.replace(/[^a-z0-9]/g, "");
   for (const tier of ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE) {
-    if (
-      tier.id.toLowerCase() === lower ||
-      tier.productId.toLowerCase() === lower
-    ) {
+    if (tier.id.toLowerCase() === lower || tier.productId.toLowerCase() === lower) {
       return tier.id;
     }
     const idSquashed = tier.id.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const productSquashed = tier.productId
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
+    const productSquashed = tier.productId.toLowerCase().replace(/[^a-z0-9]/g, "");
     // A slug must equal one of them outright, or be a unique prefix of exactly one
     // ("tier_small" is a prefix of "tiersmall" but of nothing else). Prefix matching
     // is only accepted when it is unambiguous, so "tier" alone cannot pick a tier.
@@ -412,9 +397,7 @@ export function resolveTierId(raw: string | null | undefined): string | null {
   }
   const prefixMatches = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.filter((tier) => {
     const idSquashed = tier.id.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const productSquashed = tier.productId
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
+    const productSquashed = tier.productId.toLowerCase().replace(/[^a-z0-9]/g, "");
     return (
       squashed.length >= 4 &&
       (idSquashed.startsWith(squashed) || productSquashed.startsWith(squashed))
@@ -425,8 +408,7 @@ export function resolveTierId(raw: string | null | undefined): string | null {
   return onlyMatch ? onlyMatch.id : null;
 }
 
-export type DonationProvider =
-  "googlepay" | "buymeacoffee" | "paypal" | "stripe" | "kofi";
+export type DonationProvider = "googlepay" | "buymeacoffee" | "paypal" | "stripe" | "kofi";
 
 export const DONATION_CONFIG = {
   payPalBusinessEmail: "rod1974b@gmail.com",
@@ -483,10 +465,7 @@ export function getPayPalUrl(tierId: string): string {
   return `https://www.paypal.com/cgi-bin/webscr?${params.toString()}`;
 }
 
-export const getDonationUrl = (
-  tierId: string,
-  provider: DonationProvider,
-): string => {
+export const getDonationUrl = (tierId: string, provider: DonationProvider): string => {
   if (provider === "buymeacoffee") {
     return getBuyMeACoffeeUrl(tierId);
   }
@@ -503,18 +482,12 @@ export const getDonationUrl = (
  * restored after the page reloads without letting a plain focus event create
  * one (see components/PaymentModal.tsx).
  */
-export const setPendingDonationTier = (
-  tierId: string,
-  checkoutOpened = false,
-): boolean => {
+export const setPendingDonationTier = (tierId: string, checkoutOpened = false): boolean => {
   if (typeof window === "undefined") return false;
   try {
     localStorage.setItem(STORAGE_KEYS.PENDING_DONATION_TIER, tierId);
     if (checkoutOpened) {
-      localStorage.setItem(
-        STORAGE_KEYS.PENDING_DONATION_OPENED_AT,
-        String(Date.now()),
-      );
+      localStorage.setItem(STORAGE_KEYS.PENDING_DONATION_OPENED_AT, String(Date.now()));
     }
     return true;
   } catch {
@@ -558,10 +531,7 @@ export const clearPendingDonationTier = () => {
 export const isThankYouBackgroundUnlocked = (tierId: string): boolean => {
   if (typeof window === "undefined") return false;
   try {
-    return (
-      localStorage.getItem(`${STORAGE_KEYS.THANKYOU_BG_PREFIX}${tierId}`) ===
-      "true"
-    );
+    return localStorage.getItem(`${STORAGE_KEYS.THANKYOU_BG_PREFIX}${tierId}`) === "true";
   } catch {
     return false;
   }
@@ -584,17 +554,9 @@ export const getPaidTier = (): string | null => {
     const directTier = localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID);
     if (directTier && isValidTierId(directTier)) return directTier;
 
-    for (
-      let i = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1;
-      i >= 0;
-      i--
-    ) {
+    for (let i = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1; i >= 0; i--) {
       const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[i]!;
-      if (
-        localStorage.getItem(
-          `${STORAGE_KEYS.MONETIZATION_PREFIX}${tier.id}`,
-        ) === "true"
-      ) {
+      if (localStorage.getItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${tier.id}`) === "true") {
         return tier.id;
       }
     }
@@ -716,10 +678,7 @@ export function unlockTierDirectly(
     localStorage.setItem(STORAGE_KEYS.PRO_TIER_ID, cfg.id);
     // Written from the ladder, not from whatever the caller's record said, and read
     // back through slotsForTierId() - see "the slot authority" above.
-    localStorage.setItem(
-      STORAGE_KEYS.PRO_SLOTS,
-      String(slotsForTierId(cfg.id) ?? cfg.slots),
-    );
+    localStorage.setItem(STORAGE_KEYS.PRO_SLOTS, String(slotsForTierId(cfg.id) ?? cfg.slots));
     // Stale lifetime flag from a previous Party Pack grant would otherwise keep a
     // Medium/Small package looking ad-free forever.
     localStorage.removeItem("weather:pro_lifetime");
@@ -745,10 +704,7 @@ export function unlockTierDirectly(
       localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
     }
 
-    localStorage.setItem(
-      `${STORAGE_KEYS.MONETIZATION_PREFIX}${cfg.id}`,
-      "true",
-    );
+    localStorage.setItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${cfg.id}`, "true");
     saveThankYouBackgroundForever(cfg.id);
 
     // E1: every granted tier is written to the local receipt ledger, together
@@ -756,11 +712,7 @@ export function unlockTierDirectly(
     // means the provider's own redirect carried the paid flag, "self_reported"
     // means the user pressed the confirm button in the modal, and "promo_code"
     // means a voucher was redeemed (claimPromoCode in promoCodes.ts).
-    recordDonationReceipt(
-      cfg.id,
-      grant.provider ?? "unknown",
-      grant.method ?? "self_reported",
-    );
+    recordDonationReceipt(cfg.id, grant.provider ?? "unknown", grant.method ?? "self_reported");
 
     window.dispatchEvent(
       new CustomEvent("weather:pro-unlocked", {
@@ -810,11 +762,7 @@ export const DONATION_PROVIDERS = [
 
 export type DonationProviderName = (typeof DONATION_PROVIDERS)[number];
 
-export const DONATION_METHODS = [
-  "url_return",
-  "self_reported",
-  "promo_code",
-] as const;
+export const DONATION_METHODS = ["url_return", "self_reported", "promo_code"] as const;
 export type DonationMethod = (typeof DONATION_METHODS)[number];
 
 /**
@@ -838,16 +786,12 @@ export interface DonationReceipt {
 const MAX_RECEIPTS = 20;
 
 function isValidDonationReceipt(value: unknown): boolean {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return false;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   // Partial<DonationReceipt> rather than Record<string, unknown>: with
   // noPropertyAccessFromIndexSignature the dotted reads below would be errors.
   const r = value as Partial<DonationReceipt>;
   if (!isValidTierId(r.tierId)) return false;
-  if (
-    typeof r.provider !== "string" ||
-    !DONATION_PROVIDERS.includes(r.provider)
-  ) {
+  if (typeof r.provider !== "string" || !DONATION_PROVIDERS.includes(r.provider)) {
     return false;
   }
   if (typeof r.method !== "string" || !DONATION_METHODS.includes(r.method)) {
@@ -925,9 +869,7 @@ export const processPaymentReturnParams = (
 ): ProcessPaymentReturnResult => {
   try {
     const params =
-      typeof searchParams === "string"
-        ? new URLSearchParams(searchParams)
-        : searchParams;
+      typeof searchParams === "string" ? new URLSearchParams(searchParams) : searchParams;
 
     const status = (
       params.get("status") ||
@@ -941,10 +883,7 @@ export const processPaymentReturnParams = (
       return { success: false, error: "cancelled" };
     }
 
-    const isPaid =
-      params.get("paid") === "true" ||
-      status === "completed" ||
-      status === "success";
+    const isPaid = params.get("paid") === "true" || status === "completed" || status === "success";
 
     if (!isPaid) {
       return { success: false, error: "no_payment" };
@@ -1022,13 +961,9 @@ export async function purchaseViaGooglePay(
     setPendingDonationTier(tierId, true);
 
     // Check if Google Pay is properly configured
-    const googlePayMerchantId = import.meta.env?.[
-      "VITE_GOOGLE_PAY_MERCHANT_ID"
-    ];
+    const googlePayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_MERCHANT_ID"];
     const googlePayGateway = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY"];
-    const googlePayGatewayMerchantId = import.meta.env?.[
-      "VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"
-    ];
+    const googlePayGatewayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"];
 
     // Check if we have real Google Pay credentials (not placeholder values)
     const isGooglePayConfigured =
@@ -1039,18 +974,11 @@ export async function purchaseViaGooglePay(
       googlePayGatewayMerchantId &&
       googlePayGatewayMerchantId !== "your_gateway_merchant_id_here";
 
-    if (
-      isGooglePayConfigured &&
-      typeof window !== "undefined" &&
-      "PaymentRequest" in window
-    ) {
+    if (isGooglePayConfigured && typeof window !== "undefined" && "PaymentRequest" in window) {
       // Real Google Pay implementation would go here
       // For now, fall back to Buy Me a Coffee as PaymentRequest API is deprecated
       // TODO: Implement actual Google Pay API integration when needed
-      console.log(
-        "Google Pay configured but using fallback. Merchant:",
-        googlePayMerchantId,
-      );
+      console.log("Google Pay configured but using fallback. Merchant:", googlePayMerchantId);
     }
 
     // Fallback to Buy Me a Coffee (current working implementation)
@@ -1070,9 +998,7 @@ export function triggerAdSlotBonus(): void {
   if (typeof window === "undefined") return;
   const now = Date.now();
   localStorage.setItem(STORAGE_KEYS.GALLERY_AD_BONUS_TIME, String(now));
-  window.dispatchEvent(
-    new CustomEvent("weather:ad-slot-bonus", { detail: { timestamp: now } }),
-  );
+  window.dispatchEvent(new CustomEvent("weather:ad-slot-bonus", { detail: { timestamp: now } }));
 }
 
 export function hasActiveAdSlotBonus(): boolean {
@@ -1097,15 +1023,10 @@ interface MedianAdResult {
 }
 interface MedianBridge {
   iap?: {
-    purchase: (opts: {
-      productId: string;
-      callback: (res: MedianPurchaseResult) => void;
-    }) => void;
+    purchase: (opts: { productId: string; callback: (res: MedianPurchaseResult) => void }) => void;
   };
   admob?: {
-    showRewardVideo: (opts: {
-      callback: (res: MedianAdResult) => void;
-    }) => void;
+    showRewardVideo: (opts: { callback: (res: MedianAdResult) => void }) => void;
   };
 }
 interface BridgedWindow extends Window {
@@ -1125,8 +1046,7 @@ function toError(err: unknown, fallback: string): Error {
   return err instanceof Error ? err : new Error(fallback);
 }
 
-export const isMedianAndroidApp = (): boolean =>
-  getMedianBridge() !== undefined;
+export const isMedianAndroidApp = (): boolean => getMedianBridge() !== undefined;
 
 export const purchaseTierViaGooglePlay = (
   productId: string,
@@ -1135,9 +1055,7 @@ export const purchaseTierViaGooglePlay = (
 ) => {
   const median = getMedianBridge();
   if (!median?.iap) {
-    onError(
-      new Error("In-app purchases are only available in the Android app"),
-    );
+    onError(new Error("In-app purchases are only available in the Android app"));
     return;
   }
   try {
@@ -1153,10 +1071,7 @@ export const purchaseTierViaGooglePlay = (
   }
 };
 
-export const showRewardedAdViaMedian = (
-  onRewarded: () => void,
-  onError: (err: Error) => void,
-) => {
+export const showRewardedAdViaMedian = (onRewarded: () => void, onError: (err: Error) => void) => {
   const median = getMedianBridge();
   if (!median?.admob) {
     onError(new Error("Rewarded ads are only available in the mobile app"));

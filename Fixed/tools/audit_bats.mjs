@@ -27,7 +27,9 @@ try {
 } catch (e) {
   console.log("ERROR: could not load paren_check.mjs - " + e.message);
   console.log("       Without it this audit cannot see paren-in-block defects, which is the class");
-  console.log("       of bug that made cmd.exe abort VERIFY_ROOT.bat at stage [1b/8] on 2026-12-11.");
+  console.log(
+    "       of bug that made cmd.exe abort VERIFY_ROOT.bat at stage [1b/8] on 2026-12-11.",
+  );
   process.exit(1);
 }
 

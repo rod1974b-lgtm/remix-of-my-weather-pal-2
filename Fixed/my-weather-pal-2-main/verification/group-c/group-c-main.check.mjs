@@ -85,7 +85,13 @@ function GalleryHost() {
     isOpen: true,
     onClose: () => {},
     cityName: "Bangkok",
-    currentWeather: { temp: 31, weatherCode: 61, description: "Light rain", windSpeed: 12, humidity: 78 },
+    currentWeather: {
+      temp: 31,
+      weatherCode: 61,
+      description: "Light rain",
+      windSpeed: 12,
+      humidity: 78,
+    },
     currentPlace: { name: "Bangkok", country: "Thailand", lat: 13.75, lon: 100.5 },
     onOpenPaymentModal: () => {},
   });
@@ -238,7 +244,9 @@ async function guideOpen(initialTopic) {
     }),
   );
   const highlighted = Array.from(document.querySelectorAll("button"))
-    .filter((b) => /\bguide-tab-|px-3 py-1\.5/.test(b.className) && b.className.includes("bg-primary"))
+    .filter(
+      (b) => /\bguide-tab-|px-3 py-1\.5/.test(b.className) && b.className.includes("bg-primary"),
+    )
     .map((b) => b.textContent.replace(/[^\p{L}\p{M}&]/gu, "").trim());
   const headings = Array.from(document.querySelectorAll("h3")).map((h) => h.textContent.trim());
   const spotlight = /Currently Selected Weather Condition/.test(document.body.textContent);
@@ -248,7 +256,11 @@ async function guideOpen(initialTopic) {
 section("C3  guide layout: the spotlight card");
 for (const topic of ["all", "icons"]) {
   const g = await guideOpen(topic);
-  assert(g.spotlight === true, `spotlight shown on "${topic}"`, `headings: ${JSON.stringify(g.headings)}`);
+  assert(
+    g.spotlight === true,
+    `spotlight shown on "${topic}"`,
+    `headings: ${JSON.stringify(g.headings)}`,
+  );
 }
 for (const topic of ["uv", "aqi", "wind", "pressure", "humidity", "astronomy"]) {
   const g = await guideOpen(topic);
@@ -303,7 +315,9 @@ const expectByLabel = {
   Humidity: "humidity",
 };
 for (const tile of tiles) {
-  const match = Object.keys(expectByLabel).find((k) => (tile.getAttribute("aria-label") || "").startsWith(k));
+  const match = Object.keys(expectByLabel).find((k) =>
+    (tile.getAttribute("aria-label") || "").startsWith(k),
+  );
   if (!match) {
     info(`tile with unexpected label: ${tile.getAttribute("aria-label")}`);
     continue;
@@ -333,7 +347,11 @@ for (const [topic, needle] of [
 ]) {
   const g = await guideOpen(topic);
   const okTopic = g.highlighted.some((l) => l.includes(needle));
-  assert(okTopic, `opening the guide with "${topic}" highlights the ${needle} tab`, `highlighted: ${JSON.stringify(g.highlighted)}`);
+  assert(
+    okTopic,
+    `opening the guide with "${topic}" highlights the ${needle} tab`,
+    `highlighted: ${JSON.stringify(g.highlighted)}`,
+  );
   const headingForTopic = {
     uv: "UV Index Scale",
     aqi: "Air Quality",
@@ -369,7 +387,9 @@ assert(
 // C1 — outfit style tabs
 // =========================================================================
 section("C1  What to Wear: Casual / Business / Sport tabs");
-const { OutfitRecommendation } = await import(path.join(OUT, "components/OutfitRecommendation.mjs"));
+const { OutfitRecommendation } = await import(
+  path.join(OUT, "components/OutfitRecommendation.mjs")
+);
 const themeForCard = {
   card: "rounded-3xl",
   surface: "bg-black/40",
@@ -511,9 +531,15 @@ assert(outfitState.readStoredOutfitStyle() === "sport", "read after write");
 assert(outfitState.publishOutfitStyle("business\n") === null, "whitespace-padded value rejected");
 assert(outfitState.publishOutfitStyle("DROP TABLE") === null, "unknown value rejected");
 assert(outfitState.publishOutfitStyle(null) === null, "null rejected");
-assert(outfitState.readStoredOutfitStyle() === "sport", "rejected writes did not overwrite the stored value");
+assert(
+  outfitState.readStoredOutfitStyle() === "sport",
+  "rejected writes did not overwrite the stored value",
+);
 localStorage.setItem("weather:outfit-style", "evil");
-assert(outfitState.readStoredOutfitStyle() === "casual", "tampered stored value falls back to the default");
+assert(
+  outfitState.readStoredOutfitStyle() === "casual",
+  "tampered stored value falls back to the default",
+);
 
 // =========================================================================
 // Wallpaper card toolbar: clicking a control must not fire the card's handler

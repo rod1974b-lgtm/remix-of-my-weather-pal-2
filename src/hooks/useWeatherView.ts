@@ -150,7 +150,7 @@ export function useWeatherView({
   // Anything downstream that compares wind against a fixed threshold needs km/h,
   // or the same number silently means a different speed for imperial users — the
   // same defect class as the millimetre rain threshold in AlertHazardDetection.
-  const windKmh = unit === "imperial" ? ((curr?.wind ?? 0) * 1.60934) : (curr?.wind ?? 0);
+  const windKmh = unit === "imperial" ? (curr?.wind ?? 0) * 1.60934 : (curr?.wind ?? 0);
   const conditionLabel = curr ? describe(curr.code, t).label : "";
   const currTemp = curr?.temp ?? 0;
   const tempC = unit === "imperial" ? ((currTemp - 32) * 5) / 9 : currTemp;
