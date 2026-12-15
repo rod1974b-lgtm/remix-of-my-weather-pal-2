@@ -74,7 +74,7 @@ export function WallpaperGallery({
     } finally {
       setSaving(false);
     }
-  }, [wallpapers, index, saving]);
+  }, [wallpapers, index, saving, t]);
 
   const handleShare = useCallback(async () => {
     await handleSave();

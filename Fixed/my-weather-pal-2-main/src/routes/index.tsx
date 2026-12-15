@@ -142,6 +142,9 @@ function WeatherHomePage() {
   // Thank You modal after completed supporter tier payment
   const [thankYouTier, setThankYouTier] = useState<string | null>(null);
 
+  // Inline toast for payment errors (tier_mismatch, etc.)
+  const [paymentToast, setPaymentToast] = useState<string | null>(null);
+
   // Fetch weather data for given place and unit.
   // Declared here — before the effects and handlers that call it — so those can
   // list it in their dependency arrays without a temporal-dead-zone reference.
@@ -435,7 +438,7 @@ function WeatherHomePage() {
         const cleanUrl = window.location.origin + window.location.pathname + window.location.hash;
         window.history.replaceState({}, document.title, cleanUrl);
       } else if (result.error === "tier_mismatch") {
-        alert(
+        setPaymentToast(
           t(
             "pay_tier_mismatch_error",
             "Payment tier does not match the requested package. Please contact support.",
@@ -450,21 +453,14 @@ function WeatherHomePage() {
     } catch (e) {
       logError("WeatherHomePage:processPaymentReturn", e);
     }
-
-    const onTriggerThankYou = (e: Event) => {
-      const customEvent = e as CustomEvent<{ tierId?: string }>;
-      const tid = customEvent.detail?.tierId || "small_root_beer_tier";
-      setThankYouTier(tid);
-    };
-
-    window.addEventListener("weather:trigger-tier-thankyou", onTriggerThankYou as EventListener);
-    return () => {
-      window.removeEventListener(
-        "weather:trigger-tier-thankyou",
-        onTriggerThankYou as EventListener,
-      );
-    };
   }, [t]);
+
+  // Auto-clear payment toast after 6 seconds
+  useEffect(() => {
+    if (!paymentToast) return;
+    const timer = setTimeout(() => setPaymentToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [paymentToast]);
 
   return (
     <div
@@ -652,6 +648,17 @@ function WeatherHomePage() {
 
       {/* Supporter Tier Thank You Modal */}
       {thankYouTier && <ThankYouModal tier={thankYouTier} onClose={() => setThankYouTier(null)} />}
+
+      {/* Inline toast for payment errors (tier_mismatch, etc.) */}
+      {paymentToast && (
+        <div
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 bg-red-600/90 backdrop-blur-md rounded-xl text-white text-sm shadow-xl animate-in slide-in-from-bottom-2"
+          role="alert"
+          aria-live="polite"
+        >
+          {paymentToast}
+        </div>
+      )}
     </div>
   );
 }

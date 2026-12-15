@@ -4,6 +4,8 @@
 import { safeSetItem } from "@/lib/storage";
 // Safe: src/lib/constants.ts imports nothing at all, so this cannot close a cycle.
 import { FEATURE_FLAGS } from "@/lib/constants";
+// weatherSafe normalizes API responses (alias resolution, NaN prevention, unit conversion)
+import { normalizeWeather } from "@/lib/weatherSafe";
 
 export type TranslateFn = (key: string, fallback: string) => string;
 function tr(t: TranslateFn | undefined, key: string, fallback: string): string {
@@ -592,7 +594,7 @@ export async function fetchWeather(
         throw new Error("Weather request failed");
       }
 
-      const j = weatherRes.value as {
+      const jRaw = weatherRes.value as {
         current?: Record<string, unknown>;
         hourly?: {
           time?: string[];
@@ -615,6 +617,9 @@ export async function fetchWeather(
         /** Model used for this forecast */
         model?: string;
       };
+
+      // Normalize the raw API response: resolve field aliases, prevent NaN, handle unit conversion
+      const j = normalizeWeather(jRaw, unit);
 
       let aqi: number | undefined;
       let pm25: number | undefined;
