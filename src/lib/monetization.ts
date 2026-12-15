@@ -136,6 +136,34 @@ export const ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE: RootBeerTier[] = [
 
 export const ROOT_BEER_TIERS = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE;
 
+/**
+ * i18n key suffix for a tier id: "small_root_beer_tier" -> "small".
+ *
+ * E2 remainder (2026-12-15): tier names, taglines, bonus labels, perk lines and
+ * ad-free descriptions used to be plain English data rendered directly, so 28
+ * on-screen strings stayed English in all 13 non-English locales. They are now
+ * looked up as `tier_name_small`, `tier_tagline_party_pack`, etc. This helper is
+ * the single place that maps an id to that suffix, so a component cannot invent a
+ * slightly different key and miss the translation.
+ *
+ * Returns null for an unknown id — callers must then fall back to the English
+ * data field rather than guessing a tier.
+ */
+export function tierKeySuffix(tierId: string | null | undefined): "small" | "medium" | "large" | "party_pack" | null {
+  switch (tierId) {
+    case "small_root_beer_tier":
+      return "small";
+    case "medium_root_beer_tier":
+      return "medium";
+    case "large_root_beer_tier":
+      return "large";
+    case "party_pack_root_beer_tier":
+      return "party_pack";
+    default:
+      return null;
+  }
+}
+
 export const TIER_PAYMENT_CONFIG: Record<string, TierPaymentConfigItem> = {
   small_root_beer_tier: {
     id: "small_root_beer_tier",

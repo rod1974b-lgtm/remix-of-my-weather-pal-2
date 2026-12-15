@@ -93,7 +93,7 @@ const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
   weather: 77,
   gallery: 160,
   guide: 211,
-  payment: 79,
+  payment: 108, // was 79; E2 remainder added 29 tier/redeem keys
   settings: 69,
   alerts: 81,
   outfit: 24,
@@ -105,7 +105,8 @@ const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
 // 1,033 as snapshotted 2026-12-11, plus the 13 Landmarks-tab style keys added
 // 2026-12-13 (lib/i18nExtraPart5.ts) and the 90 Group-E2 keys added 2026-12-13
 // (lib/i18nExtraPart6.ts), each in all 14 languages.
-const EXPECTED_TOTAL_KEYS = 1_136;
+// E2 remainder (2026-12-15): 29 tier/redeem keys × 14 languages added to i18nExtraPart6.
+const EXPECTED_TOTAL_KEYS = 1_165;
 
 /**
  * The only English keys whose stored value equals the key name, i.e. keys added

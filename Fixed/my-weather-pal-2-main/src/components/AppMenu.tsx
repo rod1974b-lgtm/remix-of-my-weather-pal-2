@@ -9,7 +9,11 @@ import {
   checkStorageQuota,
   clearWeatherCache,
 } from "@/lib/weather";
-import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE, isValidTierId } from "@/lib/monetization";
+import {
+  ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE,
+  isValidTierId,
+  tierKeySuffix,
+} from "@/lib/monetization";
 import { PaymentModal } from "./PaymentModal";
 import { clearIndexedDBExceptEssential } from "@/lib/storage";
 import { clearWallpaperStore } from "@/lib/wallpaperStorage";
@@ -336,10 +340,13 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold text-foreground truncate">
-                          {tier.name}
+                          {t(`tier_name_${tierKeySuffix(tier.id) ?? "small"}`, tier.name)}
                         </div>
                         <div className="text-[10px] text-muted-foreground line-clamp-1">
-                          {tier.bonus.label}
+                          {t(
+                            `tier_bonus_label_${tierKeySuffix(tier.id) ?? "small"}`,
+                            tier.bonus.label,
+                          )}
                         </div>
                       </div>
                       <span className="text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30">

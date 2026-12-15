@@ -15,12 +15,14 @@ import {
   getPendingDonationOpenedAt,
   clearPendingDonationTier,
   getDonationReceipts,
+  getTierById,
+  tierKeySuffix,
   type RootBeerTier,
   type DonationProvider,
   type DonationProviderName,
   type DonationReceipt,
 } from "@/lib/monetization";
-import { redeemPromoCode } from "@/lib/promoCodes";
+import { redeemPromoCode, verifyPromoCode, type PromoValidationResult } from "@/lib/promoCodes";
 
 interface PaymentModalProps {
   tierId: string;
@@ -61,13 +63,37 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   const [redeemLoading, setRedeemLoading] = useState(false);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
+  // E2 remainder (2026-12-15): live "what this code grants" preview, merged from
+  // the orphaned RedeemPromoModal (which was imported nowhere and used no t()).
+  const [promoPreview, setPromoPreview] = useState<PromoValidationResult | null>(null);
 
-  const tier: RootBeerTier | undefined = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find(
+  const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find(
     (t) => t.id === selectedTierId,
-  );
+  )!;
   const config = TIER_PAYMENT_CONFIG[selectedTierId];
 
   const isAndroidMedian = typeof window !== "undefined" && isMedianAndroidApp();
+
+  // Live validation of the promo code as it is typed. The preview only appears
+  // for a code that is valid AND matches the tier currently selected — a valid
+  // code for a different tier shows nothing here, and redeeming it fails below
+  // with the tier-mismatch message.
+  useEffect(() => {
+    const formatted = promoCodeInput.trim().toUpperCase();
+    const expectedTier = tier?.name;
+    if (formatted.length < 20 || !expectedTier) {
+      setPromoPreview(null);
+      return;
+    }
+    let cancelled = false;
+    verifyPromoCode(formatted).then((res) => {
+      if (cancelled) return;
+      setPromoPreview(res.valid && res.tier === expectedTier ? res : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [promoCodeInput, tier?.name]);
 
   // Keep pending donation tier synced to selected tier
   useEffect(() => {
@@ -212,8 +238,23 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     setRedeemLoading(false);
 
     if (result.success) {
-      setPromoSuccess(result.message);
+      // claimPromoCode's own message embeds the English tier name
+      // ("Medium Root Beer unlocked. ..."). Now that tier names are localised,
+      // rebuild it here so a Thai supporter does not get English dropped into the
+      // middle of their confirmation. The lib message stays as the fallback.
+      const grantedSuffix = tierKeySuffix(result.tierId);
+      // grantedSuffix truthy only when result.tierId matches a real tier.
+      // Use the translated tier name when we have a suffix; fall back to tierId.
+      const tierLabel = grantedSuffix
+        ? t(`tier_name_${grantedSuffix}`)
+        : result.tierId;
+      setPromoSuccess(
+        grantedSuffix
+          ? `${tierLabel} unlocked. This code is now deactivated.`
+          : result.message,
+      );
       setPromoCodeInput("");
+      setPromoPreview(null);
       // Do NOT auto-close: keep modal open so the supporter can see the
       // confirmation and the receipt note below updates with the new grant.
       // The unlock has already been written to the ledger (claimPromoCode
@@ -227,6 +268,10 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   };
 
   if (!tier || !config) return null;
+
+  // "small_root_beer_tier" -> "small"; the t() calls below build tier_name_small etc.
+  // English data fields are the fallback, so an unknown suffix still renders.
+  const tierSuffix = tierKeySuffix(tier.id) ?? "small";
 
   return (
     <div
@@ -267,10 +312,10 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
               🍺
             </div>
             <h2 id="payment-modal-title" className="text-xl font-bold tracking-tight">
-              {tier.name}
+              {t(`tier_name_${tierSuffix}`, tier.name as string ?? "Supporter")}
             </h2>
             <p className="text-xs text-amber-100/90 mt-1">
-              {config.displayPrice} • {tier.tagline}
+              {config.displayPrice} • {t(`tier_tagline_${tierSuffix}`, tier.tagline as string ?? "Unlock perks")}
             </p>
           </div>
 
@@ -335,27 +380,37 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                   <span className="text-amber-600 font-bold" aria-hidden="true">
                     ✓
                   </span>
-                  <span>{tier.perks?.backgrounds || tier.bonus.label}</span>
+                  <span>
+                    {t(`tier_perk_backgrounds_${tierSuffix}`, tier.perks?.backgrounds || tier.bonus.label)}
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-amber-600 font-bold" aria-hidden="true">
                     ✓
                   </span>
                   <span>
-                    {tier.perks?.aiGenerations || `${config.slots} ${t("slots", "Slots")}`}
+                    {t(
+                      `tier_perk_ai_${tierSuffix}`,
+                      tier.perks?.aiGenerations || `${config.slots} ${t("slots", "Slots")}`,
+                    )}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-amber-600 font-bold" aria-hidden="true">
                     ✓
                   </span>
-                  <span>{config.adFreeDesc}</span>
+                  <span>{t(`tier_adfree_${tierSuffix}`, config.adFreeDesc)}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-amber-600 font-bold" aria-hidden="true">
                     ✓
                   </span>
-                  <span>{tier.perks?.celebration || tier.badge}</span>
+                  <span>
+                    {t(
+                      `tier_perk_celebration_${tierSuffix}`,
+                      tier.perks?.celebration || tier.badge,
+                    )}
+                  </span>
                 </li>
               </ul>
             </div>
@@ -473,10 +528,15 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                         "pay_modal_receipt_saved",
                         "Recorded on this device: {{tier}} on {{date}}.",
                         {
-                          tier:
-                            ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find(
+                          tier: (() => {
+                            const noteTier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find(
                               (x) => x.id === receiptNote.tierId,
-                            )?.name ?? receiptNote.tierId,
+                            );
+                            const suffix = tierKeySuffix(receiptNote.tierId);
+                            return suffix && noteTier
+                              ? t(`tier_name_${suffix}`, noteTier.name as string)
+                              : receiptNote.tierId;
+                          })(),
                           date: new Date(receiptNote.at).toLocaleString(i18n.language),
                         },
                       )
@@ -488,9 +548,25 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
               </div>
             )}
 
-            {/* Promo Code Input */}
+            {/* Promo Code Input — RedeemPromoModal's live preview merged here (E2).
+                The standalone modal was imported nowhere; keeping one redeem flow
+                inside PaymentModal avoids a second overlay, a second focus trap and
+                a second copy of the claim/receipt logic. */}
             <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              <form onSubmit={handleRedeemPromo} className="space-y-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                {t("redeem_title", "Redeem Promo Code")}
+              </h4>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {t(
+                  "redeem_desc",
+                  "Enter your WPL voucher code to activate Lifetime Party Pack or Temporary Pro access.",
+                )}
+              </p>
+              <form
+                onSubmit={handleRedeemPromo}
+                aria-label={t("redeem_code", "Redeem Code")}
+                className="space-y-2 mt-2"
+              >
                 <label
                   htmlFor="promo_code_input"
                   className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400"
@@ -513,19 +589,41 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                     className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-zinc-800 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-300 transition-colors disabled:opacity-40 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
                     aria-busy={redeemLoading}
                   >
-                    {redeemLoading ? (
-                      <>
-                        <span className="sr-only">{t("loading", "Loading...")}</span>
-                        <span aria-hidden="true">...</span>
-                      </>
-                    ) : (
-                      t("redeem", "Redeem")
-                    )}
+                    {redeemLoading ? t("redeem_verifying", "Verifying...") : t("redeem", "Redeem")}
                   </button>
                 </div>
                 <span id="promo-code-hint" className="sr-only">
                   {t("promo_code_hint", "Enter your promo code in format PAL-XXXX-XXXX")}
                 </span>
+
+                {/* Live preview banner (was RedeemPromoModal's only unique feature). */}
+                {promoPreview && (
+                  <div
+                    className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300 space-y-1"
+                    role="status"
+                  >
+                    <p className="font-bold">
+                      {promoPreview.isLifetime
+                        ? t(
+                            "redeem_preview_lifetime",
+                            "🌟 Lifetime Party Pack — Redeem by {{date}}",
+                            { date: promoPreview.formattedDate },
+                          )
+                        : t(
+                            "redeem_preview_giveaway",
+                            "⏳ Giveaway ({{plan}}) — Ends on {{date}}",
+                            { plan: promoPreview.plan, date: promoPreview.formattedDate },
+                          )}
+                    </p>
+                    <p className="opacity-90">
+                      {t(
+                        "redeem_preview_campaign",
+                        "Campaign: {{campaign}} • Ready to claim",
+                        { campaign: promoPreview.campaign },
+                      )}
+                    </p>
+                  </div>
+                )}
               </form>
 
               {promoError && (

@@ -40,7 +40,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FocusTrap } from "./FocusTrap";
-import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE } from "@/lib/monetization";
+import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE, tierKeySuffix } from "@/lib/monetization";
 
 type ThankYouModalProps = {
   tier: string;
@@ -75,8 +75,12 @@ export function ThankYouModal({ tier, onClose }: ThankYouModalProps) {
   // FIXED #2 + #3: Single source of truth = monetization. Validate tier.
   const tierObj = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((x) => x.id === tier);
   const isKnownTier = !!tierObj;
-  // Label from monetization. Unknown tier -> show raw tier id, same as before, no crash.
-  const label = tierObj?.name ?? tier;
+  // Label from monetization, translated via tier_name_<suffix> (E2 remainder:
+  // tier names are now localised everywhere, matching PaymentModal's header).
+  // Unknown tier -> show raw tier id, same as before, no crash.
+  const labelSuffix = tierKeySuffix(tier);
+  const label =
+    tierObj && labelSuffix ? t(`tier_name_${labelSuffix}`, tierObj.name) : tier;
 
   // FIXED #1: Message from i18n. Unknown tier -> generic message.
   const message = isKnownTier
