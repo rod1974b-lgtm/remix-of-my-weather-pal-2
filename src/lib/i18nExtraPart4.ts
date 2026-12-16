@@ -2088,7 +2088,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     alert_wind_title: "तेज हवा का अलर्ट",
     alert_wind_desc: "{{city}} में हवा की गति {{speed}} से अधिक दर्ज की गई। सतर्क रहें।",
     alert_uv_title: "अत्यधिक यूवी विकिरण चेतावनी",
-    alert_uv_desc: "{{city}} में यूवी सूचकांक {{uv}} तक पहुँच गया है। धूप से बचें और सनस्क्रीन लगाएं।",
+    alert_uv_desc:
+      "{{city}} में यूवी सूचकांक {{uv}} तक पहुँच गया है। धूप से बचें और सनस्क्रीन लगाएं।",
   },
 
   ar: {

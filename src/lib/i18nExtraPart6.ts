@@ -169,7 +169,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     redeem_preview_lifetime: "🌟 Party Pack ตลอดอายุ — แลกภายใน {{date}}",
     redeem_preview_giveaway: "⏳ ของแจก ({{plan}}) — สิ้นสุด {{date}}",
     redeem_preview_campaign: "แคมเปญ: {{campaign}} • พร้อมแลก",
-    uv_advice_low: "อันตรายจากแดดน้อย สามารถอยู่กลางแจ้งได้โดยไม่มีครีมกันแดด ยกเว้นใกล้ผิวน้ำหรือหิมะที่สะท้อนแสง",
+    uv_advice_low:
+      "อันตรายจากแดดน้อย สามารถอยู่กลางแจ้งได้โดยไม่มีครีมกันแดด ยกเว้นใกล้ผิวน้ำหรือหิมะที่สะท้อนแสง",
     uv_advice_moderate:
       "มีความเสี่ยงปานกลาง สวมหมวก แว่นกันแดด และทาครีมกันแดด SPF 30 ขึ้นไปหากอยู่กลางแจ้งเป็นเวลานาน",
     uv_advice_high:
@@ -183,7 +184,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     aqi_desc_sensitive:
       "เด็ก ผู้สูงอายุ และผู้ที่มีโรคระบบทางเดินหายใจหรือโรคหัวใจ ควรลดการออกแรงกลางแจ้งต่อเนื่องนาน",
     aqi_desc_unhealthy: "ทุกคนอาจเริ่มมีอาการทางสุขภาพ กลุ่มเสี่ยงอาจรุนแรงกว่า ควรสวมหน้ากาก N95",
-    aqi_desc_very_unhealthy: "เตือนด้านสุขภาพ: ทุกคนอาจมีอาการรุนแรงกว่า ควรหลีกเลี่ยงกิจกรรมกลางแจ้ง",
+    aqi_desc_very_unhealthy:
+      "เตือนด้านสุขภาพ: ทุกคนอาจมีอาการรุนแรงกว่า ควรหลีกเลี่ยงกิจกรรมกลางแจ้ง",
     aqi_desc_hazardous:
       "ประกาศเตือนระดับฉุกเฉิน ประชาชนทั้งหมดมีแนวโน้มได้รับผลกระทบ ปิดหน้าต่างและใช้เครื่องฟอกอากาศ HEPA",
     wind_band_calm: "ลมสงบ / ลอยเบา",
@@ -197,11 +199,13 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     wind_desc_moderate: "ต้นไม้เล็กแกว่ง ฝุ่นและกระดาษปลิว เกิดระลอกคลื่นบนผิวน้ำในแผ่นดิน",
     wind_desc_strong: "กิ่งใหญ่เคลื่อนไหว มีเสียงหวีดในสายไฟ ใช้ร่มได้ยาก",
     wind_desc_gale: "กิ่งเล็กๆ หักจากต้น เดินได้ลำบากเกิดความเสียหายต่อโครงสร้างเล็กน้อย",
-    wind_desc_storm: "ต้นไม้ถูกรื้อถอน เกิดความเสียหายต่อโครงสร้างอย่างมาก ไฟดับและความเสียหายเป็นวงกว้าง",
+    wind_desc_storm:
+      "ต้นไม้ถูกรื้อถอน เกิดความเสียหายต่อโครงสร้างอย่างมาก ไฟดับและความเสียหายเป็นวงกว้าง",
     pressure_low_label: "ความกดอากาศต่ำ (< 1008 hPa)",
     pressure_mean_label: "ค่ามาตรฐาน (1013.25 hPa)",
     pressure_high_label: "ความกดอากาศสูง (> 1020 hPa)",
-    pressure_low_desc: "อากาศยกตัวขึ้นเย็นลงและควบแน่นความชื้นเป็นเมฆหนา ฝนตก ลมกระโชก และระบบแนวหน้าพายุ",
+    pressure_low_desc:
+      "อากาศยกตัวขึ้นเย็นลงและควบแน่นความชื้นเป็นเมฆหนา ฝนตก ลมกระโชก และระบบแนวหน้าพายุ",
     pressure_mean_desc:
       "ค่ามาตรฐานความกดอากาศที่ระดับทะเล การเปลี่ยนผ่านที่เสถียรพร้อมการไหลเวียนของอากาศที่สมดุลและสภาพตามฤดูกาลปานกลาง",
     pressure_high_desc:
@@ -720,7 +724,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     select_tier: "टियर चुनें",
     payment_modal_opened: "भुगतान विंडो खुली। टियर और भुगतान विधि चुनें।",
     promo_code_hint: "अपना प्रोमो कोड PAL-XXXX-XXXX प्रारूप में दर्ज करें",
-    pay_tier_mismatch_error: "भुगतान वाला टियर अनुरोधित पैकेज से मेल नहीं खाता। कृपया सहायता से संपर्क करें।",
+    pay_tier_mismatch_error:
+      "भुगतान वाला टियर अनुरोधित पैकेज से मेल नहीं खाता। कृपया सहायता से संपर्क करें।",
     redeem_title: "प्रोमो कोड रीडिम करें",
     redeem_desc: "WPL वाउचर कोड दर्ज करें ताकि लाइफ़टाइम Party Pack या अस्थायी Pro सक्रिय हो।",
     redeem_code: "कोड लागू करें",
@@ -739,8 +744,10 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     uv_advice_extreme:
       "अत्यंत खतरा। सभी सावधानियाँ बरतें: यथासंभव घर के भीतर रहें, चौड़े किनारे वाली टोपी, UV400 चश्मा और पूर्ण सुरक्षा।",
     aqi_desc_good: "वायु गुणवत्ता संतोषजनक मानी जाती है, और प्रदूषण से जोखिम नगण्य या बहुत कम है।",
-    aqi_desc_moderate: "गुणवत्ता स्वीकार्य है। असामान्य रूप से संवेदनशील बहुत कम लोगों को हल्के लक्षण हो सकते हैं।",
-    aqi_desc_sensitive: "बच्चे, बुज़ुर्ग और श्वसन या हृदय रोग वाले लोग लंबे समय तक बाहर कसरत कम करें।",
+    aqi_desc_moderate:
+      "गुणवत्ता स्वीकार्य है। असामान्य रूप से संवेदनशील बहुत कम लोगों को हल्के लक्षण हो सकते हैं।",
+    aqi_desc_sensitive:
+      "बच्चे, बुज़ुर्ग और श्वसन या हृदय रोग वाले लोग लंबे समय तक बाहर कसरत कम करें।",
     aqi_desc_unhealthy:
       "सभी लोगों में स्वास्थ्य प्रभाव शुरू हो सकते हैं। संवेदनशील समूहों पर अधिक गंभीर प्रभाव। N95 मास्क पहनें।",
     aqi_desc_very_unhealthy:
@@ -754,7 +761,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     wind_band_gale: "तूफ़ान से भयंकर तूफ़ान",
     wind_band_storm: "तूफ़ान से चक्रवाती शक्ति",
     wind_desc_calm: "धुआँ सीधा ऊपर उठता है। पत्तियाँ स्थिर हैं। पानी सतह दर्पण जैसी चिकनी।",
-    wind_desc_light_breeze: "चेहरे पर हवा महसूस। पत्तियाँ हल्की सरसराहट। साधारण पवन-यंत्र चलने लगते हैं।",
+    wind_desc_light_breeze:
+      "चेहरे पर हवा महसूस। पत्तियाँ हल्की सरसराहट। साधारण पवन-यंत्र चलने लगते हैं।",
     wind_desc_moderate: "छोटे पेड़ हिलते हैं। धूल और कागज़ उड़ते हैं। आंतरिक जल पर लहरें बनती हैं।",
     wind_desc_strong: "बड़े टहनी हिलते हैं। तारों में सीटी। छतरी चलाना कठिन।",
     wind_desc_gale: "टहनी टूटती हैं। चलना बाधित। संरचनात्मक हल्की क्षति।",
@@ -762,8 +770,10 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     pressure_low_label: "निम्न दाब (< 1008 hPa)",
     pressure_mean_label: "मानक माध्य (1013.25 hPa)",
     pressure_high_label: "उच्च दाब (> 1020 hPa)",
-    pressure_low_desc: "उठती हवा ठंडी होकर नमी को घने बादल, वर्षा, झोंकों और तूफ़ानी मोर्चों में बदलती है।",
-    pressure_mean_desc: "समुद्र-तल पर मानक वायुमंडलीय आधार। संतुलित वायुप्रवाह के साथ स्थिर संक्रमण।",
+    pressure_low_desc:
+      "उठती हवा ठंडी होकर नमी को घने बादल, वर्षा, झोंकों और तूफ़ानी मोर्चों में बदलती है।",
+    pressure_mean_desc:
+      "समुद्र-तल पर मानक वायुमंडलीय आधार। संतुलित वायुप्रवाह के साथ स्थिर संक्रमण।",
     pressure_high_desc:
       "उतरती हवा वायुमंडलीय संपीड़न बनाती है, बादल बनने से रोकती है और शुष्क, धूपवाली शांत स्थिति रखती है।",
     humidity_relative_label: "सापेक्ष आर्द्रता (%)",
@@ -792,7 +802,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     ai_painter_desc: "{{city}} और मौजूदा मौसम के अनुसार अपनी चमकती जलरंग वॉलपेपर बनाएँ।",
     scene_prompt_placeholder:
       "जैसे धुंधली भोर की रोशनी में तैलती लकड़ी की लॉन्गटेल नावें, पृष्ठभूमि में चूनापत्थर की चट्टानें...",
-    gallery_modal_opened: "आर्ट गैलरी खुली। शहर के लैंडमार्क, वॉलपेपर स्लॉट देखें या नई कृति बनाएँ।",
+    gallery_modal_opened:
+      "आर्ट गैलरी खुली। शहर के लैंडमार्क, वॉलपेपर स्लॉट देखें या नई कृति बनाएँ।",
     watch_ad_unlock_aria: "स्लॉट {{slot}} को 24 घंटे के लिए अनलॉक करने हेतु विज्ञापन देखें",
     slot_alt: "{{title}} — स्लॉट {{slot}}",
     save_no_image: "सहेजने के लिए कोई इमेज नहीं।",
@@ -801,7 +812,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     save_saved_all: "सहेज लिया! Photos / Gallery / Downloads देखें।",
     save_share_sheet_ios: "शेयर शीट खुली। सेव इमेज या सेव टू फ़ाइल्स दबाएँ।",
     save_share_sheet_android: "शेयर शीट खुली। Downloads / Files में सहेजें दबाएँ।",
-    save_opened_iframe_ios: "नए टैब में खुला (पूर्वावलोकन डाउनलोड रोकता है)। देर तक दबाएँ → Photos में सहेजें।",
+    save_opened_iframe_ios:
+      "नए टैब में खुला (पूर्वावलोकन डाउनलोड रोकता है)। देर तक दबाएँ → Photos में सहेजें।",
     save_opened_iframe_android:
       "नए टैब में खुला (पूर्वावलोकन डाउनलोड रोकता है)। देर तक दबाएँ → इमेज डाउनलोड।",
     save_saved_downloads: "Downloads में सहेज लिया! अपना Downloads फ़ोल्डर देखें।",
@@ -1490,7 +1502,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     redeem_preview_lifetime: "🌟 Party Pack مدى الحياة — استرداده قبل {{date}}",
     redeem_preview_giveaway: "⏳ هدية ({{plan}}) — تنتهي في {{date}}",
     redeem_preview_campaign: "الحملة: {{campaign}} • جاهز للاسترداد",
-    uv_advice_low: "خطر الشمس ضئيل. يمكن البقاء خارجًا بدون واقٍ شمسي ما لم تكن قرب ماء أو ثلج عاكس.",
+    uv_advice_low:
+      "خطر الشمس ضئيل. يمكن البقاء خارجًا بدون واقٍ شمسي ما لم تكن قرب ماء أو ثلج عاكس.",
     uv_advice_moderate:
       "خطر متوسط. ارتدِ قبّعة ونظارات شمسية واستخدم واقٍ شمسي SPF 30+ إذا بقيت خارجًا لفترة طويلة.",
     uv_advice_high:
@@ -1567,7 +1580,8 @@ export const extraResourcesPart6: Record<string, Record<string, string>> = {
     save_saved_all: "تم الحفظ! راجع الصور / المعرض / التنزيلات.",
     save_share_sheet_ios: "فُتحت ورقة المشاركة. انقر حفظ الصورة أو حفظ في الملفات.",
     save_share_sheet_android: "فُتحت ورقة المشاركة. انقر حفظ في التنزيلات / الملفات.",
-    save_opened_iframe_ios: "فُتح في تبويب جديد (المعاينة تمنع التنزيل). اضغط مطولًا → حفظ في الصور.",
+    save_opened_iframe_ios:
+      "فُتح في تبويب جديد (المعاينة تمنع التنزيل). اضغط مطولًا → حفظ في الصور.",
     save_opened_iframe_android:
       "فُتح في تبويب جديد (المعاينة تمنع التنزيل). اضغط مطولًا → تنزيل الصورة.",
     save_saved_downloads: "تم الحفظ في التنزيلات! راجع مجلد التنزيلات.",

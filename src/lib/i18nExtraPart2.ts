@@ -458,7 +458,8 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_ad_active: "विज्ञापन सक्रिय",
     alert_wallpaper_applied:
       '{{city}} के लिए वॉलपेपर सेट किया गया! देखने के लिए "पूर्वानुमान पर वापस" दबाएं।',
-    alert_ad_already_active: "आपके पास पहले से ही अगले {{hours}} घंटों के लिए विज्ञापन स्लॉट सक्रिय है!",
+    alert_ad_already_active:
+      "आपके पास पहले से ही अगले {{hours}} घंटों के लिए विज्ञापन स्लॉट सक्रिय है!",
     alert_ad_watched_success: "🎉 विज्ञापन पूर्ण! अगले 24 घंटों के लिए +1 स्लॉट अनलॉक हुआ।",
     alert_slot_limit: "स्लॉट {{slot}} लॉक है। विज्ञापन देखें या रूट बीयर से अनलॉक करें!",
     confirm_delete_slot: "क्या आप स्लॉट {{slot}} की कलाकृति हटाना चाहते हैं?",
@@ -498,7 +499,8 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     compare_viewing_now: "अभी देख रहे हैं",
     compare_view_city: "मौसम देखें",
     compare_no_favorites: "अभी कोई पसंदीदा शहर नहीं जोड़ा गया",
-    compare_no_favorites_desc: "किसी भी शहर पर दिल ❤ दबाएं ताकि लाइव मौसम को साथ-साथ तुलना कर सकें।",
+    compare_no_favorites_desc:
+      "किसी भी शहर पर दिल ❤ दबाएं ताकि लाइव मौसम को साथ-साथ तुलना कर सकें।",
     compare_try_cities: "लोकप्रिय शहर जल्दी जोड़ें:",
     compare_refresh: "तुलना ताज़ा करें",
     compare_humidity: "नमी",
@@ -511,7 +513,8 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_code_label: "क्या आपके पास VIP / समर्थक कोड है?",
     promo_code_input: "प्रोमो कोड डालें",
     promo_empty: "कृपया प्रोमो कोड डालें।",
-    promo_rate_limited: "बहुत अधिक असफल प्रयास। कृपया एक मिनट प्रतीक्षा करें और फिर से प्रयास करें।",
+    promo_rate_limited:
+      "बहुत अधिक असफल प्रयास। कृपया एक मिनट प्रतीक्षा करें और फिर से प्रयास करें।",
     promo_error_generic: "कोड रिडीम नहीं हो सका। कृपया फिर से प्रयास करें।",
     promo_already_redeemed: "यह कोड पहले ही रिडीम हो चुका है और समाप्त हो गया है।",
     promo_invalid: "अमान्य कोड। कृपया जाँचें और फिर से प्रयास करें।",
@@ -528,7 +531,8 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     thank_you_message_small_root_beer_tier: "आपने एक विशेष धन्यवाद वॉलपेपर अनलॉक किया। बधाई हो!",
     thank_you_message_medium_root_beer_tier:
       "आपने एक विशेष धन्यवाद वॉलपेपर + अतिरिक्त कला अनलॉक की। बधाई हो!",
-    thank_you_message_large_root_beer_tier: "आपने पूरा धन्यवाद संग्रह अनलॉक किया। बहुत-बहुत धन्यवाद!",
+    thank_you_message_large_root_beer_tier:
+      "आपने पूरा धन्यवाद संग्रह अनलॉक किया। बहुत-बहुत धन्यवाद!",
     thank_you_message_party_pack_root_beer_tier:
       "आपने Party Pack की सारी चीज़ें अनलॉक कर दीं। आप कमाल हैं!",
   },
