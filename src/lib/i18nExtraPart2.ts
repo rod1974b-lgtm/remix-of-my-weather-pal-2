@@ -37,8 +37,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     aqi_good_advice: "空気は非常に綺麗です。屋外活動を存分に楽しみましょう！",
     aqi_mod_advice: "空気質は普通です。敏感な方は長時間の激しい運動をお控えください。",
     aqi_sens_advice: "敏感な方はマスクを着用し、屋外での激しい運動を避けてください。",
-    aqi_unhealthy_advice:
-      "空気が悪化しています。外出時はN95マスクを着用し空気清浄機をお使いください。",
+    aqi_unhealthy_advice: "空気が悪化しています。外出時はN95マスクを着用し空気清浄機をお使いください。",
     aqi_hazardous: "極めて危険",
     aqi_hazard_advice: "緊急警告：空気が非常に危険です。窓を閉め外出を控えてください。",
     aqi_normal_advice: "標準的な日常生活に適した空気質です。",
@@ -69,8 +68,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_unlimited: "無制限",
     gallery_ad_bonus_active: "広告ボーナス適用中:",
     heading_saved_wallpaper_slots: "保存済み壁紙スロット",
-    subheading_click_slot_target:
-      "スロットをタップして作成先に指定。適用をタップして壁紙に設定できます。",
+    subheading_click_slot_target: "スロットをタップして作成先に指定。適用をタップして壁紙に設定できます。",
     subheading_free_wallpapers: "全都市に永年無料の本物壁紙が1枚付属します。",
     heading_city_landmarks: "世界各都市のランドマーク",
     heading_ai_studio: "AI水彩画スタジオ",
@@ -113,8 +111,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     alert_wallpaper_applied: "{{city}} の壁紙を適用しました！「天気予報に戻る」で確認できます。",
     alert_ad_already_active: "すでに広告ボーナススロットが残り {{hours}} 時間有効です！",
     alert_ad_watched_success: "🎉 広告完了！24時間有効な追加スロットが1つ解除されました。",
-    alert_slot_limit:
-      "スロット {{slot}} は制限されています。広告を見るかルートビアで永久解除してください！",
+    alert_slot_limit: "スロット {{slot}} は制限されています。広告を見るかルートビアで永久解除してください！",
     confirm_delete_slot: "スロット {{slot}} の作品を削除しますか？",
     error_generate_failed: "画像を生成できませんでした。別の説明でお試しください。",
     error_generation_generic: "生成に失敗しました。再度お試しください。",
@@ -169,23 +166,19 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_error_generic: "コードを利用できませんでした。もう一度お試しください。",
     promo_already_redeemed: "このコードは既に使用され、期限切れです。",
     promo_invalid: "無効なコードです。確認して再試行してください。",
-    promo_already_unlocked:
-      "Party Packは既に解除済みです — このコードは使わずに友達にシェアしてください！",
+    promo_already_unlocked: "Party Packは既に解除済みです — このコードは使わずに友達にシェアしてください！",
     promo_success: "VIP Party Packのロックを解除しました！",
-    promo_success_burn_failed:
-      "VIP Party Packのロックを解除しました！（注意：この端末ではコードを使用済みとして記録できませんでした — 大切に保管してください。）",
+    promo_success_burn_failed: "VIP Party Packのロックを解除しました！（注意：この端末ではコードを使用済みとして記録できませんでした — 大切に保管してください。）",
     // Thank You Modal — ADDED
     thank_you_title: "ありがとう！",
     thank_you_unlocked: "サンキュー背景はこの端末に永久保存されました。",
     thank_you_adfree_forever: "永久広告なし",
     thank_you_adfree_days: "広告なし {{days}} 日間 — 背景は永久保存",
     thank_you_message_small_root_beer_tier: "特別なサンキュー背景を解除しました！乾杯！",
-    thank_you_message_medium_root_beer_tier:
-      "特別なサンキュー背景 + 追加アートを解除しました！乾杯！",
+    thank_you_message_medium_root_beer_tier: "特別なサンキュー背景 + 追加アートを解除しました！乾杯！",
     thank_you_message_large_root_beer_tier:
       "サンキューコレクション全体を解除しました！本当にありがとうございます！",
-    thank_you_message_party_pack_root_beer_tier:
-      "Party Packの全てを解除しました！あなたは伝説です！",
+    thank_you_message_party_pack_root_beer_tier: "Party Packの全てを解除しました！あなたは伝説です！",
   },
   zh: {
     // WeatherView Actions & Header
@@ -345,8 +338,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_invalid: "无效代码。请检查后重试。",
     promo_already_unlocked: "你已解锁 Party Pack — 不需要用这个代码。分享给朋友吧！",
     promo_success: "VIP Party Pack 解锁成功！",
-    promo_success_burn_failed:
-      "VIP Party Pack 解锁成功！（提示：此设备未能将代码记录为已使用 — 请妥善保管。）",
+    promo_success_burn_failed: "VIP Party Pack 解锁成功！（提示：此设备未能将代码记录为已使用 — 请妥善保管。）",
     // Thank You Modal — ADDED
     thank_you_title: "谢谢！",
     thank_you_unlocked: "你的感谢背景已永久保存在此设备上。",
@@ -415,8 +407,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_unlimited: "असीमित",
     gallery_ad_bonus_active: "विज्ञापन बोनस सक्रिय:",
     heading_saved_wallpaper_slots: "सहेजे गए वॉलपेपर स्लॉट",
-    subheading_click_slot_target:
-      "पेंट करने के लिए किसी भी स्लॉट पर टैप करें। लाइव वॉलपेपर लगाने के लिए लागू करें दबाएं।",
+    subheading_click_slot_target: "पेंट करने के लिए किसी भी स्लॉट पर टैप करें। लाइव वॉलपेपर लगाने के लिए लागू करें दबाएं।",
     subheading_free_wallpapers: "हर शहर को हमेशा के लिए 1 निःशुल्क असली वॉलपेपर मिलता है।",
     heading_city_landmarks: "दुनिया भर के प्रमुख स्थल",
     heading_ai_studio: "एआई जलरंग स्टूडियो",
@@ -456,9 +447,9 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_large_tier: "Large Root Beer श्रेणी ($5)",
     slot_locked_title: "स्लॉट लॉक है",
     slot_ad_active: "विज्ञापन सक्रिय",
-    alert_wallpaper_applied:
-      '{{city}} के लिए वॉलपेपर सेट किया गया! देखने के लिए "पूर्वानुमान पर वापस" दबाएं।',
-    alert_ad_already_active: "आपके पास पहले से ही अगले {{hours}} घंटों के लिए विज्ञापन स्लॉट सक्रिय है!",
+    alert_wallpaper_applied: '{{city}} के लिए वॉलपेपर सेट किया गया! देखने के लिए "पूर्वानुमान पर वापस" दबाएं।',
+    alert_ad_already_active:
+      "आपके पास पहले से ही अगले {{hours}} घंटों के लिए विज्ञापन स्लॉट सक्रिय है!",
     alert_ad_watched_success: "🎉 विज्ञापन पूर्ण! अगले 24 घंटों के लिए +1 स्लॉट अनलॉक हुआ।",
     alert_slot_limit: "स्लॉट {{slot}} लॉक है। विज्ञापन देखें या रूट बीयर से अनलॉक करें!",
     confirm_delete_slot: "क्या आप स्लॉट {{slot}} की कलाकृति हटाना चाहते हैं?",
@@ -498,7 +489,8 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     compare_viewing_now: "अभी देख रहे हैं",
     compare_view_city: "मौसम देखें",
     compare_no_favorites: "अभी कोई पसंदीदा शहर नहीं जोड़ा गया",
-    compare_no_favorites_desc: "किसी भी शहर पर दिल ❤ दबाएं ताकि लाइव मौसम को साथ-साथ तुलना कर सकें।",
+    compare_no_favorites_desc:
+      "किसी भी शहर पर दिल ❤ दबाएं ताकि लाइव मौसम को साथ-साथ तुलना कर सकें।",
     compare_try_cities: "लोकप्रिय शहर जल्दी जोड़ें:",
     compare_refresh: "तुलना ताज़ा करें",
     compare_humidity: "नमी",
@@ -511,26 +503,24 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_code_label: "क्या आपके पास VIP / समर्थक कोड है?",
     promo_code_input: "प्रोमो कोड डालें",
     promo_empty: "कृपया प्रोमो कोड डालें।",
-    promo_rate_limited: "बहुत अधिक असफल प्रयास। कृपया एक मिनट प्रतीक्षा करें और फिर से प्रयास करें।",
+    promo_rate_limited:
+      "बहुत अधिक असफल प्रयास। कृपया एक मिनट प्रतीक्षा करें और फिर से प्रयास करें।",
     promo_error_generic: "कोड रिडीम नहीं हो सका। कृपया फिर से प्रयास करें।",
     promo_already_redeemed: "यह कोड पहले ही रिडीम हो चुका है और समाप्त हो गया है।",
     promo_invalid: "अमान्य कोड। कृपया जाँचें और फिर से प्रयास करें।",
-    promo_already_unlocked:
-      "आपके पास Party Pack पहले से अनलॉक है — इस कोड का उपयोग करने की आवश्यकता नहीं है। इसे किसी दोस्त को दें!",
+    promo_already_unlocked: "आपके पास Party Pack पहले से अनलॉक है — इस कोड का उपयोग करने की आवश्यकता नहीं है। इसे किसी दोस्त को दें!",
     promo_success: "VIP Party Pack सफलतापूर्वक अनलॉक हुआ!",
-    promo_success_burn_failed:
-      "VIP Party Pack अनलॉक हुआ! (नोट: इस डिवाइस पर कोड को उपयोग किया गया के रूप में रिकॉर्ड नहीं किया जा सका — इसे सुरक्षित रखें।)",
+    promo_success_burn_failed: "VIP Party Pack अनलॉक हुआ! (नोट: इस डिवाइस पर कोड को उपयोग किया गया के रूप में रिकॉर्ड नहीं किया जा सका — इसे सुरक्षित रखें।)",
     // Thank You Modal — ADDED
     thank_you_title: "धन्यवाद!",
     thank_you_unlocked: "आपका धन्यवाद वॉलपेपर अब इस डिवाइस पर हमेशा के लिए सहेजा गया है।",
     thank_you_adfree_forever: "हमेशा के लिए विज्ञापन मुक्त",
     thank_you_adfree_days: "{{days}} दिनों के लिए विज्ञापन मुक्त — वॉलपेपर हमेशा रहेंगे",
     thank_you_message_small_root_beer_tier: "आपने एक विशेष धन्यवाद वॉलपेपर अनलॉक किया। बधाई हो!",
-    thank_you_message_medium_root_beer_tier:
-      "आपने एक विशेष धन्यवाद वॉलपेपर + अतिरिक्त कला अनलॉक की। बधाई हो!",
-    thank_you_message_large_root_beer_tier: "आपने पूरा धन्यवाद संग्रह अनलॉक किया। बहुत-बहुत धन्यवाद!",
-    thank_you_message_party_pack_root_beer_tier:
-      "आपने Party Pack की सारी चीज़ें अनलॉक कर दीं। आप कमाल हैं!",
+    thank_you_message_medium_root_beer_tier: "आपने एक विशेष धन्यवाद वॉलपेपर + अतिरिक्त कला अनलॉक की। बधाई हो!",
+    thank_you_message_large_root_beer_tier:
+      "आपने पूरा धन्यवाद संग्रह अनलॉक किया। बहुत-बहुत धन्यवाद!",
+    thank_you_message_party_pack_root_beer_tier: "आपने Party Pack की सारी चीज़ें अनलॉक कर दीं। आप कमाल हैं!",
   },
   ru: {
     // WeatherView Actions & Header
@@ -559,11 +549,9 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     aqi_good_advice: "Качество воздуха отличное; прекрасное время для прогулок!",
     aqi_mod_advice: "Умеренное качество. Чувствительным людям стоит снизить нагрузку на улице.",
     aqi_sens_advice: "Группам риска рекомендуется носить маску и избегать долгих прогулок.",
-    aqi_unhealthy_advice:
-      "Воздух вреден. Надевайте маску N95 на улице и включайте очистители дома.",
+    aqi_unhealthy_advice: "Воздух вреден. Надевайте маску N95 на улице и включайте очистители дома.",
     aqi_hazardous: "Опасно",
-    aqi_hazard_advice:
-      "Экстренное предупреждение: Опасный воздух. Закройте окна и оставайтесь дома.",
+    aqi_hazard_advice: "Экстренное предупреждение: Опасный воздух. Закройте окна и оставайтесь дома.",
     aqi_normal_advice: "Качество воздуха подходит для обычной повседневной активности.",
     // What to Wear & Accessories
     wear_acc_umbrella: "Надежный компактный зонт или дождевик",
@@ -592,8 +580,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_unlimited: "Безлимитно",
     gallery_ad_bonus_active: "Бонус рекламы активен:",
     heading_saved_wallpaper_slots: "Сохраненные слоты обоев",
-    subheading_click_slot_target:
-      "Нажмите на слот для рисования. Нажмите Применить, чтобы установить обои.",
+    subheading_click_slot_target: "Нажмите на слот для рисования. Нажмите Применить, чтобы установить обои.",
     subheading_free_wallpapers: "Каждый город навсегда получает 1 бесплатные аутентичные обои.",
     heading_city_landmarks: "Достопримечательности городов мира",
     heading_ai_studio: "ИИ Акварельная Мастерская",
@@ -692,19 +679,16 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_error_generic: "Не удалось активировать код. Попробуйте снова.",
     promo_already_redeemed: "Этот код уже был использован и истёк.",
     promo_invalid: "Неверный код. Проверьте и попробуйте снова.",
-    promo_already_unlocked:
-      "Party Pack уже разблокирован — этот код не нужен. Поделитесь им с другом!",
+    promo_already_unlocked: "Party Pack уже разблокирован — этот код не нужен. Поделитесь им с другом!",
     promo_success: "VIP Party Pack успешно разблокирован!",
-    promo_success_burn_failed:
-      "VIP Party Pack разблокирован! (Примечание: это устройство не смогло записать код как использованный — сохраните его.)",
+    promo_success_burn_failed: "VIP Party Pack разблокирован! (Примечание: это устройство не смогло записать код как использованный — сохраните его.)",
     // Thank You Modal — ADDED
     thank_you_title: "Спасибо!",
     thank_you_unlocked: "Ваш благодарственный фон теперь навсегда сохранён на этом устройстве.",
     thank_you_adfree_forever: "Без рекламы навсегда",
     thank_you_adfree_days: "Без рекламы {{days}} дн. — фоны остаются навсегда",
     thank_you_message_small_root_beer_tier: "Вы разблокировали особый благодарственный фон. Ура!",
-    thank_you_message_medium_root_beer_tier:
-      "Вы разблокировали особый благодарственный фон + дополнительное искусство. Ура!",
+    thank_you_message_medium_root_beer_tier: "Вы разблокировали особый благодарственный фон + дополнительное искусство. Ура!",
     thank_you_message_large_root_beer_tier:
       "Вы разблокировали всю благодарственную коллекцию. Огромное спасибо!",
     thank_you_message_party_pack_root_beer_tier: "Вы разблокировали всё в Party Pack. Вы легенда!",
@@ -767,8 +751,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_unlimited: "غير محدود",
     gallery_ad_bonus_active: "مكافأة الإعلان نشطة:",
     heading_saved_wallpaper_slots: "خانات الخلفيات المحفوظة",
-    subheading_click_slot_target:
-      "انقر على أي خانة للرسم فيها، ثم اضغط تطبيق لتعيينها كخلفية مباشرة.",
+    subheading_click_slot_target: "انقر على أي خانة للرسم فيها، ثم اضغط تطبيق لتعيينها كخلفية مباشرة.",
     subheading_free_wallpapers: "تحصل كل مدينة على خلفية أصلية مجانية دائماً.",
     heading_city_landmarks: "معالم مدن العالم",
     heading_ai_studio: "استوديو الرسم بالألوان المائية",
@@ -868,8 +851,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_invalid: "رمز غير صالح. يرجى التحقق والمحاولة مجدداً.",
     promo_already_unlocked: "لديك Party Pack بالفعل — لا حاجة لاستخدام هذا الرمز. شاركه مع صديق!",
     promo_success: "تم فتح Party Pack VIP بنجاح!",
-    promo_success_burn_failed:
-      "تم فتح Party Pack VIP! (ملاحظة: لم يتمكن هذا الجهاز من تسجيل الرمز كمستخدم — احتفظ به بأمان.)",
+    promo_success_burn_failed: "تم فتح Party Pack VIP! (ملاحظة: لم يتمكن هذا الجهاز من تسجيل الرمز كمستخدم — احتفظ به بأمان.)",
     // Thank You Modal — ADDED
     thank_you_title: "شكراً لك!",
     thank_you_unlocked: "تم حفظ خلفية الشكر الخاصة بك إلى الأبد على هذا الجهاز.",
@@ -907,8 +889,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     aqi_good_advice: "공기가 매우 깨끗합니다. 야외 활동을 마음껏 즐기세요!",
     aqi_mod_advice: "보통 수준의 공기질입니다. 민감군은 장시간 격렬한 운동을 자제하세요.",
     aqi_sens_advice: "호흡기 민감군은 외출 시 마스크를 착용하고 야외 활동을 줄이세요.",
-    aqi_unhealthy_advice:
-      "공기가 나쁩니다. 외출 시 N95 마스크를 쓰고 실내 공기청정기를 가동하세요.",
+    aqi_unhealthy_advice: "공기가 나쁩니다. 외출 시 N95 마스크를 쓰고 실내 공기청정기를 가동하세요.",
     aqi_hazardous: "매우 위험",
     aqi_hazard_advice: "긴급 경보: 공기가 매우 위험합니다. 창문을 닫고 실내에 머무르세요.",
     aqi_normal_advice: "일상적인 활동에 무리 없는 공기질입니다.",
@@ -939,8 +920,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_unlimited: "무제한",
     gallery_ad_bonus_active: "광고 보너스 적용 중:",
     heading_saved_wallpaper_slots: "저장된 배경화면 슬롯",
-    subheading_click_slot_target:
-      "슬롯을 눌러 작업 대상으로 지정하고, 적용을 눌러 배경화면으로 설정하세요.",
+    subheading_click_slot_target: "슬롯을 눌러 작업 대상으로 지정하고, 적용을 눌러 배경화면으로 설정하세요.",
     subheading_free_wallpapers: "모든 도시는 평생 무료 고유 배경화면 1장을 제공합니다.",
     heading_city_landmarks: "세계 도시 랜드마크",
     heading_ai_studio: "AI 수채화 스튜디오",
@@ -980,8 +960,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_large_tier: "Large Root Beer 등급 ($5)",
     slot_locked_title: "슬롯 잠김",
     slot_ad_active: "광고 보너스 활성",
-    alert_wallpaper_applied:
-      '{{city}} 배경화면이 적용되었습니다! "예보로 돌아가기"에서 확인하세요.',
+    alert_wallpaper_applied: '{{city}} 배경화면이 적용되었습니다! "예보로 돌아가기"에서 확인하세요.',
     alert_ad_already_active: "이미 광고 보너스 슬롯이 앞으로 {{hours}}시간 동안 유효합니다!",
     alert_ad_watched_success: "🎉 광고 시청 완료! 24시간 동안 추가 슬롯 1개가 활성화되었습니다.",
     alert_slot_limit: "슬롯 {{slot}}이 잠겨 있습니다. 광고를 보거나 루트비어로 후원해주세요!",
@@ -1039,11 +1018,9 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_error_generic: "코드를 사용할 수 없습니다. 다시 시도해 주세요.",
     promo_already_redeemed: "이 코드는 이미 사용되어 만료되었습니다.",
     promo_invalid: "잘못된 코드입니다. 확인하고 다시 시도해 주세요.",
-    promo_already_unlocked:
-      "Party Pack이 이미 해제되어 있습니다 — 이 코드를 쓸 필요 없어요. 친구에게 나눠주세요!",
+    promo_already_unlocked: "Party Pack이 이미 해제되어 있습니다 — 이 코드를 쓸 필요 없어요. 친구에게 나눠주세요!",
     promo_success: "VIP Party Pack이 성공적으로 해제되었습니다!",
-    promo_success_burn_failed:
-      "VIP Party Pack이 해제되었습니다! (참고: 이 기기에서 코드를 사용됨으로 기록하지 못했습니다 — 잘 보관해 주세요.)",
+    promo_success_burn_failed: "VIP Party Pack이 해제되었습니다! (참고: 이 기기에서 코드를 사용됨으로 기록하지 못했습니다 — 잘 보관해 주세요.)",
     // Thank You Modal — ADDED
     thank_you_title: "감사합니다!",
     thank_you_unlocked: "감사 배경화면이 이 기기에 영구 저장되었습니다.",
@@ -1052,8 +1029,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     thank_you_message_small_root_beer_tier: "특별 감사 배경화면을 해제했습니다. 건배!",
     thank_you_message_medium_root_beer_tier: "특별 감사 배경화면 + 추가 아트를 해제했습니다. 건배!",
     thank_you_message_large_root_beer_tier: "감사 컬렉션 전체를 해제했습니다. 정말 감사합니다!",
-    thank_you_message_party_pack_root_beer_tier:
-      "Party Pack의 모든 것을 해제했습니다. 당신은 전설입니다!",
+    thank_you_message_party_pack_root_beer_tier: "Party Pack의 모든 것을 해제했습니다. 당신은 전설입니다!",
   },
   id: {
     // WeatherView Actions & Header
@@ -1080,15 +1056,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     cond_unknown: "Tidak Diketahui",
     // AQI & Health Advisories
     aqi_good_advice: "Kualitas udara sangat baik; nikmati aktivitas di luar ruangan!",
-    aqi_mod_advice:
-      "Kualitas sedang. Orang yang sangat sensitif sebaiknya mengurangi aktivitas berat di luar.",
-    aqi_sens_advice:
-      "Kelompok sensitif disarankan memakai masker dan mengurangi kegiatan fisik di luar.",
-    aqi_unhealthy_advice:
-      "Udara tidak sehat. Kenakan masker N95 di luar dan hidupkan pembersih udara di dalam.",
+    aqi_mod_advice: "Kualitas sedang. Orang yang sangat sensitif sebaiknya mengurangi aktivitas berat di luar.",
+    aqi_sens_advice: "Kelompok sensitif disarankan memakai masker dan mengurangi kegiatan fisik di luar.",
+    aqi_unhealthy_advice: "Udara tidak sehat. Kenakan masker N95 di luar dan hidupkan pembersih udara di dalam.",
     aqi_hazardous: "Sangat Berbahaya",
-    aqi_hazard_advice:
-      "Peringatan darurat: Udara berbahaya. Tetap di dalam rumah dan tutup jendela rapat-rapat.",
+    aqi_hazard_advice: "Peringatan darurat: Udara berbahaya. Tetap di dalam rumah dan tutup jendela rapat-rapat.",
     aqi_normal_advice: "Kualitas udara aman untuk aktivitas sehari-hari.",
     // What to Wear & Accessories
     wear_acc_umbrella: "Payung lipat kokoh atau jas hujan",
@@ -1105,8 +1077,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     wear_sport_mild: "Kaos olahraga menyerap keringat dan celana pendek lari lentur.",
     wear_sport_warm: "Singlet ultra-bernapas, celana pendek dan kaus kaki antilecet.",
     wear_cat_casual: "Kasual Harian",
-    wear_cas_freezing:
-      "Jaket tebal berbulu, pakaian dalam termal, celana hangat dan sepatu bot musim dingin.",
+    wear_cas_freezing: "Jaket tebal berbulu, pakaian dalam termal, celana hangat dan sepatu bot musim dingin.",
     wear_cas_cold: "Hoodie hangat, jaket denim dan celana panjang tebal.",
     wear_cas_mild: "Kaos katun klasik dipadu kardigan ringan dan celana chino.",
     wear_cas_warm: "Kaos katun sejuk, celana pendek linen dan sepatu santai.",
@@ -1118,8 +1089,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_unlimited: "Tak Terbatas",
     gallery_ad_bonus_active: "Bonus Iklan Aktif:",
     heading_saved_wallpaper_slots: "Slot Wallpaper Tersimpan",
-    subheading_click_slot_target:
-      "Ketuk slot untuk menentukan tempat lukisan, lalu ketuk Terapkan untuk wallpaper.",
+    subheading_click_slot_target: "Ketuk slot untuk menentukan tempat lukisan, lalu ketuk Terapkan untuk wallpaper.",
     subheading_free_wallpapers: "Setiap kota memiliki 1 wallpaper otentik gratis selamanya.",
     heading_city_landmarks: "Landmark Kota di Seluruh Dunia",
     heading_ai_studio: "Studio Cat Air AI",
@@ -1159,8 +1129,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_large_tier: "Tingkat Large Root Beer ($5)",
     slot_locked_title: "Slot Terkunci",
     slot_ad_active: "Iklan Aktif",
-    alert_wallpaper_applied:
-      'Wallpaper untuk {{city}} diterapkan! Ketuk "Kembali ke Prakiraan" untuk melihat.',
+    alert_wallpaper_applied: 'Wallpaper untuk {{city}} diterapkan! Ketuk "Kembali ke Prakiraan" untuk melihat.',
     alert_ad_already_active: "Anda sudah memiliki slot iklan aktif selama {{hours}} jam lagi!",
     alert_ad_watched_success: "🎉 Iklan selesai! +1 Slot sementara terbuka selama 24 jam.",
     alert_slot_limit: "Slot {{slot}} terkunci. Tonton iklan atau dukung dengan Root Beer!",
@@ -1219,23 +1188,19 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_error_generic: "Tidak dapat menukarkan kode. Silakan coba lagi.",
     promo_already_redeemed: "Kode ini sudah ditukarkan dan sudah kedaluwarsa.",
     promo_invalid: "Kode tidak valid. Periksa dan coba lagi.",
-    promo_already_unlocked:
-      "Kamu sudah membuka Party Pack — tidak perlu memakai kode ini. Bagikan ke teman!",
+    promo_already_unlocked: "Kamu sudah membuka Party Pack — tidak perlu memakai kode ini. Bagikan ke teman!",
     promo_success: "VIP Party Pack berhasil dibuka!",
-    promo_success_burn_failed:
-      "VIP Party Pack berhasil dibuka! (Catatan: perangkat ini tidak dapat mencatat kode sebagai sudah dipakai — simpan baik-baik.)",
+    promo_success_burn_failed: "VIP Party Pack berhasil dibuka! (Catatan: perangkat ini tidak dapat mencatat kode sebagai sudah dipakai — simpan baik-baik.)",
     // Thank You Modal — ADDED
     thank_you_title: "Terima Kasih!",
     thank_you_unlocked: "Wallpaper terima kasihmu kini tersimpan selamanya di perangkat ini.",
     thank_you_adfree_forever: "Bebas iklan selamanya",
     thank_you_adfree_days: "Bebas iklan selama {{days}} hari — wallpaper tetap selamanya",
     thank_you_message_small_root_beer_tier: "Kamu membuka wallpaper terima kasih spesial. Cheers!",
-    thank_you_message_medium_root_beer_tier:
-      "Kamu membuka wallpaper terima kasih spesial + seni ekstra. Cheers!",
+    thank_you_message_medium_root_beer_tier: "Kamu membuka wallpaper terima kasih spesial + seni ekstra. Cheers!",
     thank_you_message_large_root_beer_tier:
       "Kamu membuka seluruh koleksi terima kasih. Terima kasih banyak!",
-    thank_you_message_party_pack_root_beer_tier:
-      "Kamu membuka semua yang ada di Party Pack. Kamu legendaris!",
+    thank_you_message_party_pack_root_beer_tier: "Kamu membuka semua yang ada di Party Pack. Kamu legendaris!",
   },
 
   vi: {
@@ -1263,14 +1228,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     cond_unknown: "Không rõ",
     // AQI & Health Advisories
     aqi_good_advice: "Chất lượng không khí rất tốt; hãy thoải mái vận động ngoài trời!",
-    aqi_mod_advice:
-      "Chất lượng ở mức vừa phải. Người quá nhạy cảm nên hạn chế vận động gắng sức ngoài trời.",
+    aqi_mod_advice: "Chất lượng ở mức vừa phải. Người quá nhạy cảm nên hạn chế vận động gắng sức ngoài trời.",
     aqi_sens_advice: "Nhóm nhạy cảm nên đeo khẩu trang và giảm bớt các hoạt động nặng ngoài trời.",
-    aqi_unhealthy_advice:
-      "Không khí có hại cho sức khỏe. Hãy đeo khẩu trang N95 ngoài trời và bật máy lọc không khí.",
+    aqi_unhealthy_advice: "Không khí có hại cho sức khỏe. Hãy đeo khẩu trang N95 ngoài trời và bật máy lọc không khí.",
     aqi_hazardous: "Nguy hại nghiêm trọng",
-    aqi_hazard_advice:
-      "Cảnh báo khẩn cấp: Không khí nguy hại. Hãy ở trong nhà và đóng kín các cửa sổ.",
+    aqi_hazard_advice: "Cảnh báo khẩn cấp: Không khí nguy hại. Hãy ở trong nhà và đóng kín các cửa sổ.",
     aqi_normal_advice: "Chất lượng không khí phù hợp cho sinh hoạt hằng ngày.",
     // What to Wear & Accessories
     wear_acc_umbrella: "Ô gập chắc chắn hoặc áo mưa",
@@ -1299,16 +1261,13 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_unlimited: "Không giới hạn",
     gallery_ad_bonus_active: "Thưởng xem quảng cáo đang bật:",
     heading_saved_wallpaper_slots: "Các ô hình nền đã lưu",
-    subheading_click_slot_target:
-      "Nhấn vào ô bất kỳ để chọn vị trí vẽ tranh. Nhấn Áp dụng để đặt làm hình nền.",
-    subheading_free_wallpapers:
-      "Mọi thành phố đều có sẵn 1 hình nền danh thắng độc quyền miễn phí trọn đời.",
+    subheading_click_slot_target: "Nhấn vào ô bất kỳ để chọn vị trí vẽ tranh. Nhấn Áp dụng để đặt làm hình nền.",
+    subheading_free_wallpapers: "Mọi thành phố đều có sẵn 1 hình nền danh thắng độc quyền miễn phí trọn đời.",
     heading_city_landmarks: "Danh lam thắng cảnh toàn cầu",
     heading_ai_studio: "Xưởng vẽ màu nước AI",
     studio_target_label: "Đang vẽ vào Ô số {{slot}}",
     label_describe_watercolor: "Mô tả phong cảnh {{city}} cho Ô số {{slot}}",
-    placeholder_ai_prompt:
-      "ví dụ: ráng chiều rực rỡ, bóng nước lung linh, đèn lồng chợ nổi ở {{city}}...",
+    placeholder_ai_prompt: "ví dụ: ráng chiều rực rỡ, bóng nước lung linh, đèn lồng chợ nổi ở {{city}}...",
     placeholder_search_city: "Tìm kiếm thành phố hoặc danh thắng...",
     upload_or_device_photo: "Hoặc tải ảnh từ thiết bị vào Ô số {{slot}}",
     btn_paint_with_ai: "Vẽ Ô số {{slot}} 🖌",
@@ -1342,8 +1301,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     slot_large_tier: "Hạng Large Root Beer ($5)",
     slot_locked_title: "Ô đang khóa",
     slot_ad_active: "Đang có thưởng quảng cáo",
-    alert_wallpaper_applied:
-      'Đã cài hình nền cho {{city}}! Nhấn "Quay lại dự báo" để chiêm ngưỡng.',
+    alert_wallpaper_applied: 'Đã cài hình nền cho {{city}}! Nhấn "Quay lại dự báo" để chiêm ngưỡng.',
     alert_ad_already_active: "Bạn đã có ô quảng cáo đang hoạt động trong {{hours}} giờ nữa!",
     alert_ad_watched_success: "🎉 Xem quảng cáo thành công! Mở thêm 1 ô tạm thời trong 24 giờ tới.",
     alert_slot_limit: "Ô số {{slot}} đang bị khóa. Hãy xem quảng cáo hoặc nâng cấp với Root Beer!",
@@ -1402,22 +1360,18 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     promo_error_generic: "Không thể đổi mã. Vui lòng thử lại.",
     promo_already_redeemed: "Mã này đã được đổi và đã hết hạn.",
     promo_invalid: "Mã không hợp lệ. Vui lòng kiểm tra và thử lại.",
-    promo_already_unlocked:
-      "Bạn đã mở Party Pack rồi — không cần dùng mã này. Hãy chia sẻ cho bạn bè!",
+    promo_already_unlocked: "Bạn đã mở Party Pack rồi — không cần dùng mã này. Hãy chia sẻ cho bạn bè!",
     promo_success: "Mở khóa VIP Party Pack thành công!",
-    promo_success_burn_failed:
-      "Mở khóa VIP Party Pack thành công! (Lưu ý: thiết bị này không ghi lại mã là đã dùng — hãy giữ mã cẩn thận.)",
+    promo_success_burn_failed: "Mở khóa VIP Party Pack thành công! (Lưu ý: thiết bị này không ghi lại mã là đã dùng — hãy giữ mã cẩn thận.)",
     // Thank You Modal — ADDED
     thank_you_title: "Cảm ơn bạn!",
     thank_you_unlocked: "Hình nền cảm ơn của bạn đã được lưu mãi mãi trên thiết bị này.",
     thank_you_adfree_forever: "Không quảng cáo mãi mãi",
     thank_you_adfree_days: "Không quảng cáo trong {{days}} ngày — hình nền giữ mãi mãi",
     thank_you_message_small_root_beer_tier: "Bạn đã mở khóa hình nền cảm ơn đặc biệt. Cheers!",
-    thank_you_message_medium_root_beer_tier:
-      "Bạn đã mở khóa hình nền cảm ơn đặc biệt + tranh thêm. Cheers!",
+    thank_you_message_medium_root_beer_tier: "Bạn đã mở khóa hình nền cảm ơn đặc biệt + tranh thêm. Cheers!",
     thank_you_message_large_root_beer_tier:
       "Bạn đã mở khóa toàn bộ bộ sưu tập cảm ơn. Cảm ơn bạn rất nhiều!",
-    thank_you_message_party_pack_root_beer_tier:
-      "Bạn đã mở khóa mọi thứ trong Party Pack. Bạn thật huyền thoại!",
+    thank_you_message_party_pack_root_beer_tier: "Bạn đã mở khóa mọi thứ trong Party Pack. Bạn thật huyền thoại!",
   },
 };

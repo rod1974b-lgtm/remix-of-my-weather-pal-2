@@ -56,24 +56,18 @@ export const extraResources: Record<string, Record<string, string>> = {
     wear_acc_light_jacket: "Light layer / cardigan for evening",
     wear_cat_business: "Work & Formal",
     wear_biz_cold: "Tailored wool overcoat or blazer, dress shirt, thermal undershirt, and slacks.",
-    wear_biz_mild:
-      "Structured blazer or cardigan, breathable dress shirt, and lightweight trousers.",
-    wear_biz_warm:
-      "Crisp lightweight cotton or linen dress shirt, lightweight slacks, and loafers.",
+    wear_biz_mild: "Structured blazer or cardigan, breathable dress shirt, and lightweight trousers.",
+    wear_biz_warm: "Crisp lightweight cotton or linen dress shirt, lightweight slacks, and loafers.",
     wear_cat_sports: "Sports & Outdoor",
-    wear_sport_cold:
-      "Thermal compression base layer, windproof running jacket, and running tights.",
+    wear_sport_cold: "Thermal compression base layer, windproof running jacket, and running tights.",
     wear_sport_mild: "Light moisture-wicking tech tee or long sleeve with flexible running shorts.",
-    wear_sport_warm:
-      "Ultra-breathable singlet or quick-dry tee, running shorts, and anti-blister socks.",
+    wear_sport_warm: "Ultra-breathable singlet or quick-dry tee, running shorts, and anti-blister socks.",
     wear_cat_casual: "Daily Casual",
     wear_cas_freezing: "Heavy down parka, thermal base layer, insulated trousers, and warm boots.",
     wear_cas_cold: "Warm hoodie or knit sweater paired with a denim jacket and full-length pants.",
     wear_cas_mild: "Classic cotton t-shirt paired with a light cardigan, overshirt, and chinos.",
-    wear_cas_warm:
-      "Breathable airy cotton t-shirt, casual linen shorts or trousers, and walking sneakers.",
-    wear_cas_hot:
-      "Comfortable casual tee or polo, relaxed jeans or breathable shorts, and sun protection.",
+    wear_cas_warm: "Breathable airy cotton t-shirt, casual linen shorts or trousers, and walking sneakers.",
+    wear_cas_hot: "Comfortable casual tee or polo, relaxed jeans or breathable shorts, and sun protection.",
     // AI Gallery & Wallpaper Slots Studio
     gallery_title: "AI Watercolor Studio & Landmarks",
     gallery_tier_label: "Your Plan:",
@@ -89,8 +83,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     heading_ai_studio: "AI Watercolor Studio",
     studio_target_label: "Painting into Slot {{slot}}",
     label_describe_watercolor: "Describe the scene in {{city}} for Slot {{slot}}",
-    placeholder_ai_prompt:
-      "e.g. sunset glow, river reflections, floating market lanterns in {{city}}...",
+    placeholder_ai_prompt: "e.g. sunset glow, river reflections, floating market lanterns in {{city}}...",
     placeholder_search_city: "Search city or landmark...",
     upload_or_device_photo: "Or upload photo into Slot {{slot}}",
     btn_paint_with_ai: "Paint Slot {{slot}} 🖌",
@@ -168,8 +161,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     compare_viewing_now: "Viewing Now",
     compare_view_city: "View Weather",
     compare_no_favorites: "No Favorite Cities Added Yet",
-    compare_no_favorites_desc:
-      "Tap the heart ❤ on any city to compare live weather conditions side-by-side.",
+    compare_no_favorites_desc: "Tap the heart ❤ on any city to compare live weather conditions side-by-side.",
     compare_try_cities: "Quick add popular cities:",
     compare_refresh: "Refresh Comparison",
     compare_humidity: "Humidity",
@@ -186,11 +178,9 @@ export const extraResources: Record<string, Record<string, string>> = {
     promo_error_generic: "Could not redeem code. Please try again.",
     promo_already_redeemed: "This code has already been redeemed and has expired.",
     promo_invalid: "Invalid code. Please check and try again.",
-    promo_already_unlocked:
-      "You already have the Party Pack unlocked — no need to use this code. Share it with a friend!",
+    promo_already_unlocked: "You already have the Party Pack unlocked — no need to use this code. Share it with a friend!",
     promo_success: "VIP Party Pack successfully unlocked!",
-    promo_success_burn_failed:
-      "VIP Party Pack successfully unlocked! (Note: this device could not record the code as used — keep it safe.)",
+    promo_success_burn_failed: "VIP Party Pack successfully unlocked! (Note: this device could not record the code as used — keep it safe.)",
     // Thank You Modal — ADDED, was missing (ThankYouModal.tsx)
     thank_you_title: "Thank You!",
     thank_you_unlocked: "Your thank-you background is now saved forever on this device.",
@@ -199,8 +189,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     thank_you_message_small_root_beer_tier: "You unlocked a special thank-you background. Cheers!",
     thank_you_message_medium_root_beer_tier:
       "You unlocked a special thank-you background + extra art. Cheers!",
-    thank_you_message_large_root_beer_tier:
-      "You unlocked the full thank-you collection. Thank you so much!",
+    thank_you_message_large_root_beer_tier: "You unlocked the full thank-you collection. Thank you so much!",
     thank_you_message_party_pack_root_beer_tier:
       "You unlocked everything in the party pack. You're legendary!",
   },
@@ -230,10 +219,13 @@ export const extraResources: Record<string, Record<string, string>> = {
     // AQI & Health Advisories
     aqi_good_advice: "คุณภาพอากาศดีมาก เหมาะสำหรับกิจกรรมกลางแจ้งทุกชนิด!",
     aqi_mod_advice: "คุณภาพอากาศปานกลาง ผู้ที่มีภาวะภูมิแพ้ควรลดการออกกำลังกายกลางแจ้งเป็นเวลานาน",
-    aqi_sens_advice: "กลุ่มเสี่ยง (เด็ก ผู้สูงอายุ ผู้ป่วยทางเดินหายใจ) ควรสวมหน้ากากและลดกิจกรรมกลางแจ้ง",
-    aqi_unhealthy_advice: "อากาศไม่ดี ทุกคนควรสวมหน้ากาก N95 เมื่ออยู่กลางแจ้งและเปิดเครื่องฟอกอากาศในอาคาร",
+    aqi_sens_advice:
+      "กลุ่มเสี่ยง (เด็ก ผู้สูงอายุ ผู้ป่วยทางเดินหายใจ) ควรสวมหน้ากากและลดกิจกรรมกลางแจ้ง",
+    aqi_unhealthy_advice:
+      "อากาศไม่ดี ทุกคนควรสวมหน้ากาก N95 เมื่ออยู่กลางแจ้งและเปิดเครื่องฟอกอากาศในอาคาร",
     aqi_hazardous: "อันตรายอย่างยิ่ง",
-    aqi_hazard_advice: "เตือนภัยระดับสูงสุด: อากาศเป็นอันตราย หลีกเลี่ยงการออกนอกอาคาร ปิดหน้าต่างให้สนิท",
+    aqi_hazard_advice:
+      "เตือนภัยระดับสูงสุด: อากาศเป็นอันตราย หลีกเลี่ยงการออกนอกอาคาร ปิดหน้าต่างให้สนิท",
     aqi_normal_advice: "คุณภาพอากาศปกติ เหมาะสำหรับการใช้ชีวิตประจำวัน",
     // What to Wear & Accessories
     wear_acc_umbrella: "ร่มพับแข็งแรงหรือเสื้อกันฝน",
@@ -262,8 +254,10 @@ export const extraResources: Record<string, Record<string, string>> = {
     slot_unlimited: "ไม่จำกัด",
     gallery_ad_bonus_active: "โบนัสดูโฆษณาทำงานอยู่:",
     heading_saved_wallpaper_slots: "สล็อตภาพพื้นหลังที่บันทึกไว้",
-    subheading_click_slot_target: "แตะสล็อตใดก็ได้เพื่อระบุตำแหน่งวาดรูป แล้วแตะใช้ภาพเพื่อตั้งเป็นภาพพื้นหลัง",
-    subheading_free_wallpapers: "ทุกเมืองมีสล็อตภาพพื้นหลังฟรีถาวร 1 สล็อต แตะตั้งเป็นภาพพื้นหลังได้ทันที",
+    subheading_click_slot_target:
+      "แตะสล็อตใดก็ได้เพื่อระบุตำแหน่งวาดรูป แล้วแตะใช้ภาพเพื่อตั้งเป็นภาพพื้นหลัง",
+    subheading_free_wallpapers:
+      "ทุกเมืองมีสล็อตภาพพื้นหลังฟรีถาวร 1 สล็อต แตะตั้งเป็นภาพพื้นหลังได้ทันที",
     heading_city_landmarks: "แลนด์มาร์กเมืองทั่วโลก",
     heading_ai_studio: "สตูดิโอสร้างภาพสีน้ำ AI",
     studio_target_label: "กำลังวาดลงในสล็อตที่ {{slot}}",
@@ -305,7 +299,8 @@ export const extraResources: Record<string, Record<string, string>> = {
     alert_wallpaper_applied: 'ตั้งภาพพื้นหลังสำหรับ {{city}} เรียบร้อยแล้ว! แตะ "กลับสู่หน้าพยากรณ์" เพื่อดูผลงาน',
     alert_ad_already_active: "คุณมีสล็อตโฆษณาทำงานอยู่แล้ว เหลือเวลาอีก {{hours}} ชั่วโมง!",
     alert_ad_watched_success: "🎉 ดูโฆษณาสำเร็จ! ปลดล็อกสล็อตชั่วคราว +1 สล็อตเป็นเวลา 24 ชั่วโมง",
-    alert_slot_limit: "สล็อตที่ {{slot}} ถูกล็อกอยู่ ดูโฆษณาเพื่อรับเพิ่ม 24 ชม. หรือปลดล็อกถาวรด้วยรูทเบียร์!",
+    alert_slot_limit:
+      "สล็อตที่ {{slot}} ถูกล็อกอยู่ ดูโฆษณาเพื่อรับเพิ่ม 24 ชม. หรือปลดล็อกถาวรด้วยรูทเบียร์!",
     confirm_delete_slot: "คุณต้องการลบภาพในสล็อตที่ {{slot}} หรือไม่?",
     error_generate_failed: "ไม่สามารถสร้างภาพได้ โปรดลองระบุคำอธิบายใหม่อีกครั้ง",
     error_generation_generic: "การสร้างภาพขัดข้อง โปรดลองใหม่อีกครั้ง",
@@ -362,17 +357,18 @@ export const extraResources: Record<string, Record<string, string>> = {
     promo_invalid: "โค้ดไม่ถูกต้อง กรุณาตรวจสอบแล้วลองใหม่",
     promo_already_unlocked: "คุณมี Party Pack แล้ว ไม่ต้องใช้โค้ดนี้ แบ่งให้เพื่อนได้เลย!",
     promo_success: "ปลดล็อก VIP Party Pack สำเร็จ!",
-    promo_success_burn_failed:
-      "ปลดล็อก VIP Party Pack สำเร็จ! (หมายเหตุ: อุปกรณ์นี้บันทึกไม่ได้ว่าโค้ดถูกใช้แล้ว โปรดเก็บโค้ดไว้ให้ดี)",
+    promo_success_burn_failed: "ปลดล็อก VIP Party Pack สำเร็จ! (หมายเหตุ: อุปกรณ์นี้บันทึกไม่ได้ว่าโค้ดถูกใช้แล้ว โปรดเก็บโค้ดไว้ให้ดี)",
     // Thank You Modal — ADDED
     thank_you_title: "ขอบคุณ!",
     thank_you_unlocked: "ภาพพื้นหลังขอบคุณของคุณบันทึกถาวรในอุปกรณ์นี้แล้ว",
     thank_you_adfree_forever: "ไม่มีโฆษณาตลอดไป",
     thank_you_adfree_days: "ไม่มีโฆษณา {{days}} วัน — ภาพพื้นหลังอยู่ถาวร",
     thank_you_message_small_root_beer_tier: "คุณปลดล็อกภาพพื้นหลังขอบคุณพิเศษแล้ว ขอบคุณนะ!",
-    thank_you_message_medium_root_beer_tier: "คุณปลดล็อกภาพพื้นหลังขอบคุณพิเศษ + งานศิลปะเพิ่มแล้ว ขอบคุณนะ!",
+    thank_you_message_medium_root_beer_tier:
+      "คุณปลดล็อกภาพพื้นหลังขอบคุณพิเศษ + งานศิลปะเพิ่มแล้ว ขอบคุณนะ!",
     thank_you_message_large_root_beer_tier: "คุณปลดล็อกคอลเลกชันขอบคุณทั้งหมดแล้ว ขอบคุณมากๆ!",
-    thank_you_message_party_pack_root_beer_tier: "คุณปลดล็อกทุกอย่างใน Party Pack แล้ว คุณสุดยอดมาก!",
+    thank_you_message_party_pack_root_beer_tier:
+      "คุณปลดล็อกทุกอย่างใน Party Pack แล้ว คุณสุดยอดมาก!",
   },
   es: {
     // WeatherView Actions & Header
@@ -422,8 +418,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     wear_cat_sports: "Deporte y Exterior",
     wear_sport_cold: "Prenda térmica compresiva, chaqueta cortavientos y mallas de correr.",
     wear_sport_mild: "Camiseta técnica transpirable con pantalones cortos flexibles.",
-    wear_sport_warm:
-      "Camiseta sin mangas ultratranspirable, pantalones cortos y calcetines antifricción.",
+    wear_sport_warm: "Camiseta sin mangas ultratranspirable, pantalones cortos y calcetines antifricción.",
     wear_cat_casual: "Casual Diario",
     wear_cas_freezing: "Plumífero grueso, capa térmica, pantalones aislantes y botas de invierno.",
     wear_cas_cold: "Sudadera con capucha abrigada, chaqueta vaquera y pantalones largos.",
@@ -444,8 +439,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     heading_ai_studio: "Estudio de Acuarela IA",
     studio_target_label: "Pintando en la Ranura {{slot}}",
     label_describe_watercolor: "Describe la escena en {{city}} para la Ranura {{slot}}",
-    placeholder_ai_prompt:
-      "ej. resplandor del atardecer, reflejos en el río, faroles en {{city}}...",
+    placeholder_ai_prompt: "ej. resplandor del atardecer, reflejos en el río, faroles en {{city}}...",
     placeholder_search_city: "Buscar ciudad o monumento...",
     upload_or_device_photo: "O sube una foto en la Ranura {{slot}}",
     btn_paint_with_ai: "Pintar Ranura {{slot}} 🖌",
@@ -482,8 +476,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     alert_wallpaper_applied:
       '¡Fondo aplicado para {{city}}! Toca "Volver al Pronóstico" para verlo.',
     alert_ad_already_active: "¡Ya tienes una ranura de anuncio activa por {{hours}} horas más!",
-    alert_ad_watched_success:
-      "🎉 ¡Anuncio visto! +1 Ranura temporal desbloqueada durante 24 horas.",
+    alert_ad_watched_success: "🎉 ¡Anuncio visto! +1 Ranura temporal desbloqueada durante 24 horas.",
     alert_slot_limit:
       "La ranura {{slot}} está bloqueada. ¡Mira un anuncio o desbloquéala con Root Beer!",
     confirm_delete_slot: "¿Eliminar obra en la Ranura {{slot}}?",
@@ -523,8 +516,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     compare_viewing_now: "Viendo Ahora",
     compare_view_city: "Ver Clima",
     compare_no_favorites: "Aún No Has Añadido Ciudades Favoritas",
-    compare_no_favorites_desc:
-      "Toca el corazón ❤ en cualquier ciudad para comparar el clima en vivo lado a lado.",
+    compare_no_favorites_desc: "Toca el corazón ❤ en cualquier ciudad para comparar el clima en vivo lado a lado.",
     compare_try_cities: "Añade ciudades populares rápidamente:",
     compare_refresh: "Actualizar Comparación",
     compare_humidity: "Humedad",
@@ -541,23 +533,18 @@ export const extraResources: Record<string, Record<string, string>> = {
     promo_error_generic: "No se pudo canjear el código. Inténtalo de nuevo.",
     promo_already_redeemed: "Este código ya fue canjeado y ha caducado.",
     promo_invalid: "Código no válido. Compruébalo e inténtalo de nuevo.",
-    promo_already_unlocked:
-      "Ya tienes el Party Pack desbloqueado — no necesitas usar este código. ¡Compártelo con un amigo!",
+    promo_already_unlocked: "Ya tienes el Party Pack desbloqueado — no necesitas usar este código. ¡Compártelo con un amigo!",
     promo_success: "¡Party Pack VIP desbloqueado con éxito!",
-    promo_success_burn_failed:
-      "¡Party Pack VIP desbloqueado! (Nota: este dispositivo no pudo registrar el código como usado — guárdalo bien.)",
+    promo_success_burn_failed: "¡Party Pack VIP desbloqueado! (Nota: este dispositivo no pudo registrar el código como usado — guárdalo bien.)",
     // Thank You Modal — ADDED
     thank_you_title: "¡Gracias!",
-    thank_you_unlocked:
-      "Tu fondo de agradecimiento ya está guardado para siempre en este dispositivo.",
+    thank_you_unlocked: "Tu fondo de agradecimiento ya está guardado para siempre en este dispositivo.",
     thank_you_adfree_forever: "Sin anuncios para siempre",
     thank_you_adfree_days: "Sin anuncios durante {{days}} días — los fondos quedan para siempre",
-    thank_you_message_small_root_beer_tier:
-      "¡Desbloqueaste un fondo de agradecimiento especial. ¡Salud!",
+    thank_you_message_small_root_beer_tier: "¡Desbloqueaste un fondo de agradecimiento especial. ¡Salud!",
     thank_you_message_medium_root_beer_tier:
       "¡Desbloqueaste un fondo de agradecimiento especial + arte extra. ¡Salud!",
-    thank_you_message_large_root_beer_tier:
-      "¡Desbloqueaste toda la colección de agradecimiento. ¡Muchas gracias!",
+    thank_you_message_large_root_beer_tier: "¡Desbloqueaste toda la colección de agradecimiento. ¡Muchas gracias!",
     thank_you_message_party_pack_root_beer_tier:
       "¡Desbloqueaste todo el Party Pack. ¡Eres legendario!",
   },
@@ -601,8 +588,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     wear_acc_windbreaker: "Veste coupe-vent à capuche",
     wear_acc_light_jacket: "Veste légère ou cardigan pour la soirée",
     wear_cat_business: "Travail & Habillé",
-    wear_biz_cold:
-      "Manteau en laine soigné, chemise habillée, sous-vêtement thermique et pantalon de costume.",
+    wear_biz_cold: "Manteau en laine soigné, chemise habillée, sous-vêtement thermique et pantalon de costume.",
     wear_biz_mild: "Blazer structuré, chemise respirante et pantalon léger habillé.",
     wear_biz_warm: "Chemise légère en lin ou coton, pantalon fluide et mocassins.",
     wear_cat_sports: "Sport & Plein Air",
@@ -630,8 +616,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     heading_ai_studio: "Studio d'Aquarelle IA",
     studio_target_label: "Peinture sur l'Emplacement {{slot}}",
     label_describe_watercolor: "Décrivez la scène à {{city}} pour l'Emplacement {{slot}}",
-    placeholder_ai_prompt:
-      "ex. reflets du crépuscule sur le fleuve, lampions du marché à {{city}}...",
+    placeholder_ai_prompt: "ex. reflets du crépuscule sur le fleuve, lampions du marché à {{city}}...",
     placeholder_search_city: "Rechercher une ville ou un monument...",
     upload_or_device_photo: "Ou téléversez une photo dans l'Emplacement {{slot}}",
     btn_paint_with_ai: "Peindre Emplacement {{slot}} 🖌",
@@ -669,8 +654,7 @@ export const extraResources: Record<string, Record<string, string>> = {
       'Fond appliqué pour {{city}} ! Appuyez sur "Retour aux Prévisions" pour l\'admirer.',
     alert_ad_already_active:
       "Vous avez déjà un emplacement publicitaire actif pour encore {{hours}} heures !",
-    alert_ad_watched_success:
-      "🎉 Publicité terminée ! +1 Emplacement temporaire actif pendant 24 heures.",
+    alert_ad_watched_success: "🎉 Publicité terminée ! +1 Emplacement temporaire actif pendant 24 heures.",
     alert_slot_limit:
       "L'emplacement {{slot}} est verrouillé. Regardez une pub ou soutenez le projet !",
     confirm_delete_slot: "Supprimer l'œuvre dans l'Emplacement {{slot}} ?",
@@ -704,15 +688,13 @@ export const extraResources: Record<string, Record<string, string>> = {
     seven_day_forecast: "Prévisions 7 Jours",
     // City Comparison — ADDED
     compare_title: "Comparaison des Villes",
-    compare_subtitle:
-      "Comparez la météo en direct et la qualité de l'air de vos destinations préférées",
+    compare_subtitle: "Comparez la météo en direct et la qualité de l'air de vos destinations préférées",
     compare_best_weather: "☀ Meilleure Météo",
     compare_cleanest_air: "🍃 Air le Plus Pur",
     compare_viewing_now: "En Cours de Consultation",
     compare_view_city: "Voir la Météo",
     compare_no_favorites: "Aucune Ville Favorite Ajoutée",
-    compare_no_favorites_desc:
-      "Appuyez sur le cœur ❤ d'une ville pour comparer la météo en direct côte à côte.",
+    compare_no_favorites_desc: "Appuyez sur le cœur ❤ d'une ville pour comparer la météo en direct côte à côte.",
     compare_try_cities: "Ajout rapide de villes populaires :",
     compare_refresh: "Actualiser la Comparaison",
     compare_humidity: "Humidité",
@@ -729,23 +711,18 @@ export const extraResources: Record<string, Record<string, string>> = {
     promo_error_generic: "Impossible d'utiliser le code. Veuillez réessayer.",
     promo_already_redeemed: "Ce code a déjà été utilisé et a expiré.",
     promo_invalid: "Code invalide. Vérifiez et réessayez.",
-    promo_already_unlocked:
-      "Vous avez déjà le Party Pack — pas besoin d'utiliser ce code. Partagez-le avec un ami !",
+    promo_already_unlocked: "Vous avez déjà le Party Pack — pas besoin d'utiliser ce code. Partagez-le avec un ami !",
     promo_success: "Party Pack VIP débloqué avec succès !",
-    promo_success_burn_failed:
-      "Party Pack VIP débloqué ! (Remarque : cet appareil n'a pas pu enregistrer le code comme utilisé — gardez-le précieusement.)",
+    promo_success_burn_failed: "Party Pack VIP débloqué ! (Remarque : cet appareil n'a pas pu enregistrer le code comme utilisé — gardez-le précieusement.)",
     // Thank You Modal — ADDED
     thank_you_title: "Merci !",
-    thank_you_unlocked:
-      "Votre fond de remerciement est désormais enregistré pour toujours sur cet appareil.",
+    thank_you_unlocked: "Votre fond de remerciement est désormais enregistré pour toujours sur cet appareil.",
     thank_you_adfree_forever: "Sans pub pour toujours",
     thank_you_adfree_days: "Sans pub pendant {{days}} jours — les fonds restent pour toujours",
-    thank_you_message_small_root_beer_tier:
-      "Vous avez débloqué un fond de remerciement spécial. Santé !",
+    thank_you_message_small_root_beer_tier: "Vous avez débloqué un fond de remerciement spécial. Santé !",
     thank_you_message_medium_root_beer_tier:
       "Vous avez débloqué un fond de remerciement spécial + des œuvres en plus. Santé !",
-    thank_you_message_large_root_beer_tier:
-      "Vous avez débloqué toute la collection de remerciement. Merci beaucoup !",
+    thank_you_message_large_root_beer_tier: "Vous avez débloqué toute la collection de remerciement. Merci beaucoup !",
     thank_you_message_party_pack_root_beer_tier:
       "Vous avez débloqué tout le Party Pack. Vous êtes légendaire !",
   },
@@ -857,13 +834,11 @@ export const extraResources: Record<string, Record<string, string>> = {
       'Hintergrund für {{city}} gesetzt! Tippen Sie auf "Zurück zur Vorhersage".',
     alert_ad_already_active:
       "Sie haben bereits einen aktiven Werbe-Slot für weitere {{hours}} Stunden!",
-    alert_ad_watched_success:
-      "🎉 Werbung abgeschlossen! +1 temporärer Slot für 24 Stunden aktiviert.",
+    alert_ad_watched_success: "🎉 Werbung abgeschlossen! +1 temporärer Slot für 24 Stunden aktiviert.",
     alert_slot_limit:
       "Slot {{slot}} ist gesperrt. Schauen Sie Werbung oder unterstützen Sie das Projekt!",
     confirm_delete_slot: "Kunstwerk in Slot {{slot}} löschen?",
-    error_generate_failed:
-      "Bild konnte nicht erstellt werden. Bitte versuchen Sie eine andere Beschreibung.",
+    error_generate_failed: "Bild konnte nicht erstellt werden. Bitte versuchen Sie eine andere Beschreibung.",
     error_generation_generic: "Fehler beim Erstellen. Bitte erneut versuchen.",
     // Mascot & Companions
     tap_to_chat: "Tippen zum Sprechen!",
@@ -899,8 +874,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     compare_viewing_now: "Wird Angesehen",
     compare_view_city: "Wetter Ansehen",
     compare_no_favorites: "Noch Keine Lieblingsstädte Hinzugefügt",
-    compare_no_favorites_desc:
-      "Tippe auf das Herz ❤ einer Stadt, um Live-Wetter nebeneinander zu vergleichen.",
+    compare_no_favorites_desc: "Tippe auf das Herz ❤ einer Stadt, um Live-Wetter nebeneinander zu vergleichen.",
     compare_try_cities: "Beliebte Städte schnell hinzufügen:",
     compare_refresh: "Vergleich Aktualisieren",
     compare_humidity: "Luftfeuchtigkeit",
@@ -913,28 +887,22 @@ export const extraResources: Record<string, Record<string, string>> = {
     promo_code_label: "Hast du einen VIP- / Unterstützer-Code?",
     promo_code_input: "Promo-Code eingeben",
     promo_empty: "Bitte gib einen Promo-Code ein.",
-    promo_rate_limited:
-      "Zu viele fehlgeschlagene Versuche. Bitte warte eine Minute und versuche es erneut.",
+    promo_rate_limited: "Zu viele fehlgeschlagene Versuche. Bitte warte eine Minute und versuche es erneut.",
     promo_error_generic: "Code konnte nicht eingelöst werden. Bitte versuche es erneut.",
     promo_already_redeemed: "Dieser Code wurde bereits eingelöst und ist abgelaufen.",
     promo_invalid: "Ungültiger Code. Bitte prüfe ihn und versuche es erneut.",
-    promo_already_unlocked:
-      "Du hast das Party Pack schon — du brauchst diesen Code nicht. Teile ihn mit einem Freund!",
+    promo_already_unlocked: "Du hast das Party Pack schon — du brauchst diesen Code nicht. Teile ihn mit einem Freund!",
     promo_success: "VIP Party Pack erfolgreich freigeschaltet!",
-    promo_success_burn_failed:
-      "VIP Party Pack freigeschaltet! (Hinweis: Dieses Gerät konnte den Code nicht als verwendet speichern — bewahre ihn gut auf.)",
+    promo_success_burn_failed: "VIP Party Pack freigeschaltet! (Hinweis: Dieses Gerät konnte den Code nicht als verwendet speichern — bewahre ihn gut auf.)",
     // Thank You Modal — ADDED
     thank_you_title: "Danke!",
-    thank_you_unlocked:
-      "Dein Dankeschön-Hintergrund ist jetzt für immer auf diesem Gerät gespeichert.",
+    thank_you_unlocked: "Dein Dankeschön-Hintergrund ist jetzt für immer auf diesem Gerät gespeichert.",
     thank_you_adfree_forever: "Für immer werbefrei",
     thank_you_adfree_days: "Werbefrei für {{days}} Tage — Hintergründe bleiben für immer",
-    thank_you_message_small_root_beer_tier:
-      "Du hast einen besonderen Dankeschön-Hintergrund freigeschaltet. Prost!",
+    thank_you_message_small_root_beer_tier: "Du hast einen besonderen Dankeschön-Hintergrund freigeschaltet. Prost!",
     thank_you_message_medium_root_beer_tier:
       "Du hast einen besonderen Dankeschön-Hintergrund + extra Kunst freigeschaltet. Prost!",
-    thank_you_message_large_root_beer_tier:
-      "Du hast die ganze Dankeschön-Sammlung freigeschaltet. Vielen Dank!",
+    thank_you_message_large_root_beer_tier: "Du hast die ganze Dankeschön-Sammlung freigeschaltet. Vielen Dank!",
     thank_you_message_party_pack_root_beer_tier:
       "Du hast alles im Party Pack freigeschaltet. Du bist legendär!",
   },
@@ -983,8 +951,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     wear_biz_mild: "Blazer estruturado, camisa respirável e calça leve de alfaiataria.",
     wear_biz_warm: "Camisa de linho ou algodão fresco, calça leve e mocassins.",
     wear_cat_sports: "Esportes e Ar Livre",
-    wear_sport_cold:
-      "Segunda pele térmica de compressão, jaqueta corta-vento e calça legging esportiva.",
+    wear_sport_cold: "Segunda pele térmica de compressão, jaqueta corta-vento e calça legging esportiva.",
     wear_sport_mild: "Camiseta esportiva respirável e shorts de corrida flexíveis.",
     wear_sport_warm: "Regata ultrarrespirável, shorts de corrida e meias antiatrito.",
     wear_cat_casual: "Casual Diário",
@@ -1083,8 +1050,7 @@ export const extraResources: Record<string, Record<string, string>> = {
     compare_viewing_now: "Visualizando Agora",
     compare_view_city: "Ver Tempo",
     compare_no_favorites: "Nenhuma Cidade Favorita Adicionada Ainda",
-    compare_no_favorites_desc:
-      "Toque no coração ❤ de qualquer cidade para comparar o tempo ao vivo lado a lado.",
+    compare_no_favorites_desc: "Toque no coração ❤ de qualquer cidade para comparar o tempo ao vivo lado a lado.",
     compare_try_cities: "Adicione cidades populares rapidamente:",
     compare_refresh: "Atualizar Comparação",
     compare_humidity: "Umidade",
@@ -1101,23 +1067,18 @@ export const extraResources: Record<string, Record<string, string>> = {
     promo_error_generic: "Não foi possível resgatar o código. Tente novamente.",
     promo_already_redeemed: "Este código já foi resgatado e expirou.",
     promo_invalid: "Código inválido. Verifique e tente novamente.",
-    promo_already_unlocked:
-      "Você já tem o Party Pack — não precisa usar este código. Compartilhe com um amigo!",
+    promo_already_unlocked: "Você já tem o Party Pack — não precisa usar este código. Compartilhe com um amigo!",
     promo_success: "Party Pack VIP desbloqueado com sucesso!",
-    promo_success_burn_failed:
-      "Party Pack VIP desbloqueado! (Nota: este dispositivo não conseguiu registrar o código como usado — guarde-o bem.)",
+    promo_success_burn_failed: "Party Pack VIP desbloqueado! (Nota: este dispositivo não conseguiu registrar o código como usado — guarde-o bem.)",
     // Thank You Modal — ADDED
     thank_you_title: "Obrigado!",
-    thank_you_unlocked:
-      "Seu papel de parede de agradecimento já está salvo para sempre neste dispositivo.",
+    thank_you_unlocked: "Seu papel de parede de agradecimento já está salvo para sempre neste dispositivo.",
     thank_you_adfree_forever: "Sem anúncios para sempre",
     thank_you_adfree_days: "Sem anúncios por {{days}} dias — os papéis de parede ficam para sempre",
-    thank_you_message_small_root_beer_tier:
-      "Você desbloqueou um papel de parede de agradecimento especial. Saúde!",
+    thank_you_message_small_root_beer_tier: "Você desbloqueou um papel de parede de agradecimento especial. Saúde!",
     thank_you_message_medium_root_beer_tier:
       "Você desbloqueou um papel de parede de agradecimento especial + arte extra. Saúde!",
-    thank_you_message_large_root_beer_tier:
-      "Você desbloqueou toda a coleção de agradecimento. Muito obrigado!",
+    thank_you_message_large_root_beer_tier: "Você desbloqueou toda a coleção de agradecimento. Muito obrigado!",
     thank_you_message_party_pack_root_beer_tier:
       "Você desbloqueou tudo no Party Pack. Você é lendário!",
   },
