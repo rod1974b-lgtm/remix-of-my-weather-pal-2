@@ -230,13 +230,10 @@ export const extraResources: Record<string, Record<string, string>> = {
     // AQI & Health Advisories
     aqi_good_advice: "คุณภาพอากาศดีมาก เหมาะสำหรับกิจกรรมกลางแจ้งทุกชนิด!",
     aqi_mod_advice: "คุณภาพอากาศปานกลาง ผู้ที่มีภาวะภูมิแพ้ควรลดการออกกำลังกายกลางแจ้งเป็นเวลานาน",
-    aqi_sens_advice:
-      "กลุ่มเสี่ยง (เด็ก ผู้สูงอายุ ผู้ป่วยทางเดินหายใจ) ควรสวมหน้ากากและลดกิจกรรมกลางแจ้ง",
-    aqi_unhealthy_advice:
-      "อากาศไม่ดี ทุกคนควรสวมหน้ากาก N95 เมื่ออยู่กลางแจ้งและเปิดเครื่องฟอกอากาศในอาคาร",
+    aqi_sens_advice: "กลุ่มเสี่ยง (เด็ก ผู้สูงอายุ ผู้ป่วยทางเดินหายใจ) ควรสวมหน้ากากและลดกิจกรรมกลางแจ้ง",
+    aqi_unhealthy_advice: "อากาศไม่ดี ทุกคนควรสวมหน้ากาก N95 เมื่ออยู่กลางแจ้งและเปิดเครื่องฟอกอากาศในอาคาร",
     aqi_hazardous: "อันตรายอย่างยิ่ง",
-    aqi_hazard_advice:
-      "เตือนภัยระดับสูงสุด: อากาศเป็นอันตราย หลีกเลี่ยงการออกนอกอาคาร ปิดหน้าต่างให้สนิท",
+    aqi_hazard_advice: "เตือนภัยระดับสูงสุด: อากาศเป็นอันตราย หลีกเลี่ยงการออกนอกอาคาร ปิดหน้าต่างให้สนิท",
     aqi_normal_advice: "คุณภาพอากาศปกติ เหมาะสำหรับการใช้ชีวิตประจำวัน",
     // What to Wear & Accessories
     wear_acc_umbrella: "ร่มพับแข็งแรงหรือเสื้อกันฝน",
@@ -265,10 +262,8 @@ export const extraResources: Record<string, Record<string, string>> = {
     slot_unlimited: "ไม่จำกัด",
     gallery_ad_bonus_active: "โบนัสดูโฆษณาทำงานอยู่:",
     heading_saved_wallpaper_slots: "สล็อตภาพพื้นหลังที่บันทึกไว้",
-    subheading_click_slot_target:
-      "แตะสล็อตใดก็ได้เพื่อระบุตำแหน่งวาดรูป แล้วแตะใช้ภาพเพื่อตั้งเป็นภาพพื้นหลัง",
-    subheading_free_wallpapers:
-      "ทุกเมืองมีสล็อตภาพพื้นหลังฟรีถาวร 1 สล็อต แตะตั้งเป็นภาพพื้นหลังได้ทันที",
+    subheading_click_slot_target: "แตะสล็อตใดก็ได้เพื่อระบุตำแหน่งวาดรูป แล้วแตะใช้ภาพเพื่อตั้งเป็นภาพพื้นหลัง",
+    subheading_free_wallpapers: "ทุกเมืองมีสล็อตภาพพื้นหลังฟรีถาวร 1 สล็อต แตะตั้งเป็นภาพพื้นหลังได้ทันที",
     heading_city_landmarks: "แลนด์มาร์กเมืองทั่วโลก",
     heading_ai_studio: "สตูดิโอสร้างภาพสีน้ำ AI",
     studio_target_label: "กำลังวาดลงในสล็อตที่ {{slot}}",
@@ -307,12 +302,10 @@ export const extraResources: Record<string, Record<string, string>> = {
     slot_large_tier: "รูทเบียร์แก้วใหญ่ ($5)",
     slot_locked_title: "สล็อตนี้ถูกล็อก",
     slot_ad_active: "โฆษณาทำงานอยู่",
-    alert_wallpaper_applied:
-      'ตั้งภาพพื้นหลังสำหรับ {{city}} เรียบร้อยแล้ว! แตะ "กลับสู่หน้าพยากรณ์" เพื่อดูผลงาน',
+    alert_wallpaper_applied: 'ตั้งภาพพื้นหลังสำหรับ {{city}} เรียบร้อยแล้ว! แตะ "กลับสู่หน้าพยากรณ์" เพื่อดูผลงาน',
     alert_ad_already_active: "คุณมีสล็อตโฆษณาทำงานอยู่แล้ว เหลือเวลาอีก {{hours}} ชั่วโมง!",
     alert_ad_watched_success: "🎉 ดูโฆษณาสำเร็จ! ปลดล็อกสล็อตชั่วคราว +1 สล็อตเป็นเวลา 24 ชั่วโมง",
-    alert_slot_limit:
-      "สล็อตที่ {{slot}} ถูกล็อกอยู่ ดูโฆษณาเพื่อรับเพิ่ม 24 ชม. หรือปลดล็อกถาวรด้วยรูทเบียร์!",
+    alert_slot_limit: "สล็อตที่ {{slot}} ถูกล็อกอยู่ ดูโฆษณาเพื่อรับเพิ่ม 24 ชม. หรือปลดล็อกถาวรด้วยรูทเบียร์!",
     confirm_delete_slot: "คุณต้องการลบภาพในสล็อตที่ {{slot}} หรือไม่?",
     error_generate_failed: "ไม่สามารถสร้างภาพได้ โปรดลองระบุคำอธิบายใหม่อีกครั้ง",
     error_generation_generic: "การสร้างภาพขัดข้อง โปรดลองใหม่อีกครั้ง",
@@ -377,11 +370,9 @@ export const extraResources: Record<string, Record<string, string>> = {
     thank_you_adfree_forever: "ไม่มีโฆษณาตลอดไป",
     thank_you_adfree_days: "ไม่มีโฆษณา {{days}} วัน — ภาพพื้นหลังอยู่ถาวร",
     thank_you_message_small_root_beer_tier: "คุณปลดล็อกภาพพื้นหลังขอบคุณพิเศษแล้ว ขอบคุณนะ!",
-    thank_you_message_medium_root_beer_tier:
-      "คุณปลดล็อกภาพพื้นหลังขอบคุณพิเศษ + งานศิลปะเพิ่มแล้ว ขอบคุณนะ!",
+    thank_you_message_medium_root_beer_tier: "คุณปลดล็อกภาพพื้นหลังขอบคุณพิเศษ + งานศิลปะเพิ่มแล้ว ขอบคุณนะ!",
     thank_you_message_large_root_beer_tier: "คุณปลดล็อกคอลเลกชันขอบคุณทั้งหมดแล้ว ขอบคุณมากๆ!",
-    thank_you_message_party_pack_root_beer_tier:
-      "คุณปลดล็อกทุกอย่างใน Party Pack แล้ว คุณสุดยอดมาก!",
+    thank_you_message_party_pack_root_beer_tier: "คุณปลดล็อกทุกอย่างใน Party Pack แล้ว คุณสุดยอดมาก!",
   },
   es: {
     // WeatherView Actions & Header

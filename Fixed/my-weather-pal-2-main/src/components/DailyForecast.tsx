@@ -39,11 +39,18 @@ export function DailyForecast({ weather, onOpenDetail, theme }: DailyForecastPro
       </div>
       <div className="space-y-2">
         {daily?.slice(0, 7).map((d, i) => {
-          const dateObj = new Date(`${d.date}T12:00:00`);
+          // Open-Meteo's `date` is a LOCAL calendar date at the weather location.
+          // Parsing with T12:00:00Z (UTC noon) and formatting in UTC gives the correct
+          // weekday for the forecast day, regardless of the user's timezone.
+          // Using device locale (undefined) previously gave English names on non-English devices.
+          const dateObj = new Date(`${d.date}T12:00:00Z`);
           const dayName =
             i === 0
               ? t("today", "Today")
-              : dateObj.toLocaleDateString(i18n.language || "en", { weekday: "short" });
+              : dateObj.toLocaleDateString(i18n.language || "en", {
+                  weekday: "short",
+                  timeZone: "UTC",
+                });
           const condName = describe(d.code, t).label;
           return (
             <div

@@ -25,7 +25,7 @@ export interface ComputedWeatherData {
   humidity: number;
   windKmh: number;
   uv: number;
-  aqi: number;
+  aqi: number | undefined;
   isDay: boolean;
   rainToday: number;
   rainNext48h: number;

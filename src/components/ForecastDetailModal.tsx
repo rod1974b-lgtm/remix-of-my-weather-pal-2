@@ -11,7 +11,7 @@ export interface HourlyDetailItem {
   feels?: number | undefined;
   code: number;
   pop: number;
-  is_day?: number | undefined;
+  is_day?: number | null | undefined;
   windSpeed?: number | undefined;
   windDir?: number | undefined;
   humidity?: number | undefined;
@@ -291,7 +291,7 @@ export function ForecastDetailModal({
             <div className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center">
               <WeatherIcon
                 code={activeCode}
-                isDay={isHourly ? currentHourly?.is_day : 1}
+                isDay={isHourly ? (currentHourly?.is_day ?? 1) : 1}
                 className="w-full h-full object-contain"
               />
             </div>

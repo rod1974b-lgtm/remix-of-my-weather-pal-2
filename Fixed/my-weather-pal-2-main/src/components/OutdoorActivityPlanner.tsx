@@ -29,7 +29,7 @@ export const OutdoorActivityPlanner: React.FC<OutdoorActivityPlannerProps> = ({
     wind: num(cur.wind ?? cur.wind_speed, 0),
     uv: num(cur.uv ?? cur.uvIndex, 0),
     aqi: typeof cur.aqi === "number" ? cur.aqi : undefined,
-    is_day: num(cur.is_day, 1),
+    is_day: typeof cur.is_day === "number" ? cur.is_day : undefined,
     code: num(cur.code, 0),
     precipitation: num(cur.precipitation, 0),
   };
@@ -39,7 +39,7 @@ export const OutdoorActivityPlanner: React.FC<OutdoorActivityPlannerProps> = ({
   const humidity = now.humidity;
   const windKmh = unit === "imperial" ? now.wind * 1.60934 : now.wind;
   const uv = Math.round(now.uv * 10) / 10;
-  const aqi = now.aqi ?? 30;
+  const aqi = now.aqi; // undefined when missing - UI will show "--" not fabricated "Good"
   const isDay = now.is_day === 1;
 
   // Rain probability today and over the next 48 hours.

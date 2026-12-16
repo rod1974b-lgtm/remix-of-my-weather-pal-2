@@ -150,7 +150,10 @@ export function normalizeWeather<T>(data: T, unit: string): T {
     // Code: code, weather_code, weathercode
     const code = pickAlias(cur, CODE_KEYS) ?? pick(cur, "code") ?? 0;
     // is_day: is_day, isDay, daytime
-    const isDay = pick(cur, "is_day") ?? pick(cur, "isDay") ?? pick(cur, "daytime") ?? 1;
+    // No `?? 1` fallback: when the source omits is_day the answer is UNKNOWN,
+    // and forcing 1 here would silently re-zero the null that weather.ts now
+    // carries through for missing data (night rendered as day, UV advice wrong).
+    const isDay = pick(cur, "is_day") ?? pick(cur, "isDay") ?? pick(cur, "daytime") ?? null;
 
     const fixedCurrent: LooseFields = {
       ...cur,

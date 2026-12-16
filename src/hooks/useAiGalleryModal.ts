@@ -33,7 +33,7 @@ export interface UseAiGalleryModalOptions {
         weatherCode?: number;
         description?: string;
         windSpeed?: number;
-        humidity?: number;
+        humidity?: number | null;
       }
     | undefined;
   onApplyBackground?: ((url: string) => void) | undefined;

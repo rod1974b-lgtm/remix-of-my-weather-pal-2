@@ -42,16 +42,16 @@ export type Weather = {
     wind_speed: number;
     wind_dir?: number;
     feels: number | null; // null = missing data
-    humidity: number;
+    humidity: number | null; // null = missing data
     uv: number;
     uvIndex: number;
     precipitation: number;
-    pressure: number;
-    vis: number;
+    pressure: number | null; // null = missing data
+    vis: number | null; // null = missing data
     aqi?: number | undefined;
     pm25?: number | undefined;
     pm10?: number | undefined;
-    is_day?: number;
+    is_day?: number | null; // null = missing data
   };
   sun: {
     sunrise: string;
@@ -63,7 +63,7 @@ export type Weather = {
     code: number;
     precipProb: number;
     pop: number;
-    is_day?: number;
+    is_day?: number | null;
   }[];
   daily: {
     date: string;
@@ -675,7 +675,7 @@ export async function fetchWeather(
           code: typeof code === "number" && Number.isFinite(code) ? code : 0,
           precipProb: prob,
           pop: prob,
-          is_day: typeof isDay === "number" ? isDay : 1,
+          is_day: typeof isDay === "number" ? isDay : null,
         });
       }
 
@@ -683,14 +683,17 @@ export async function fetchWeather(
       const sunset = formatSunTime(dailyData.sunset?.[0]);
 
       const windSpeed =
-        typeof current["wind_speed_10m"] === "number" ? (current["wind_speed_10m"] as number) : 0;
-      const uvVal = typeof current["uv_index"] === "number" ? (current["uv_index"] as number) : 0;
+        typeof current["wind_speed_10m"] === "number"
+          ? (current["wind_speed_10m"] as number)
+          : null;
+      const uvVal =
+        typeof current["uv_index"] === "number" ? (current["uv_index"] as number) : null;
       const visibilityKm =
-        typeof current["visibility"] === "number" ? (current["visibility"] as number) / 1000 : 10;
+        typeof current["visibility"] === "number" ? (current["visibility"] as number) / 1000 : null;
       const pressureHpa =
         typeof current["surface_pressure"] === "number"
           ? (current["surface_pressure"] as number)
-          : 1013;
+          : null;
 
       const forecastGeneratedAt =
         typeof current["time"] === "string"
@@ -725,8 +728,8 @@ export async function fetchWeather(
           temp: currentTemp,
           code:
             typeof current["weather_code"] === "number" ? (current["weather_code"] as number) : 0,
-          wind: windSpeed,
-          wind_speed: windSpeed,
+          wind: windSpeed ?? 0,
+          wind_speed: windSpeed ?? 0,
           wind_dir:
             typeof current["wind_direction_10m"] === "number"
               ? (current["wind_direction_10m"] as number)
@@ -734,17 +737,17 @@ export async function fetchWeather(
           humidity:
             typeof current["relative_humidity_2m"] === "number"
               ? (current["relative_humidity_2m"] as number)
-              : 0,
-          uv: uvVal,
-          uvIndex: Math.round(uvVal),
+              : null,
+          uv: uvVal ?? 0,
+          uvIndex: uvVal !== null ? Math.round(uvVal) : 0,
           precipitation:
             typeof current["precipitation"] === "number" ? (current["precipitation"] as number) : 0,
-          pressure: pressureHpa,
-          vis: visibilityKm,
+          pressure: pressureHpa ?? 0,
+          vis: visibilityKm ?? 0,
           aqi,
           pm25,
           pm10,
-          is_day: typeof current["is_day"] === "number" ? (current["is_day"] as number) : 1,
+          is_day: typeof current["is_day"] === "number" ? (current["is_day"] as number) : null,
           feels: currentFeels,
         },
         sun: { sunrise, sunset },

@@ -138,7 +138,7 @@ export function getSunArcInfo(
   sunriseRaw?: string,
   sunsetRaw?: string,
   localTimeIso?: string,
-  isDayFlag?: number,
+  isDayFlag?: number | null,
 ): SunArcInfo {
   // NO-SUN CASE (polar day/night) — no invented times.
   //

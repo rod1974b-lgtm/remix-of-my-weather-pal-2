@@ -42,7 +42,11 @@ export function scoreDogWalking({ weatherData, t }: UseScoreDogWalkingOptions): 
         value: tempC > 30 ? t("val_warm") : t("val_safe"),
         positive: tempC <= 30,
       },
-      { label: t("air_quality"), value: `AQI ${aqi}`, positive: aqi < 100 },
+      {
+        label: t("air_quality"),
+        value: aqi !== undefined ? `AQI ${aqi}` : "--",
+        positive: aqi !== undefined && aqi < 100,
+      },
     ],
   };
 }

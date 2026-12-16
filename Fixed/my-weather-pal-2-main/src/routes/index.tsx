@@ -639,7 +639,7 @@ function WeatherHomePage() {
             weatherCode: weather.current.code,
             description: describe(weather.current.code, t).label,
             windSpeed: weather.current.wind,
-            humidity: weather.current.humidity,
+            humidity: weather.current.humidity ?? 0,
           }}
           currentPlace={place}
           onOpenPaymentModal={() => {}}

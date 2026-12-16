@@ -48,8 +48,7 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     real_photos_empty: "ไม่พบภาพถ่ายจริงของ{{city}} ลองดูแบบภาพสีน้ำ",
     real_photos_failed: "เชื่อมต่อคลังรูปภาพไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
     real_photos_retry: "ลองอีกครั้ง",
-    real_photos_attribution:
-      "รูปภาพทั้งหมดมาจาก Wikimedia Commons และอยู่ภายใต้สัญญาอนุญาตของตนเอง",
+    real_photos_attribution: "รูปภาพทั้งหมดมาจาก Wikimedia Commons และอยู่ภายใต้สัญญาอนุญาตของตนเอง",
     real_landmarks_label: "ภาพถ่ายสถานที่สำคัญจริง",
     photo_credit: "ภาพถ่ายโดย {{author}}",
     photo_credit_unknown: "ภาพถ่ายจาก Wikimedia Commons",
@@ -106,8 +105,7 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
   },
   hi: {
     city_gallery_desc: "{{city}} में वर्तमान मौसम से मेल खाती प्रामाणिक जलरंग पेंटिंग और परिदृश्य।",
-    city_gallery_desc_real:
-      "{{city}} के आसपास के स्थापनों की वास्तविक फ़ोटो, Wikimedia Commons से।",
+    city_gallery_desc_real: "{{city}} के आसपास के स्थापनों की वास्तविक फ़ोटो, Wikimedia Commons से।",
     landmark_style_label: "स्थान कला शैली",
     landmark_style_watercolor: "जलरंग",
     landmark_style_real: "वास्तविक फ़ोटो",
