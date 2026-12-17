@@ -66,6 +66,7 @@ export const FONT_HOSTS: readonly string[] = [];
 export const IMG_HOSTS: readonly string[] = [
   "https://images.unsplash.com",
   "https://upload.wikimedia.org",
+  "https://thumb.wikimedia.org",
   "https://en.wikipedia.org",
   "https://cdn.rainviewer.com",
   "https://tile.openstreetmap.org",

@@ -133,6 +133,7 @@ function WeatherHomePage() {
   const [query, setQuery] = useState<string>("");
   const [suggestions, setSuggestions] = useState<Place[]>([]);
   const [searching, setSearching] = useState<boolean>(false);
+  const [searchError, setSearchError] = useState(false);
   const [showSearch, setShowSearch] = useState<boolean>(false);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -144,6 +145,12 @@ function WeatherHomePage() {
 
   // Inline toast for payment errors (tier_mismatch, etc.)
   const [paymentToast, setPaymentToast] = useState<string | null>(null);
+  const [generalToast, setGeneralToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setGeneralToast(msg);
+    setTimeout(() => setGeneralToast(null), 5000);
+  };
 
   // Fetch weather data for given place and unit.
   // Declared here — before the effects and handlers that call it — so those can
@@ -291,11 +298,13 @@ function WeatherHomePage() {
 
     searchDebounceRef.current = setTimeout(async () => {
       setSearching(true);
+      setSearchError(false);
       try {
         const results = await searchPlaces(text);
         setSuggestions(results);
       } catch {
         setSuggestions([]);
+        setSearchError(true);
       } finally {
         setSearching(false);
       }
@@ -335,7 +344,7 @@ function WeatherHomePage() {
   // GPS Location handler
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
-      alert(t("geo_unsupported", "Geolocation is not supported by your browser."));
+      showToast(t("geo_unsupported", "Geolocation is not supported by your browser."));
       return;
     }
 
@@ -362,7 +371,7 @@ function WeatherHomePage() {
         }
       },
       () => {
-        alert(t("geo_denied", "Unable to retrieve your location. Check browser permissions."));
+        showToast(t("geo_denied", "Unable to retrieve your location. Check browser permissions."));
       },
       { timeout: 10000, enableHighAccuracy: false },
     );
@@ -467,6 +476,19 @@ function WeatherHomePage() {
       style={getSkyBackgroundStyle()}
       className="app-page min-h-screen text-white font-sans transition-all duration-700 relative overflow-x-hidden"
     >
+      {generalToast && (
+        <div
+          className="fixed top-4 left-4 right-4 z-50 animate-in slide-in-from-top-2"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="max-w-md mx-auto px-4">
+            <div className="bg-black/80 backdrop-blur-md border border-white/20 rounded-xl p-3 text-xs text-white">
+              {generalToast}
+            </div>
+          </div>
+        </div>
+      )}
       {/* P3 fix — pinned wallpaper layer (iOS-safe replacement for
           background-attachment: fixed).
           `fixed` on an element positions it against the viewport, so it stays
@@ -530,7 +552,16 @@ function WeatherHomePage() {
       {showSearch && (
         <div className="relative z-30 px-4 py-3 bg-black/40 backdrop-blur-md border-b border-white/10 animate-in slide-in-from-top-2">
           <div className="max-w-md mx-auto">
-            <div className="flex items-center gap-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (suggestions.length > 0) {
+                  // Enter picks the first suggestion (array is non-empty)
+                  selectPlace(suggestions[0]!);
+                }
+              }}
+              className="flex items-center gap-2"
+            >
               <input
                 type="text"
                 value={query}
@@ -549,11 +580,19 @@ function WeatherHomePage() {
               >
                 ✕
               </button>
-            </div>
+            </form>
 
             {searching && (
               <div className="text-center py-2 text-xs text-white/60">
                 {t("searching", "Searching...")}
+              </div>
+            )}
+
+            {!searching && query.trim().length >= 2 && suggestions.length === 0 && (
+              <div className="text-center py-2 text-xs text-white/60">
+                {searchError
+                  ? t("search_failed", "Search failed. Check your connection.")
+                  : t("no_results", "No cities found. Try a different name.")}
               </div>
             )}
 

@@ -15,7 +15,11 @@ interface DailyForecastProps {
     }[];
     unit: "metric" | "imperial";
   };
-  onOpenDetail: () => void;
+  /**
+   * Opens the forecast detail modal. `index` is which forecast day was tapped
+   * (0 = today); the "Details →" link passes nothing, meaning "start at today".
+   */
+  onOpenDetail: (index?: number) => void;
   theme: CardTheme;
 }
 
@@ -29,9 +33,11 @@ export function DailyForecast({ weather, onOpenDetail, theme }: DailyForecastPro
         <span className={cn("text-xs font-semibold uppercase tracking-wider", theme.label)}>
           {t("7_day_forecast", "7-Day Forecast")}
         </span>
+        {/* Called with no argument: onClick passes a MouseEvent, and this prop's
+            optional argument is an index, not an event. */}
         <button
           type="button"
-          onClick={onOpenDetail}
+          onClick={() => onOpenDetail()}
           className={cn("text-xs underline cursor-pointer hover:text-white", theme.muted)}
         >
           {t("see_more", "Details →")}
@@ -55,7 +61,17 @@ export function DailyForecast({ weather, onOpenDetail, theme }: DailyForecastPro
           return (
             <div
               key={d.date}
-              onClick={onOpenDetail}
+              role="button"
+              tabIndex={0}
+              // Same slice the detail modal reads (`daily.slice(0, 7)`), so this
+              // row's index is the modal's index.
+              onClick={() => onOpenDetail(i)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpenDetail(i);
+                }
+              }}
               className={cardVariants.dailyItem(theme.style)}
             >
               <span className={cn("text-xs font-medium w-16", theme.text)}>{dayName}</span>

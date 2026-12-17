@@ -21,10 +21,14 @@ rem
 rem  Each stage prints PASS / FAIL / SKIP and appends a line to
 rem  verification\selfcheck\.last-run.log
 rem
-rem  Exit code is 1 if any hard stage failed. Lint is advisory:
-rem  this tree carries thousands of pre-existing eslint problems,
-rem  so a lint pass here is not currently achievable and would be
-rem  noise rather than signal.
+rem  Exit code is 1 if any hard stage failed. Lint stays advisory, but the
+rem  reason it used to give is no longer true. Until 2026-12-09 this header said
+rem  "this tree carries thousands of pre-existing eslint problems, so a lint pass
+rem  is not achievable" - that was left over from before the cleanup and it trained
+rem  everyone to ignore stage 8. Measured 2026-12-17: eslint src is 0 errors.
+rem  Stage 8 is advisory now only because it reports src, not the whole tree, and
+rem  CI lints "." - see root eslint.config.js and .prettierignore. A stage-8 PASS
+rem  is real signal, not noise.
 rem
 rem  KEEPING THIS FILE SAFE TO RUN
 rem    cmd.exe needs CRLF line endings. Saved as LF-only the body

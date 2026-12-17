@@ -234,11 +234,12 @@ describe("weatherSafe", () => {
       const result2 = asWeather(normalizeWeather(data2, "metric"));
       expect(field(result2.current, "is_day")).toBe(0);
 
+      // No `?? 1` fallback: missing is_day is UNKNOWN (null), not fabricated day.
       const data3 = {
         current: { temp: 25 },
       };
       const result3 = asWeather(normalizeWeather(data3, "metric"));
-      expect(field(result3.current, "is_day")).toBe(1);
+      expect(field(result3.current, "is_day")).toBeNull();
     });
 
     it("should handle empty or missing arrays", () => {

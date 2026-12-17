@@ -188,7 +188,8 @@ describe("PaymentModal", () => {
       expect(mostExpensiveTier.id).toBe("party_pack_root_beer_tier");
       expect(mostExpensiveTier.name).toBe("Party Pack Root Beer");
 
-      // Old fallback behavior:
+      // Old fallback behavior (the bug was using || with empty string):
+      // eslint-disable-next-line no-constant-binary-expression
       const oldFallback = "" || "Party Pack Root Beer";
       expect(oldFallback).toBe("Party Pack Root Beer"); // This was the bug
 

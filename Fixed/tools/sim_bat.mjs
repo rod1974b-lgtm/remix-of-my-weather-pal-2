@@ -881,7 +881,21 @@ function runFileOp(cmd) {
     // allowed: it refreshes the index and therefore creates .git\index.lock, and this
     // mount cannot delete that file, so a simulated `git status` leaves a lock that
     // breaks the user's own git commands afterwards. Use `git diff` / `git ls-files`.
+    /* 2026-12-17: added --version and rev-list.
+     * PUSH_CI_PRETTIER_FIX.bat opens with `git --version` followed by an
+     * "if errorlevel 1" guard that means "git is not installed". --version was not on this
+     * list, so the sim refused it, errorlevel became 1, and the script exited at stage 0
+     * believing git was missing. That read as a defect in the script and was really a defect
+     * in the harness - and it hid the two stages that matter most: the index.lock guard and
+     * the "is anything actually staged?" gate, which is the whole reason that script exists
+     * after two pushes sent nothing. A harness that blocks a safe command is not being
+     * cautious, it is being blind.
+     * Both additions are read-only: neither writes the index. `git rev-list` walks commits,
+     * `git --version` prints a string. Still refused, deliberately: add, commit, status,
+     * checkout, stash, tag, push, fetch, rm, reset - anything that writes the index or refs,
+     * or reaches the network. */
     const SAFE = [
+      "--version",
       "log",
       "show",
       "diff",
@@ -889,6 +903,7 @@ function runFileOp(cmd) {
       "ls-tree",
       "cat-file",
       "rev-parse",
+      "rev-list",
       "show-ref",
       "branch",
       "remote",

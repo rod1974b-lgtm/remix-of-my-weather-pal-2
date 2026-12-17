@@ -1,0 +1,17 @@
+{
+  "_comment": "Compiles the forecast harness fixtures (frozen pre-fix copies used as negative controls) to ESM so plain Node can import them. run.sh does this; run it by hand as: node ../../node_modules/typescript/bin/tsc -p verification/forecast/tsconfig.fixtures.json. No `paths` mapping because the fixtures deliberately import nothing from @/ (verification/build.sh rewrites @/ only for verification/out).",
+  "include": ["fixtures/**/*.ts", "fixtures/**/*.tsx"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "outDir": "build",
+    "rootDir": "fixtures",
+    "skipLibCheck": true,
+    "strict": false,
+    "noUnusedLocals": false,
+    "esModuleInterop": true
+  }
+}

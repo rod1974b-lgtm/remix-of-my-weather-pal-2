@@ -77,6 +77,7 @@ export function WeatherView({
     setOutfitStyle,
     forecastModalTab,
     setForecastModalTab,
+    forecastDetailIndex,
     isPaymentOpen,
     setIsPaymentOpen,
     handleOpenGuide,
@@ -289,6 +290,12 @@ export function WeatherView({
           weather={weather}
           unit={unit}
           type={forecastModalTab}
+          // The modal has supported this since it was written but no caller ever
+          // passed it, so a tap on "3 PM" opened on "Now". Left uncontrolled on
+          // purpose: the modal owns its own stepper state, and because it is
+          // mounted only while a tab is open, its useState(initialIndex) is fresh
+          // on every open — no stale index can carry over from the last visit.
+          initialIndex={forecastDetailIndex}
         />
       )}
 

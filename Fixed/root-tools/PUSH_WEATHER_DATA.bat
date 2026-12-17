@@ -44,27 +44,41 @@ rem    It never commits from the sandbox. It never force-pushes. If GitHub answe
 rem    first" it stops and points you at PULL_PUSH.bat.
 rem ============================================================
 setlocal
-set "REPO=C:\Users\LENOVO\Downloads\My Projects\My weather pal"
+rem 2026-12-17 FIX. This used to be a hardcoded absolute path:
+rem     set "REPO=C:\Users\LENOVO\Downloads\My Projects\My weather pal"
+rem Rename the folder, move it to another drive, or clone it elsewhere and every
+rem guard below fails with "[STOP] no .git folder" - on a perfectly healthy repo.
+rem Now it resolves the root the way its siblings do, from this file's own location.
+set "HERE=%~dp0"
+set "REPO="
+if exist "%HERE%..\..\package.json" set "REPO=%HERE%..\.."
+if not defined REPO if exist "%HERE%..\package.json" set "REPO=%HERE%.."
+if not defined REPO (
+  echo [STOP] could not find the repo root from "%HERE%"
+  echo        expected package.json two folders up. This script belongs in
+  echo        <repo>\Fixed\root-tools.
+  goto :bail
+)
 
 if not exist "%REPO%\.git" (
   echo [STOP] no .git folder at "%REPO%"
-  goto :end
+  goto :bail
 )
 if exist "%REPO%\.git\index.lock" (
   echo [STOP] .git\index.lock exists. Every git command will fail while it is there.
   echo        Delete it by hand first:  del "%REPO%\.git\index.lock"
-  goto :end
+  goto :bail
 )
 where node >nul 2>&1
 if errorlevel 1 (
   echo [STOP] node is not on PATH, so the gates cannot run.
-  goto :end
+  goto :bail
 )
 
 cd /d "%REPO%"
 if errorlevel 1 (
   echo [STOP] could not cd into "%REPO%"
-  goto :end
+  goto :bail
 )
 
 echo.
@@ -73,81 +87,81 @@ echo  1/5  Confirm both trees carry the same fix
 echo ============================================================
 if not exist "%REPO%\src\lib\weather.ts" (
   echo [STOP] root is missing src\lib\weather.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\lib\weatherSafe.ts" (
   echo [STOP] root is missing src\lib\weatherSafe.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\lib\astronomy.ts" (
   echo [STOP] root is missing src\lib\astronomy.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\DailyForecast.tsx" (
   echo [STOP] root is missing src\components\DailyForecast.tsx
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\OutdoorActivityPlanner.tsx" (
   echo [STOP] root is missing src\components\OutdoorActivityPlanner.tsx
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\OutdoorActivityTypes.ts" (
   echo [STOP] root is missing src\components\OutdoorActivityTypes.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\activity-scoring\types.ts" (
   echo [STOP] root is missing src\components\activity-scoring\types.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\activity-scoring\scoreRunning.ts" (
   echo [STOP] root is missing src\components\activity-scoring\scoreRunning.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\activity-scoring\scoreDogWalking.ts" (
   echo [STOP] root is missing src\components\activity-scoring\scoreDogWalking.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\WeatherView.tsx" (
   echo [STOP] root is missing src\components\WeatherView.tsx
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\ForecastDetailModal.tsx" (
   echo [STOP] root is missing src\components\ForecastDetailModal.tsx
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\components\AiGalleryModal.tsx" (
   echo [STOP] root is missing src\components\AiGalleryModal.tsx
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\hooks\useAiGalleryModal.ts" (
   echo [STOP] root is missing src\hooks\useAiGalleryModal.ts
-  goto :end
+  goto :bail
 )
 if not exist "%REPO%\src\routes\index.tsx" (
   echo [STOP] root is missing src\routes\index.tsx
-  goto :end
+  goto :bail
 )
 echo root has all 14 changed files
 echo.
 fc /b "%REPO%\src\lib\weather.ts" "%REPO%\Fixed\my-weather-pal-2-main\src\lib\weather.ts" >nul 2>&1
 if errorlevel 1 (
   echo [STOP] root and Fixed differ on src\lib\weather.ts - re-sync before committing.
-  goto :end
+  goto :bail
 )
 fc /b "%REPO%\src\lib\weatherSafe.ts" "%REPO%\Fixed\my-weather-pal-2-main\src\lib\weatherSafe.ts" >nul 2>&1
 if errorlevel 1 (
   echo [STOP] root and Fixed differ on src\lib\weatherSafe.ts - re-sync before committing.
-  goto :end
+  goto :bail
 )
 fc /b "%REPO%\src\components\DailyForecast.tsx" "%REPO%\Fixed\my-weather-pal-2-main\src\components\DailyForecast.tsx" >nul 2>&1
 if errorlevel 1 (
   echo [STOP] root and Fixed differ on src\components\DailyForecast.tsx - re-sync before committing.
-  goto :end
+  goto :bail
 )
 fc /b "%REPO%\src\components\OutdoorActivityPlanner.tsx" "%REPO%\Fixed\my-weather-pal-2-main\src\components\OutdoorActivityPlanner.tsx" >nul 2>&1
 if errorlevel 1 (
   echo [STOP] root and Fixed differ on src\components\OutdoorActivityPlanner.tsx - re-sync before committing.
-  goto :end
+  goto :bail
 )
 echo root and Fixed agree on the four load-bearing files
 echo.
@@ -161,19 +175,19 @@ echo --- eslint . ---
 node node_modules\eslint\bin\eslint.js .
 if errorlevel 1 (
   echo [STOP] eslint failed. Nothing has been committed or pushed.
-  goto :end
+  goto :bail
 )
 echo --- tsc --noEmit -p tsconfig.json ---
 node node_modules\typescript\bin\tsc --noEmit -p tsconfig.json
 if errorlevel 1 (
   echo [STOP] typecheck failed. Nothing has been committed or pushed.
-  goto :end
+  goto :bail
 )
 echo --- prettier --check on the files this round touched ---
 node node_modules\prettier\bin\prettier.cjs --check src\lib\weather.ts src\lib\weatherSafe.ts src\lib\astronomy.ts src\components\DailyForecast.tsx src\components\OutdoorActivityPlanner.tsx src\components\OutdoorActivityTypes.ts src\components\activity-scoring\types.ts src\components\activity-scoring\scoreRunning.ts src\components\activity-scoring\scoreDogWalking.ts src\components\WeatherView.tsx src\components\ForecastDetailModal.tsx src\components\AiGalleryModal.tsx src\hooks\useAiGalleryModal.ts src\routes\index.tsx
 if errorlevel 1 (
   echo [STOP] prettier disagrees with a file this round changed.
-  goto :end
+  goto :bail
 )
 echo all gates passed
 
@@ -191,7 +205,7 @@ echo.
 set /p confirm="Commit and push everything listed above? (y/N): "
 if /i not "%confirm%"=="y" (
   echo Aborted. Nothing was committed, so nothing left this machine.
-  goto :end
+  goto :bail
 )
 
 echo.
@@ -201,12 +215,12 @@ echo ============================================================
 git add -A
 if errorlevel 1 (
   echo [STOP] git add failed.
-  goto :end
+  goto :bail
 )
 git commit -m "fix(weather-data): null instead of invented zeros, UTC-correct forecast weekday, no fabricated AQI" -m "Re-measured the five carried-forward weather-data items from the 2026-12-07 audit at HEAD e6eaaf0. Two were already fixed in earlier commits; two remained and are fixed here, plus one regression the behavioural harness caught: weatherSafe.ts re-fabricated is_day back to 1 immediately after weather.ts was changed to carry null." -m "New verification/weather-data harness drives the real compiled fetchWeather against canned Open-Meteo payloads: 50 assertions pass against the shipped code and 35 negative controls fire against pre-fix code extracted from git. Mutation control confirmed the harness detects the is_day regression."
 if errorlevel 1 (
   echo [STOP] git commit failed.
-  goto :end
+  goto :bail
 )
 
 echo.
@@ -219,13 +233,27 @@ if errorlevel 1 (
   echo [STOP] push failed. If GitHub said "fetch first", Lovable has pushed to main.
   echo        Run Fixed\root-tools\PULL_PUSH.bat - do not force-push.
   echo        The commit is local and safe; it just has not reached GitHub yet.
-  goto :end
+  goto :bail
 )
 
 echo.
 echo Done. Verify in the tree Lovable builds:
 git rev-parse --short HEAD
 git rev-list --left-right --count origin/main...HEAD
-
-:end
 endlocal
+exit /b 0
+
+rem ============================================================
+rem 2026-12-17 FIX. Every [STOP] above jumped here, and this block printed
+rem nothing and fell off the end of the file - so a script that refused to do
+rem anything exited 0, indistinguishable from one that committed and pushed.
+rem In a batch file the exit code is the only thing another script can read, and
+rem "exit 0 after refusing" is the same false green as an empty .bat.
+rem Every guard now jumps to :bail, which announces the refusal and exits 1.
+rem ============================================================
+:bail
+echo.
+echo [STOPPED] This script stopped before committing or pushing. Exit code 1.
+echo           Read the [STOP] line above, fix it, and run it again.
+endlocal
+exit /b 1

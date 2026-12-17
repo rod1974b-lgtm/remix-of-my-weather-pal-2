@@ -61,6 +61,23 @@ const REQUEST_TIMEOUT_MS = 6000;
 const COMMONS_HOST = "commons.wikimedia.org";
 const WIKIMEDIA_HOST = "upload.wikimedia.org";
 
+/**
+ * Commons' `imageinfo` thumbnail host changed to `thumb.wikimedia.org` (measured
+ * live 2026-12-17: "File:Wat Arun Bangkok 4.jpg" returned its original on
+ * upload.wikimedia.org and its 960px thumb on thumb.wikimedia.org).
+ *
+ * Rather than allow-list the new host, thumbnails are rewritten onto
+ * upload.wikimedia.org, which serves the identical path — verified live the same
+ * day (HTTP 200, image/jpeg, 403 KB for the exact thumburl Commons returned).
+ * That keeps exactly one image host for this feature, which is what CSP,
+ * saveWallpaper.ts's urlToBlob() and the cached-record validator all assume.
+ *
+ * Only the host is replaced. The path, the size suffix and the query are left
+ * untouched, and a thumburl that is not on one of the two known Wikimedia hosts
+ * is rejected rather than rewritten, so this cannot be pointed somewhere else.
+ */
+const THUMB_HOST = "thumb.wikimedia.org";
+
 const ACCEPTED_MIME = /^(image\/jpeg|image\/png|image\/webp)$/i;
 
 /**
@@ -180,6 +197,29 @@ export function normalizeCommonsUrl(value: string): string {
 }
 
 /**
+ * Rewrites a Commons thumbnail onto upload.wikimedia.org, keeping everything
+ * else about the URL exactly as Commons produced it.
+ *
+ * `host === thumb.wikimedia.org` is required, not "contains wikimedia": a URL
+ * from any other host is returned unchanged so the caller's own host check
+ * rejects it. This is a host alias, not a general proxy.
+ */
+export function commonsThumbToUploadHost(value: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return value;
+  }
+  if (parsed.host !== THUMB_HOST) return value;
+  // Same pathname and search, only the authority swapped. Constructing via
+  // URL (rather than a string replace of "thumb." -> "upload.") means a path
+  // that happens to contain the text "thumb." cannot be corrupted.
+  parsed.hostname = WIKIMEDIA_HOST;
+  return parsed.toString();
+}
+
+/**
  * "File:Wat Arun, Bangkok.jpg" -> "Wat Arun, Bangkok".
  *
  * The File: prefix and the extension are Commons bookkeeping; showing them in a
@@ -280,7 +320,19 @@ async function apiQuery(params: Record<string, string>): Promise<unknown> {
     logWarn("realLandmarks:api", `Commons request failed`, { status: res.status });
     return null;
   }
-  return res.json();
+  const json = (await res.json()) as { error?: { code?: unknown; info?: unknown } };
+  // MediaWiki reports parameter errors as HTTP 200 with an `error` member. That
+  // is how a `gsradius` out of range looked healthy for as long as it shipped:
+  // the request "succeeded", the caller found no array, and the grid came up
+  // empty with nothing logged. Surface it instead.
+  if (json && typeof json.error === "object" && json.error !== null) {
+    logWarn("realLandmarks:api", "Commons returned an API error", {
+      code: typeof json.error.code === "string" ? json.error.code : "unknown",
+      info: typeof json.error.info === "string" ? json.error.info.slice(0, 200) : "",
+    });
+    return null;
+  }
+  return json;
 }
 
 /**
@@ -303,8 +355,12 @@ function toPhotos(pages: unknown, fetchedAt: number): RealLandmarkPhoto[] {
     const fullRaw = typeof info.url === "string" ? info.url : "";
     const thumbRaw = typeof info.thumburl === "string" ? info.thumburl : fullRaw;
     if (!fullRaw || !thumbRaw) continue;
+    // The thumbnail host is normalised BEFORE validation, not after: Commons now
+    // returns thumburl on thumb.wikimedia.org, and validating first threw every
+    // record away — which is why "Real Photos" showed the empty state even though
+    // the search was returning usable images.
     const full = normalizeCommonsUrl(fullRaw);
-    const thumb = normalizeCommonsUrl(thumbRaw);
+    const thumb = normalizeCommonsUrl(commonsThumbToUploadHost(thumbRaw));
     if (!isSafeImageRef(full) || !isSafeImageRef(thumb)) continue;
     // Only render Commons-hosted files. The API can echo a URL from a different
     // host for a few imports, and our CSP only allows upload.wikimedia.org.
@@ -358,12 +414,21 @@ async function fetchByCoordinates(
   lon: number,
   fetchedAt: number,
 ): Promise<RealLandmarkPhoto[]> {
+  // 10,000 m is Commons' hard maximum. The value this shipped with (50,000) is
+  // rejected by the API outright, measured live 2026-12-17:
+  //   {"error":{"code":"outofrange","info":"The value \"50000\" for parameter
+  //    \"gsradius\" must be between 10 and 10,000"}}
+  // The error is an HTTP 200 with an `error` member and no `query`, so
+  // apiQuery() returned JSON, the array check found nothing, and the coordinate
+  // tier silently produced zero photos for every city — never an exception, just
+  // an empty grid. gslimit is raised to 50 (also the anonymous maximum) so the
+  // title filter has more to work with.
   const data = await apiQuery({
     action: "query",
     list: "geosearch",
     gscoord: `${lat}|${lon}`,
-    gsradius: "50000",
-    gslimit: "20",
+    gsradius: "10000",
+    gslimit: "50",
     gsnamespace: "6",
   });
   const hits = (data as { query?: { geosearch?: unknown } })?.query?.geosearch;

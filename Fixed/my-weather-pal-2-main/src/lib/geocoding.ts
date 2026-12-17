@@ -15,6 +15,7 @@
 //   BigDataCloud's client-side endpoint is used).
 
 import { AppError, isAppError, logWarn, safeFetch, safeJsonParse } from "@/lib/errorHandling";
+import { API_DEFAULTS } from "@/lib/constants";
 
 type PlaceResult = {
   name: string;
@@ -125,9 +126,26 @@ function isCoolingDown(provider: Provider): boolean {
 /** Providers currently reachable, in preference order. */
 function availableProviders(candidates: Provider[]): Provider[] {
   const open = candidates.filter((p) => !isCoolingDown(p));
-  // If every provider is cooling, allow the first one anyway rather than
-  // returning nothing - a single probe is better than no search results.
-  return open.length > 0 ? open : candidates.slice(0, 1);
+  if (open.length > 0) return open;
+  // Every provider is cooling. Pick the ONE with the SHORTEST remaining
+  // cooldown instead of always choosing the first candidate (which was
+  // photon, the aggressively rate-limited instance). This avoids parking
+  // on photon for up to 10 minutes (MAX_COOLDOWN_MS) while Open-Meteo
+  // could have been available much sooner.
+  if (candidates.length === 0) return [];
+  // TypeScript knows candidates is non-empty here, but still types [0] as
+  // Provider | undefined. Use a local const to narrow it.
+  const first = candidates[0]!;
+  let best: Provider = first;
+  let shortest = getProviderCooldown(best);
+  for (const p of candidates) {
+    const wait = getProviderCooldown(p);
+    if (wait < shortest) {
+      shortest = wait;
+      best = p;
+    }
+  }
+  return [best];
 }
 
 /** Tail of the reservation queue: each request waits for the one before it. */
@@ -207,9 +225,10 @@ async function searchPhoton(query: string): Promise<PlaceResult[]> {
 
   const promise = (async () => {
     await throttle();
+    const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
     const [err, res] = await safeFetch(
       `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=en`,
-      { context: "geocoding:searchPhoton" },
+      { context: "geocoding:searchPhoton", signal },
     );
     if (err || !res) {
       if (err && isRateLimited(err)) {
@@ -242,9 +261,10 @@ async function searchOpenMeteo(query: string): Promise<PlaceResult[]> {
 
   const promise = (async () => {
     await throttle();
+    const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
     const [err, res] = await safeFetch(
       `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`,
-      { context: "geocoding:searchOpenMeteo" },
+      { context: "geocoding:searchOpenMeteo", signal },
     );
     if (err || !res) {
       if (err && isRateLimited(err)) {
@@ -277,8 +297,10 @@ async function reversePhoton(lat: number, lon: number): Promise<PlaceResult | nu
 
   const promise = (async () => {
     await throttle();
+    const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
     const [err, res] = await safeFetch(`https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}`, {
       context: "geocoding:reversePhoton",
+      signal,
     });
     if (err || !res) {
       if (err && isRateLimited(err)) startCooldown("photon", err.retryAfter);
@@ -316,9 +338,10 @@ async function reverseBigDataCloud(lat: number, lon: number): Promise<PlaceResul
 
   const promise = (async () => {
     await throttle();
+    const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
     const [err, res] = await safeFetch(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
-      { context: "geocoding:reverseBigDataCloud" },
+      { context: "geocoding:reverseBigDataCloud", signal },
     );
     if (err || !res) {
       if (err && isRateLimited(err)) startCooldown("bigdatacloud", err.retryAfter);

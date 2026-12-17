@@ -22,7 +22,7 @@ if not exist "package.json" (
 
     echo [!] ERROR: No package.json found.
 
-    goto end
+    goto bail
 
 )
 
@@ -117,3 +117,33 @@ echo ================================================================
 pause
 
 endlocal
+
+exit /b 0
+
+
+
+rem -----------------------------------------------------------------
+
+rem 2026-12-17 FIX. "No package.json found" used to jump to :end above, which
+
+rem paused and fell off the end of the file - exit 0. So "this tree is not a
+
+rem project" and "every check passed" were the same exit code, and any caller
+
+rem or CI reading the number could not tell them apart. Refusals now land here
+
+rem and exit 1.
+
+rem -----------------------------------------------------------------
+
+:bail
+
+echo.
+
+echo [STOPPED] This check could not run. Exit code 1.
+
+pause
+
+endlocal
+
+exit /b 1

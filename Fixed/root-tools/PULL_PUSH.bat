@@ -44,9 +44,16 @@ rem       offered before the push, not after.
 rem    4. It never runs git push --force, and never touches your source
 rem       files outside git's own merge.
 rem
-rem  cmd.exe needs CRLF and ASCII. After editing run:
+rem  cmd.exe needs CRLF and ASCII. After editing run
+rem      node Fixed\tools\paren_check.mjs Fixed\root-tools\PULL_PUSH.bat
 rem      node Fixed\tools\audit_bats.mjs
+rem
+rem  2026-12-17: the header used to name
 rem      node Fixed\tools\pull_push_mirror_test.mjs
+rem  That file does not exist in this repo. A header instructing you to run a tool
+rem  that is not there is its own kind of defect - it reads as "this script has a
+rem  test" when nothing tests it - so it is replaced by the two checks that DO
+rem  exist and actually cover a .bat edit.
 rem ============================================================
 
 setlocal enabledelayedexpansion

@@ -45,7 +45,13 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           <div className="flex items-center gap-2 text-amber-500 font-bold">
             <span>🌅</span>
             <span>
-              {tDict({ en: "Sunrise & Morning Twilight", th: "พระอาทิตย์ขึ้น & แสงเงินแสงทอง" }, lang)}
+              {tDict(
+                {
+                  en: "Sunrise & Morning Twilight",
+                  th: "พระอาทิตย์ขึ้น & แสงเงินแสงทอง",
+                },
+                lang,
+              )}
             </span>
           </div>
           <p className="text-muted-foreground leading-relaxed">
@@ -63,7 +69,13 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           <div className="flex items-center gap-2 text-amber-600 font-bold">
             <span>🌇</span>
             <span>
-              {tDict({ en: "Sunset & Golden Hour", th: "พระอาทิตย์ตก & ช่วงเวลาแสงสีทอง" }, lang)}
+              {tDict(
+                {
+                  en: "Sunset & Golden Hour",
+                  th: "พระอาทิตย์ตก & ช่วงเวลาแสงสีทอง",
+                },
+                lang,
+              )}
             </span>
           </div>
           <p className="text-muted-foreground leading-relaxed">
@@ -81,7 +93,13 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           <div className="flex items-center gap-2 text-indigo-400 font-bold">
             <span>🌕</span>
             <span>
-              {tDict({ en: "Lunar Illumination & Phases", th: "ความสว่างและดิถีดวงจันทร์" }, lang)}
+              {tDict(
+                {
+                  en: "Lunar Illumination & Phases",
+                  th: "ความสว่างและดิถีดวงจันทร์",
+                },
+                lang,
+              )}
             </span>
           </div>
           <p className="text-muted-foreground leading-relaxed">
@@ -99,7 +117,13 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           <div className="flex items-center gap-2 text-sky-400 font-bold">
             <span>⏱️</span>
             <span>
-              {tDict({ en: "Daylight Hours Remaining", th: "ชั่วโมงแสงธรรมชาติที่เหลืออยู่" }, lang)}
+              {tDict(
+                {
+                  en: "Daylight Hours Remaining",
+                  th: "ชั่วโมงแสงธรรมชาติที่เหลืออยู่",
+                },
+                lang,
+              )}
             </span>
           </div>
           <p className="text-muted-foreground leading-relaxed">

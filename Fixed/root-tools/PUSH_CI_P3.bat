@@ -59,27 +59,41 @@ rem         the CRLF trap recorded on 2026-12-10.
 rem    Step 3 therefore checks prettier only on the files this round touched.
 rem ============================================================
 setlocal
-set "REPO=C:\Users\LENOVO\Downloads\My Projects\My weather pal"
+rem 2026-12-17 FIX. Was a hardcoded absolute path:
+rem     set "REPO=C:\Users\LENOVO\Downloads\My Projects\My weather pal"
+rem Rename the folder or move drives and every guard fails with "[STOP] no .git
+rem folder" on a healthy repo. Resolved from this file's own location instead,
+rem like VERIFY_ROOT.bat and PULL_PUSH.bat do.
+set "HERE=%~dp0"
+set "REPO="
+if exist "%HERE%..\..\package.json" set "REPO=%HERE%..\.."
+if not defined REPO if exist "%HERE%..\package.json" set "REPO=%HERE%.."
+if not defined REPO (
+  echo [STOP] could not find the repo root from "%HERE%"
+  echo        expected package.json two folders up. This script belongs in
+  echo        <repo>\Fixed\root-tools.
+  goto :bail
+)
 
 if not exist "%REPO%\.git" (
   echo [STOP] no .git folder at "%REPO%"
-  goto :end
+  goto :bail
 )
 if exist "%REPO%\.git\index.lock" (
   echo [STOP] .git\index.lock exists. Every git command will fail while it is there.
   echo        Remove it by hand first:  del "%REPO%\.git\index.lock"
-  goto :end
+  goto :bail
 )
 where node >nul 2>&1
 if errorlevel 1 (
   echo [STOP] node is not on PATH, so the gates cannot run.
-  goto :end
+  goto :bail
 )
 
 cd /d "%REPO%"
 if errorlevel 1 (
   echo [STOP] could not cd into "%REPO%"
-  goto :end
+  goto :bail
 )
 
 echo.
@@ -116,19 +130,19 @@ echo --- eslint . ---
 node node_modules\eslint\bin\eslint.js .
 if errorlevel 1 (
   echo [STOP] eslint failed. Nothing has been committed or pushed.
-  goto :end
+  goto :bail
 )
 echo --- tsc --noEmit -p tsconfig.json ---
 node node_modules\typescript\bin\tsc --noEmit -p tsconfig.json
 if errorlevel 1 (
   echo [STOP] typecheck failed. Nothing has been committed or pushed.
-  goto :end
+  goto :bail
 )
 echo --- prettier --check on the files this round touched ---
 node node_modules\prettier\bin\prettier.cjs --check .github src public verification AGENTS.md AUDIT_REPORT.md PRODUCTION_TEMPLATE.md COPY_FIXED_VERSION.md CODE_HEALTH_BATCH_P2_2026_12_15.md new_checklist_2026-12-11.md roadmap.md egress-allowlist.json CI_INFRA_BATCH_P3_2026_12_15.md
 if errorlevel 1 (
   echo [STOP] prettier failed on a file this round changed.
-  goto :end
+  goto :bail
 )
 echo all gates passed
 
@@ -147,7 +161,7 @@ set /p confirm="Commit and push everything listed above? (y/N): "
 if /i not "%confirm%"=="y" (
   echo Aborted. Steps 1 and 2 already removed the stray and leftover files;
   echo nothing was committed, so no code left this machine.
-  goto :end
+  goto :bail
 )
 
 echo.
@@ -157,12 +171,12 @@ echo ============================================================
 git add -A
 if errorlevel 1 (
   echo [STOP] git add failed.
-  goto :end
+  goto :bail
 )
 git commit -m "ci: gate deploy.yml on CI success and pin the tested SHA; format the whole tree so eslint and prettier pass; drop verification/pwa/pwa and dbg leftovers"
 if errorlevel 1 (
   echo [STOP] git commit failed - nothing was pushed.
-  goto :end
+  goto :bail
 )
 
 echo.
@@ -184,7 +198,7 @@ if not "%RC%"=="0" (
   ) else (
     echo That is not a "fetch first" problem. Check credentials, network, or proxy.
   )
-  goto :end
+  goto :bail
 )
 
 echo.
@@ -194,8 +208,22 @@ echo EXPECT THIS: the push that installs the new deploy.yml does not itself trig
 echo a Deploy - GitHub reads the copy on the default branch, so the gate takes
 echo effect from the push AFTER this one. Open Actions and confirm you now see a
 echo job named "Confirm CI passed for this commit" in the Deploy workflow.
-
-:end
-echo.
 pause
+endlocal
+exit /b 0
+
+rem ============================================================
+rem 2026-12-17 FIX. Every [STOP] jumped to :end, which printed a blank line,
+rem paused, and fell off the end of the file - exit 0. A run that refused to
+rem commit and a run that pushed looked identical to anything reading the exit
+rem code. Refusals now go to :bail and exit 1; only the path that actually
+rem pushed exits 0.
+rem ============================================================
+:bail
+echo.
+echo [STOPPED] This script stopped before committing or pushing. Exit code 1.
+echo           Read the [STOP] line above, fix it, and run it again.
+pause
+endlocal
+exit /b 1
 endlocal

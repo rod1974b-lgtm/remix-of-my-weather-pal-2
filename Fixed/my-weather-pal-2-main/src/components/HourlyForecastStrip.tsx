@@ -13,7 +13,14 @@ import { cn } from "@/lib/utils";
 
 interface HourlyForecastStripProps {
   weather: Weather;
-  onOpenDetail: () => void;
+  /**
+   * Opens the forecast detail modal. `index` is the position in the hourly list
+   * the user tapped (0 = "Now"); the "24h Details →" link passes nothing, which
+   * means "start at the beginning". Kept optional rather than 0 so the link and
+   * a tap on tile 0 stay distinguishable in logs, and so the call sites read the
+   * same way they always did.
+   */
+  onOpenDetail: (index?: number) => void;
   theme: CardTheme;
 }
 
@@ -27,9 +34,11 @@ export function HourlyForecastStrip({ weather, onOpenDetail, theme }: HourlyFore
         <span className={cn("text-xs font-semibold uppercase tracking-wider", theme.label)}>
           {t("hourly_forecast", "Hourly Forecast")}
         </span>
+        {/* Called with no argument on purpose: passing the DOM event through would
+            hand a MouseEvent to a parameter typed as a number. */}
         <button
           type="button"
-          onClick={onOpenDetail}
+          onClick={() => onOpenDetail()}
           className={cn("text-xs underline cursor-pointer hover:text-white", theme.muted)}
         >
           {t("see_more", "24h Details →")}
@@ -41,7 +50,20 @@ export function HourlyForecastStrip({ weather, onOpenDetail, theme }: HourlyFore
           return (
             <div
               key={h.time || i}
-              onClick={onOpenDetail}
+              role="button"
+              tabIndex={0}
+              // i is this hour's position in the same sliced list the detail modal
+              // builds (both `hourly.slice(0, 24)`), so the index lines up 1:1.
+              onClick={() => onOpenDetail(i)}
+              onKeyDown={(e) => {
+                // The tiles used to be plain divs: a keyboard user could not reach
+                // them at all. role/tabIndex make them focusable, and Enter or
+                // Space now opens the same detail this hour's card describes.
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpenDetail(i);
+                }
+              }}
               className={cardVariants.hourlyItem(theme.style)}
             >
               <span className={cn("text-[11px] font-medium mb-1", theme.muted)}>{hourLabel}</span>

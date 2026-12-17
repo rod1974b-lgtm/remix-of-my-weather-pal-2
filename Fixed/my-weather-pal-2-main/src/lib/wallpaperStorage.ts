@@ -14,6 +14,14 @@ export interface SavedItem {
   timestamp: number;
   city?: string;
   slotIndex?: number;
+  /** Wikimedia Commons author (for real-photo credits). Kept with the record so
+   *  a saved Commons photograph does not lose its attribution when applied as a
+   *  wallpaper or shown in the gallery slots. */
+  artist?: string | null;
+  /** Short license name, e.g. "CC BY 4.0". Null when undetermined. */
+  license?: string | null;
+  /** The Commons file page, so the full license terms are one click away. */
+  pageUrl?: string;
 }
 
 const DB_NAME = "MyWeatherPalDB";
@@ -172,7 +180,7 @@ export const deleteWallpaper = deleteWallpaperItem;
 function toSafeSavedItem(value: unknown): SavedItem | null {
   if (!isPlainObject(value)) return null;
 
-  const { id, url, title, timestamp, city, slotIndex } = value;
+  const { id, url, title, timestamp, city, slotIndex, artist, license, pageUrl } = value;
 
   if (typeof url !== "string" || !isSafeImageRef(url)) return null;
   if (typeof title !== "string") return null;
@@ -191,6 +199,16 @@ function toSafeSavedItem(value: unknown): SavedItem | null {
   }
   if (typeof slotIndex === "number" && Number.isInteger(slotIndex) && slotIndex >= 0) {
     item.slotIndex = slotIndex;
+  }
+  // Preserve attribution metadata so a saved Commons photograph keeps its credit.
+  if (artist === null || (typeof artist === "string" && artist.trim().length > 0)) {
+    item.artist = typeof artist === "string" ? stripControlChars(artist).slice(0, 200) : null;
+  }
+  if (license === null || (typeof license === "string" && license.trim().length > 0)) {
+    item.license = typeof license === "string" ? stripControlChars(license).slice(0, 200) : null;
+  }
+  if (typeof pageUrl === "string" && pageUrl.trim().length > 0) {
+    item.pageUrl = stripControlChars(pageUrl).slice(0, 400);
   }
   return item;
 }

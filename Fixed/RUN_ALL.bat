@@ -52,6 +52,8 @@ set "LOGFILE=%TEMP%\mwp-run-all.log"
 set "APPTREE=%TEMP%\mwp-all-app"
 set "PWATREE=%TEMP%\mwp-all-pwa"
 set "NEGTREE=%TEMP%\mwp-all-neg"
+rem Checked-in known-bad service worker used by ROOT mode's negative control.
+set "NEGFIX=%FIXED%\verification\pwa\negative-control\sw-single-cache.js"
 set "TSCLOG=%TEMP%\mwp-all-tsc.txt"
 set "LINTLOG=%TEMP%\mwp-all-eslint.txt"
 set "PRELOG=%TEMP%\mwp-all-prettier.txt"
@@ -274,17 +276,26 @@ if "!errorlevel!"=="0" (
 )
 popd
 
-rem NEGATIVE CONTROL. Same harness, against the sw.js COMMITTED at HEAD: one
-rem shared cache, the eviction defect this suite exists to catch. It MUST fail.
-rem If it passes, the harness is broken and the PASS above means nothing.
-rem Read-only git only - git show, which never touches the index.
-pushd "%ROOT%"
-git show HEAD:public/sw.js > "%NEGTREE%\public\sw.js" 2>nul
-popd
-if not exist "%NEGTREE%\public\sw.js" (
-  echo [SKIP] negative control - could not read HEAD's sw.js
+rem NEGATIVE CONTROL. Same harness, against a known-bad worker: the pre-fix
+rem public\sw.js that used ONE cache and cache.addAll(), the eviction defect this
+rem suite exists to catch. It MUST fail. If it passes, the harness is broken and
+rem the PASS above means nothing.
+rem
+rem 2026-12-17 FIX - this stage used "git show HEAD:public\sw.js" as the bad sample.
+rem That stopped working the day the fixed worker was committed: root's sw.js now
+rem declares four caches (weather-pal-shell/images/api/static-v3), so the "bad"
+rem input became good code, the harness PASSED it, and this stage printed
+rem   [FAIL] NEGATIVE CONTROL BROKE - the harness passed broken code
+rem blaming a healthy harness for a stale input. VERIFY_ROOT.bat moved to a checked-in
+rem fixture on 2026-12-10; RUN_ALL.bat was never updated and drifted behind.
+rem The fixture is frozen in git under verification\pwa\negative-control\, so it can
+rem never be repaired into passing by a later commit - which is the whole point.
+if not exist "%NEGFIX%" (
+  echo [SKIP] negative control - fixture missing at "%NEGFIX%"
   >> "%LOGFILE%" echo SKIP  root-negative-control
+  set "FAIL=1"
 ) else (
+  copy /y "%NEGFIX%" "%NEGTREE%\public\sw.js" >nul
   pushd "%NEGTREE%"
   node verification\pwa\sw-behaviour.check.mjs > "%TEMP%\mwp-all-neg.txt" 2>&1
   if not "!errorlevel!"=="0" (

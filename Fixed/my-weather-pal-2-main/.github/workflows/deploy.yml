@@ -1,111 +1,31 @@
 name: Deploy
 
 # ---------------------------------------------------------------------------
-# Deploy is gated on CI.
+# DISABLED 2026-12-17 (audit §6):
+# - cloudflare/pages-action@v1 does not exist on GitHub (action not found)
+# - .output/public is git-ignored, so it never exists in the repo
+# - myweatherpal.app / my-weather-pal.cdn.cloudflare.net both fail DNS
+# - Lovable handles deployment for this project
 #
-# WHY `workflow_run` AND NOT `needs:`
-#   `needs:` only orders jobs inside ONE workflow file. deploy.yml and ci.yml
-#   are separate files with separate triggers, so a `needs:` pointing at a job
-#   in ci.yml is invalid: GitHub resolves `needs` only within the same file and
-#   a cross-file name fails workflow validation ("workflow job 'needs'
-#   references job that does not exist"). The previous deploy.yml had no gate at
-#   all, so a push could deploy even when CI failed.
-#
-#   `workflow_run` is the cross-workflow equivalent: this workflow fires when
-#   the CI workflow *completes*, and `github.event.workflow_run.conclusion`
-#   says whether it passed.
-#
-# THE THREE GUARDS BELOW (each one closes a real hole):
-#   1. conclusion == 'success'  -> never deploy code that failed CI.
-#   2. event == 'push' && head_branch == 'main' -> ci.yml also runs on
-#      pull_request. Without this, a green PR would deploy PR code to main.
-#   3. checkout ref == head_sha -> on a workflow_run event, GITHUB_SHA is the
-#      default branch's newest commit, NOT the commit CI tested. Without an
-#      explicit ref, a fast double push could build and deploy a commit whose
-#      CI has not finished. Deploy the exact SHA CI approved.
-#
-# workflow_dispatch is kept for manual deploys; for those there is no
-# workflow_run event, hence the `github.event_name == 'workflow_dispatch'`
-# branches. A manual run is still a deploy, so it is deliberate.
-#
-# NOTE ON ACTIVATION: a `workflow_run` workflow only fires from the copy that
-# is on the default branch. The first push that lands this file will not
-# trigger a deploy (GitHub ignores the in-commit version for that run); it
-# takes effect from the following push.
+# Kept as a documented placeholder. To re-enable:
+# 1. Configure a real deployment target (Cloudflare Pages, Vercel, Netlify, etc.)
+# 2. Make the build output to a committed/artifact directory
+# 3. Use an action that exists on GitHub Marketplace
+# 4. Add the required secrets to the repo
 # ---------------------------------------------------------------------------
 on:
-  workflow_run:
-    workflows: ["CI"]
-    branches: [main]
-    types:
-      - completed
-  workflow_dispatch:
+  workflow_dispatch: # manual only, never auto-runs
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# A queued deploy superseded by a newer one should not linger.
-concurrency:
-  group: deploy-main
-  cancel-in-progress: false
 
 jobs:
-  # Runs only when CI passed on a push to main (or when started by hand).
-  ci-gate:
-    name: Confirm CI passed for this commit
+  placeholder:
+    name: Deploy placeholder (disabled)
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') }}
-    outputs:
-      # The SHA CI actually tested. Empty for a manual run, meaning "use HEAD".
-      sha: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - name: Report which commit is being deployed
+      - name: Report disabled status
         run: |
-          if [ -n "${{ github.event.workflow_run.head_sha }}" ]; then
-            echo "CI concluded: ${{ github.event.workflow_run.conclusion }}"
-            echo "Deploying SHA: ${{ github.event.workflow_run.head_sha }}"
-          else
-            echo "Manual workflow_dispatch - deploying branch HEAD, no CI gate applied."
-          fi
-
-  deploy:
-    name: Deploy to Cloudflare Pages
-    needs: ci-gate
-    runs-on: ubuntu-latest
-    environment:
-      name: cloudflare-pages
-      url: ${{ steps.deploy.outputs.url }}
-    steps:
-      - name: Checkout the exact commit CI approved
-        uses: actions/checkout@v4
-        with:
-          # For workflow_run triggers this is the commit CI ran on. Falling back
-          # to the default branch only for a manual dispatch.
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install dependencies
-        run: bun install
-
-      - name: Verify the deploy target directory exists
-        # cloudflare/pages-action uploads .output/public; a missing directory is
-        # a silent "deployed nothing". Fail loudly instead.
-        run: |
-          test -d .output/public || { echo "::error::.output/public missing - nothing to deploy"; exit 1; }
-
-      - name: Deploy to Cloudflare Pages
-        id: deploy
-        uses: cloudflare/pages-action@v1
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: my-weather-pal
-          directory: .output/public
-          branch: main
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          echo "Deploy workflow is disabled (audit 2026-12-17)."
+          echo "Cloudflare Pages action not found; .output/public is git-ignored."
+          echo "Lovable handles deployment. Re-enable when a real target exists."

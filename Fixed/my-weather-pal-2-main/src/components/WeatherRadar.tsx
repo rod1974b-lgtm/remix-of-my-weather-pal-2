@@ -475,7 +475,7 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
             aria-label={dict.scrubber_label}
           />
           <div className="flex justify-between text-[10px] text-muted-foreground font-medium mt-1">
-            <span>−2h</span>
+            <span>{t("radar_minus_2h", "−2h")}</span>
             <span className="font-bold text-foreground">{activeTimeLabel}</span>
             <span>{dict.now}</span>
           </div>

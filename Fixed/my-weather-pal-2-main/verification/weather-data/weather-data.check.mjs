@@ -164,19 +164,39 @@ serve = () => PARTIAL_PAYLOAD;
       w.hourly.every((h) => h.is_day === null),
       `got ${JSON.stringify(w.hourly.map((h) => h.is_day))}`,
     );
-    check("aqi stays undefined (AQI API down, not ?? 30)", w.current.aqi === undefined, `got ${w.current.aqi}`);
+    check(
+      "aqi stays undefined (AQI API down, not ?? 30)",
+      w.current.aqi === undefined,
+      `got ${w.current.aqi}`,
+    );
     // wind/uv/pressure/visibility are computed as null internally and surfaced through ?? 0 so
     // numeric UI paths stay typed. What matters is that no plausible station value is invented.
-    check("pressure surfaced as 0 via ?? , not the invented 1013", w.current.pressure === 0, `got ${w.current.pressure}`);
-    check("visibility surfaced as 0 via ?? , not the invented 10 km", w.current.vis === 0, `got ${w.current.vis}`);
+    check(
+      "pressure surfaced as 0 via ?? , not the invented 1013",
+      w.current.pressure === 0,
+      `got ${w.current.pressure}`,
+    );
+    check(
+      "visibility surfaced as 0 via ?? , not the invented 10 km",
+      w.current.vis === 0,
+      `got ${w.current.vis}`,
+    );
     // weatherSafe.normalizeWeather runs on every payload and must not re-zero is_day.
-    check("weatherSafe did not re-fabricate is_day", w.current.is_day === null, `normalizeWeather gave ${w.current.is_day}`);
+    check(
+      "weatherSafe did not re-fabricate is_day",
+      w.current.is_day === null,
+      `normalizeWeather gave ${w.current.is_day}`,
+    );
   } else {
     check("OLD humidity fabricated 0", w.current.humidity === 0, `got ${w.current.humidity}`);
     check("OLD is_day fabricated 1", w.current.is_day === 1, `got ${w.current.is_day}`);
     check("OLD pressure fabricated 1013", w.current.pressure === 1013, `got ${w.current.pressure}`);
     check("OLD visibility fabricated 10 km", w.current.vis === 10, `got ${w.current.vis}`);
-    check("OLD hourly is_day fabricated 1", w.hourly.every((h) => h.is_day === 1), `got ${JSON.stringify(w.hourly.map((h) => h.is_day))}`);
+    check(
+      "OLD hourly is_day fabricated 1",
+      w.hourly.every((h) => h.is_day === 1),
+      `got ${JSON.stringify(w.hourly.map((h) => h.is_day))}`,
+    );
   }
 }
 
@@ -185,7 +205,17 @@ section(`Item 1 — full payload (${MODE})`);
 serve = () => FULL_PAYLOAD;
 {
   const w = await weather.fetchWeather(PLACE, "metric", true);
-  const expect = { temp: 32.5, wind: 15, humidity: 65, uv: 7.2, uvIndex: 7, pressure: 1015, vis: 15, is_day: 1, feels: 34.1 };
+  const expect = {
+    temp: 32.5,
+    wind: 15,
+    humidity: 65,
+    uv: 7.2,
+    uvIndex: 7,
+    pressure: 1015,
+    vis: 15,
+    is_day: 1,
+    feels: 34.1,
+  };
   for (const [k, want] of Object.entries(expect)) {
     check(`${k} = ${want}`, w.current[k] === want, `got ${w.current[k]}`);
   }
@@ -199,10 +229,22 @@ serve = () => PARTIAL_PAYLOAD;
   const cached = weather.findCachedWeatherFor(PLACE, "metric");
   check("cached entry exists", !!cached);
   if (MODE === "current") {
-    check("cached humidity still null", cached?.weather?.current?.humidity === null, `got ${cached?.weather?.current?.humidity}`);
-    check("cached is_day still null", cached?.weather?.current?.is_day === null, `got ${cached?.weather?.current?.is_day}`);
+    check(
+      "cached humidity still null",
+      cached?.weather?.current?.humidity === null,
+      `got ${cached?.weather?.current?.humidity}`,
+    );
+    check(
+      "cached is_day still null",
+      cached?.weather?.current?.is_day === null,
+      `got ${cached?.weather?.current?.is_day}`,
+    );
   } else {
-    check("OLD cached humidity is 0", cached?.weather?.current?.humidity === 0, `got ${cached?.weather?.current?.humidity}`);
+    check(
+      "OLD cached humidity is 0",
+      cached?.weather?.current?.humidity === 0,
+      `got ${cached?.weather?.current?.humidity}`,
+    );
   }
 }
 
@@ -217,7 +259,11 @@ section(`Item 1b — OutdoorActivityPlanner AQI (${MODE})`);
     check("missing AQI renders '--'", (aqi !== undefined ? `AQI ${aqi}` : "--") === "--");
     check("missing AQI is not counted as good air", (aqi !== undefined && aqi < 100) === false);
   } else {
-    check("OLD planner fabricated AQI 30", fabricated === true, "`aqi ?? 30` missing from the fixture");
+    check(
+      "OLD planner fabricated AQI 30",
+      fabricated === true,
+      "`aqi ?? 30` missing from the fixture",
+    );
   }
 }
 
@@ -234,10 +280,18 @@ section(`Item 2 — heavy-rain threshold unit awareness (${MODE})`);
     check("threshold declared in mm", mmThreshold);
     check("imperial inches converted to mm", converts);
     check("metric label no longer prints inches as 'mm'", labelFixed);
-    check("unit-blind comparison is gone", unitBlind === false, "bare `precipitation >= 10` still present");
+    check(
+      "unit-blind comparison is gone",
+      unitBlind === false,
+      "bare `precipitation >= 10` still present",
+    );
     check("0.5 in (12.7 mm) clears the 10 mm threshold", IMPERIAL_INCHES * 25.4 >= 10);
   } else {
-    check("OLD code compared raw precipitation to 10 with no unit conversion", unitBlind === true, "conversion present in the fixture");
+    check(
+      "OLD code compared raw precipitation to 10 with no unit conversion",
+      unitBlind === true,
+      "conversion present in the fixture",
+    );
     check("OLD: 0.5 in (12.7 mm) failed the bare >= 10 test", IMPERIAL_INCHES >= 10 === false);
   }
 }
@@ -266,18 +320,35 @@ section(`Item 3 — DailyForecast weekday (${MODE})`);
   // Independent oracle: ICU's own short weekday for that UTC calendar day.
   const D = "2026-12-07"; // a Monday
   for (const lang of ["en", "th", "ja", "de", "fr", "vi"]) {
-    const got = new Date(`${D}T12:00:00Z`).toLocaleDateString(lang, { weekday: "short", timeZone: "UTC" });
-    const oracle = new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(`${D}T00:00:00Z`));
+    const got = new Date(`${D}T12:00:00Z`).toLocaleDateString(lang, {
+      weekday: "short",
+      timeZone: "UTC",
+    });
+    const oracle = new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(
+      new Date(`${D}T00:00:00Z`),
+    );
     check(`UTC weekday renders in ${lang}`, got === oracle, `got "${got}", oracle "${oracle}"`);
   }
 
   // The audit's measurable symptom: a Monday's date string read as UTC midnight is still Sunday
   // evening west of UTC. This is what the pre-fix code did; it is reported in both modes so the
   // number stays on the record.
-  const midnightInNY = new Date(D).toLocaleDateString("en", { weekday: "short", timeZone: "America/New_York" });
-  const noonUTCinNY = new Date(`${D}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", timeZone: "UTC" });
-  console.log(`     reference: UTC-midnight parse in New York -> "${midnightInNY}"; UTC-noon parse formatted in UTC -> "${noonUTCinNY}"`);
-  check("the audited symptom (UTC midnight -> Sunday in New York) is reproducible", midnightInNY === "Sun", `got ${midnightInNY}`);
+  const midnightInNY = new Date(D).toLocaleDateString("en", {
+    weekday: "short",
+    timeZone: "America/New_York",
+  });
+  const noonUTCinNY = new Date(`${D}T12:00:00Z`).toLocaleDateString("en", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  console.log(
+    `     reference: UTC-midnight parse in New York -> "${midnightInNY}"; UTC-noon parse formatted in UTC -> "${noonUTCinNY}"`,
+  );
+  check(
+    "the audited symptom (UTC midnight -> Sunday in New York) is reproducible",
+    midnightInNY === "Sun",
+    `got ${midnightInNY}`,
+  );
 }
 
 // ============================================================ Item 4 — polar night
@@ -292,21 +363,52 @@ section(`Item 4 — polar night (${MODE} getSunArcInfo)`);
     check("hasSunData is false", info.hasSunData === false, `got ${info.hasSunData}`);
     check("sunrise is the unknown marker", info.sunriseStr === "--:--", `got ${info.sunriseStr}`);
     check("sunset is the unknown marker", info.sunsetStr === "--:--", `got ${info.sunsetStr}`);
-    check("daylightRemainingStr is null", info.daylightRemainingStr === null, `got ${info.daylightRemainingStr}`);
-    check("timeUntilSunriseStr is null", info.timeUntilSunriseStr === null, `got ${info.timeUntilSunriseStr}`);
-    check("no golden-hour window is claimed", info.morningGoldenHour.start === "--:--" && info.eveningGoldenHour.end === "--:--");
+    check(
+      "daylightRemainingStr is null",
+      info.daylightRemainingStr === null,
+      `got ${info.daylightRemainingStr}`,
+    );
+    check(
+      "timeUntilSunriseStr is null",
+      info.timeUntilSunriseStr === null,
+      `got ${info.timeUntilSunriseStr}`,
+    );
+    check(
+      "no golden-hour window is claimed",
+      info.morningGoldenHour.start === "--:--" && info.eveningGoldenHour.end === "--:--",
+    );
   } else {
-    check("OLD invented 06:00 for a polar night", info.sunriseStr === "06:00", `got ${info.sunriseStr}`);
-    check("OLD invented 18:00 for a polar night", info.sunsetStr === "18:00", `got ${info.sunsetStr}`);
-    check("OLD claimed 12h 0m of daylight", info.daylightDurationStr === "12h 0m", `got ${info.daylightDurationStr}`);
-    check("OLD reported remaining daylight out of thin air", typeof info.daylightRemainingStr === "string", `got ${String(info.daylightRemainingStr)}`);
+    check(
+      "OLD invented 06:00 for a polar night",
+      info.sunriseStr === "06:00",
+      `got ${info.sunriseStr}`,
+    );
+    check(
+      "OLD invented 18:00 for a polar night",
+      info.sunsetStr === "18:00",
+      `got ${info.sunsetStr}`,
+    );
+    check(
+      "OLD claimed 12h 0m of daylight",
+      info.daylightDurationStr === "12h 0m",
+      `got ${info.daylightDurationStr}`,
+    );
+    check(
+      "OLD reported remaining daylight out of thin air",
+      typeof info.daylightRemainingStr === "string",
+      `got ${String(info.daylightRemainingStr)}`,
+    );
   }
 
   // Sanity for both trees: a normal day still yields real times and a sane duration.
   const ok = astronomy.getSunArcInfo("2026-12-16T06:31", "2026-12-16T17:52", "2026-12-16T10:00", 1);
   const mins = 17 * 60 + 52 - (6 * 60 + 31);
   const want = `${Math.floor(mins / 60)}h ${mins % 60}m`;
-  check(`normal Bangkok day still reports ${want}`, ok.daylightDurationStr === want, `got ${ok.daylightDurationStr}`);
+  check(
+    `normal Bangkok day still reports ${want}`,
+    ok.daylightDurationStr === want,
+    `got ${ok.daylightDurationStr}`,
+  );
 }
 
 // ============================================================ Item 5 — outfit ordering
@@ -316,10 +418,16 @@ section(`Item 5 — outfit condition ordering (${MODE} computeOutfitRecommendati
   const partlyHeat = outfit.computeOutfitRecommendation(2, false, 38, 5).condition;
   const windy = outfit.computeOutfitRecommendation(3, false, 38, 50).condition;
   const mild = outfit.computeOutfitRecommendation(3, false, 20, 5).condition;
-  console.log(`     38C/WMO3/5kmh -> ${overcastHeat}   38C/WMO2/5kmh -> ${partlyHeat}   38C/WMO3/50kmh -> ${windy}   20C/WMO3 -> ${mild}`);
+  console.log(
+    `     38C/WMO3/5kmh -> ${overcastHeat}   38C/WMO2/5kmh -> ${partlyHeat}   38C/WMO3/50kmh -> ${windy}   20C/WMO3 -> ${mild}`,
+  );
 
   if (MODE === "current") {
-    check("38 C overcast with a light breeze renders 'hot'", overcastHeat === "hot", `got ${overcastHeat}`);
+    check(
+      "38 C overcast with a light breeze renders 'hot'",
+      overcastHeat === "hot",
+      `got ${overcastHeat}`,
+    );
     check("38 C partly cloudy renders 'hot'", partlyHeat === "hot", `got ${partlyHeat}`);
     check("'wind' still reachable from the measured wind speed", windy === "wind", `got ${windy}`);
     check("a mild overcast day is unaffected", mild === "mild", `got ${mild}`);

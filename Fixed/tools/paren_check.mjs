@@ -233,8 +233,155 @@ function findFile(label) {
   return null;
 }
 
+/* ---- discovery ------------------------------------------------------------
+ * 2026-12-17: both this tool and audit_bats.mjs used to work from a hand-maintained
+ * list of .bat paths. That list is how they went blind. The tree shipped 19 current
+ * .bat tools; paren_check's list had 15 and audit_bats' had 16. Missing from both:
+ *   Fixed/root-tools/PUSH_CI_P3.bat
+ *   Fixed/root-tools/PUSH_WEATHER_DATA.bat
+ *   Fixed/PUSH_I18N_TEST.bat
+ * and paren_check also missed PUSH_CI_PRETTIER_FIX.bat - the newest, most
+ * safety-critical script in the repo, which is exactly the file a parse check exists
+ * for. A list can only check what someone remembered to add to it, so the default set
+ * is now DISCOVERED from disk. The EXPECTED list below is kept for the opposite job:
+ * naming a tool that has gone missing, which discovery alone would also hide.
+ *
+ * Archives are skipped and reported as a count. The frozen tool folders - the
+ * tools-fix archives and the dated backup folders - hold copies of older tools;
+ * a defect in a frozen copy is not actionable, and mixing their numbers into the
+ * summary makes the real count unreadable. */
+const ARCHIVE = /^(backups|tools-fix-|tools-zip)/i;
+
+const isDir = (p) => {
+  try {
+    return statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
+const isFile = (p) => {
+  try {
+    return statSync(p).isFile();
+  } catch {
+    return false;
+  }
+};
+
+function repoCandidates() {
+  const out = [];
+  for (const b of BASES) {
+    for (const c of [b, join(b, REPO.replace(/\/$/, ""))]) {
+      if (!isDir(c)) continue;
+      /* A repo looks like a repo: package.json, or .git, or the Fixed folder.
+       * Each marker is tested on its own. Written as one `||` chain inside a single
+       * try, the FIRST missing marker throws and the remaining two are never tested -
+       * a tree with no package.json but a .git was reported as "not a repo", discovery
+       * found 0 files, and audit_bats printed "audited 0 file(s)" for a folder that
+       * plainly contained .bat files. Found 2026-12-17 while testing this tool against
+       * a two-file fixture. A tool that finds nothing and says nothing is the failure
+       * mode this whole toolset exists to avoid. */
+      if (!(isFile(join(c, "package.json")) || isDir(join(c, ".git")) || isDir(join(c, "Fixed"))))
+        continue;
+      let key = c;
+      try {
+        key = realpathSync(c);
+      } catch {
+        /* keep the literal path */
+      }
+      if (!out.some((r) => r.key === key)) out.push({ key, path: c });
+    }
+  }
+  return out.map((r) => r.path);
+}
+
+// Exported so audit_bats.mjs audits the identical set instead of its own list.
+export function discoverBats() {
+  const files = [];
+  let skippedArchives = 0;
+  const walk = (dir, depth) => {
+    if (depth > 12) return;
+    let ents;
+    try {
+      ents = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of ents) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (SKIP_DIRS.has(e.name)) continue;
+        if (ARCHIVE.test(e.name)) {
+          skippedArchives++;
+          continue;
+        }
+        walk(p, depth + 1);
+      } else if (e.isFile() && /\.bat$/i.test(e.name)) {
+        files.push(p);
+      }
+    }
+  };
+  /* Dedupe by device + inode, not by realpath.
+   * This folder is mounted twice - /mnt/Fixed and /mnt/My weather pal/Fixed are the same
+   * directory - and realpath does not know that: on this mount both spellings resolve to
+   * themselves, so every file came back twice and the count read 35 for 19 real tools.
+   * dev+ino is physical identity, so the same file reached through two mounts collapses
+   * while genuinely separate copies stay separate: root's BUILD_CHECK.bat and
+   * Fixed/root-tools/BUILD_CHECK.bat are different files with the same contents, and they
+   * SHOULD both be audited because they can and do drift. */
+  const seen = new Set();
+  for (const root of repoCandidates()) {
+    walk(root, 0);
+  }
+  const uniq = [];
+  for (const f of files) {
+    let key;
+    try {
+      const st = statSync(f);
+      key = st.dev + ":" + st.ino;
+    } catch {
+      key = f; // unreadable - keep it so it shows up as a problem rather than vanishing
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    uniq.push(f);
+  }
+  return { files: uniq.sort(), skippedArchives };
+}
+
+// Tools that must exist. Discovery proves presence; this proves nothing was lost.
+export const EXPECTED_BATS = [
+  "Fixed/CHECK_TOOL_HEALTH.bat",
+  "Fixed/RUN_ALL.bat",
+  "Fixed/PUSH_NOW.bat",
+  "Fixed/push-ci-cd.bat",
+  "Fixed/PUSH_I18N_TEST.bat",
+  "Fixed/my-weather-pal-2-main/RUN_ALL_CHECKS.bat",
+  "Fixed/my-weather-pal-2-main/predeploy.bat",
+  "Fixed/my-weather-pal-2-main/predeploy-simple.bat",
+  "Fixed/my-weather-pal-2-main/tsc-check.bat",
+  "Fixed/root-tools/BUILD_CHECK.bat",
+  "Fixed/root-tools/RUN_DEV.bat",
+  "Fixed/root-tools/VERIFY_ROOT.bat",
+  "Fixed/root-tools/PULL_PUSH.bat",
+  "Fixed/root-tools/PUSH_CI_P3.bat",
+  "Fixed/root-tools/PUSH_CI_PRETTIER_FIX.bat",
+  "Fixed/root-tools/PUSH_WEATHER_DATA.bat",
+  "Fixed/root-tools/tsc-check.bat",
+  REPO + "BUILD_CHECK.bat",
+  REPO + "RUN_DEV.bat",
+  REPO + "tsc-check.bat",
+];
+
+/* Returns { files, missingExpected }. The missing count has to travel with the
+ * file list: 2026-12-17 proof run found this tool printing
+ *   MISSING  Fixed/root-tools/VERIFY_ROOT.bat
+ * and then reporting "checked 18 .bat file(s): 0 with parse defects" with exit 0.
+ * Naming a missing tool and still exiting green is the exact false pass this
+ * toolset exists to prevent - and audit_bats.mjs, which shares the discovery
+ * code, did exit 1. The two tools have to agree. */
 function collect(targets) {
   const files = [];
+  let missingExpected = 0;
   const walk = (dir) => {
     let ents;
     try {
@@ -250,30 +397,43 @@ function collect(targets) {
     }
   };
   if (!targets.length) {
-    // Same list audit_bats.mjs uses, so the two tools cover identical ground.
-    const rel = [
-      "Fixed/RUN_ALL.bat",
-      "Fixed/PUSH_NOW.bat",
-      "Fixed/push-ci-cd.bat",
-      "Fixed/my-weather-pal-2-main/RUN_ALL_CHECKS.bat",
-      "Fixed/my-weather-pal-2-main/predeploy.bat",
-      "Fixed/my-weather-pal-2-main/predeploy-simple.bat",
-      "Fixed/my-weather-pal-2-main/tsc-check.bat",
-      "Fixed/root-tools/BUILD_CHECK.bat",
-      "Fixed/root-tools/RUN_DEV.bat",
-      "Fixed/root-tools/VERIFY_ROOT.bat",
-      "Fixed/root-tools/PULL_PUSH.bat",
-      "Fixed/root-tools/tsc-check.bat",
-      REPO + "BUILD_CHECK.bat",
-      REPO + "RUN_DEV.bat",
-      REPO + "tsc-check.bat",
-    ];
-    for (const r of rel) {
-      const hit = findFile(r);
-      if (!hit) console.log(`MISSING  ${r}`);
-      else files.push(hit);
+    const { files: found, skippedArchives } = discoverBats();
+    /* EXPECTED_BATS entries resolve through every base, so on the doubled mount a hit
+     * often lands on a second spelling of a file discovery already found. Membership is
+     * checked by dev+ino - the same physical identity discovery dedupes with - so the
+     * count stays 19 instead of reading 35. A MISSING line still fires when a whole tool
+     * is gone, which is the check this loop exists for. */
+    const have = new Set();
+    for (const f of found) {
+      try {
+        const st = statSync(f);
+        have.add(st.dev + ":" + st.ino);
+      } catch {
+        have.add(f);
+      }
     }
-    return files;
+    for (const r of EXPECTED_BATS) {
+      const hit = findFile(r);
+      if (!hit) {
+        console.log(`MISSING  ${r}`);
+        missingExpected++;
+        continue;
+      }
+      let key;
+      try {
+        const st = statSync(hit);
+        key = st.dev + ":" + st.ino;
+      } catch {
+        key = hit;
+      }
+      if (!have.has(key)) files.push(hit);
+    }
+    files.push(...found);
+    if (skippedArchives)
+      console.log(
+        `(skipped ${skippedArchives} archived folder(s): the frozen tools-fix and backups folders - not live tools)`,
+      );
+    return { files, missingExpected };
   }
   for (const t of targets) {
     const p = resolve(t);
@@ -285,7 +445,7 @@ function collect(targets) {
       console.log(`NOT FOUND  ${p}`);
     }
   }
-  return files;
+  return { files, missingExpected };
 }
 
 /* ---- selftest -------------------------------------------------------------
@@ -450,7 +610,7 @@ export function main(argvIn) {
   const argv = argvIn || process.argv.slice(2);
   if (argv.includes("--selftest")) selftest();
   const doFix = argv.includes("--fix");
-  const files = collect(argv.filter((a) => !a.startsWith("--")));
+  const { files, missingExpected } = collect(argv.filter((a) => !a.startsWith("--")));
   if (!files.length) {
     console.log("no .bat files found - nothing checked");
     process.exit(2);
@@ -503,9 +663,12 @@ export function main(argvIn) {
 
   console.log("---");
   console.log(
-    `checked ${files.length} .bat file(s): ${bad} with parse defects${doFix ? `, ${escaped} line(s) escaped` : ""}. Proof: node paren_check.mjs --selftest`,
+    `checked ${files.length} .bat file(s): ${bad} with parse defects, ${missingExpected} expected tool(s) absent${doFix ? `, ${escaped} line(s) escaped` : ""}. Proof: node paren_check.mjs --selftest`,
   );
-  process.exit(bad ? 1 : 0);
+  // A tool that should be here and is not IS a failure, even though nothing on disk
+  // failed to parse. Exit 0 here would let "18 files, all clean" stand for a tree
+  // missing one of its scripts.
+  process.exit(bad || missingExpected ? 1 : 0);
 }
 
 // Only run when executed directly, so audit_bats.mjs can import analyse()/fixLines() safely.

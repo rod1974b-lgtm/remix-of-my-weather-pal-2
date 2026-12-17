@@ -6,7 +6,9 @@ import {
   saveArtImageToDevice,
   saveSavedArtworks,
 } from "@/lib/wallpaperStorage";
+import { realPhotoTitle } from "@/lib/realLandmarks";
 import type { SavedItem } from "@/lib/wallpaperStorage";
+import type { RealLandmarkPhoto } from "@/lib/realLandmarks";
 
 interface UseGalleryActionsOptions {
   activeCity: string;
@@ -15,6 +17,15 @@ interface UseGalleryActionsOptions {
   setSavedArtworks: React.Dispatch<React.SetStateAction<SavedItem[]>>;
   onApplyBackground?: (url: string) => void;
   showToast: (msg: string) => void;
+}
+
+type WallpaperInput = RealLandmarkPhoto | SavedItem | string;
+
+function isRealLandmarkPhoto(value: WallpaperInput): value is RealLandmarkPhoto {
+  return typeof value === "object" && value !== null && "fileTitle" in value;
+}
+function isSavedItem(value: WallpaperInput): value is SavedItem {
+  return typeof value === "object" && value !== null && "slotIndex" in value;
 }
 
 export function useGalleryActions({
@@ -27,8 +38,19 @@ export function useGalleryActions({
 }: UseGalleryActionsOptions) {
   const { t } = useTranslation();
 
+  const extractUrl = (photo: WallpaperInput): string =>
+    typeof photo === "string" ? photo : photo.url;
+
+  const extractTitle = (photo: WallpaperInput): string => {
+    if (typeof photo === "string") return photo;
+    if (isRealLandmarkPhoto(photo) && photo.fileTitle) return realPhotoTitle(photo.fileTitle);
+    if (isSavedItem(photo) && photo.title) return photo.title;
+    return photo.url;
+  };
+
   const applySelectedWallpaper = useCallback(
-    async (url: string) => {
+    async (photo: WallpaperInput): Promise<void> => {
+      const url = extractUrl(photo);
       try {
         await applyCustomWallpaper(activeCity, activeCity, url);
         if (onApplyBackground) {
@@ -43,7 +65,9 @@ export function useGalleryActions({
   );
 
   const handleDownload = useCallback(
-    async (url: string, title: string) => {
+    async (photo: WallpaperInput) => {
+      const url = extractUrl(photo);
+      const title = extractTitle(photo);
       try {
         await saveArtImageToDevice(
           url,
@@ -58,7 +82,7 @@ export function useGalleryActions({
   );
 
   const handleSaveToSlot = useCallback(
-    async (url: string, title: string, slotIdx: number) => {
+    async (url: string, title: string, slotIdx: number): Promise<void> => {
       const newItem: SavedItem = {
         id: `slot-${slotIdx}-${Date.now()}`,
         url,

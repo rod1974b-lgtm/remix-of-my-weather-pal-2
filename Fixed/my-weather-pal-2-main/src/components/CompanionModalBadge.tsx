@@ -34,7 +34,8 @@ export const CompanionModalBadge: React.FC<CompanionModalBadgeProps> = ({
     setSpeechOpen((prev) => !prev);
   };
 
-  const tip = getModalCompanionTip(mascot, modalType);
+  const { i18n } = useTranslation();
+  const tip = getModalCompanionTip(mascot, modalType, i18n.language);
 
   return (
     <div className={`relative inline-flex items-center gap-2 ${className}`}>

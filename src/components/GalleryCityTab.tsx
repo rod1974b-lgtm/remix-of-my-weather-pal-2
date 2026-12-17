@@ -31,8 +31,12 @@ interface GalleryCityTabProps {
   activeCity: string;
   activeCountry: string;
   activeCode: number;
-  onApplyWallpaper: (url: string) => void;
-  onDownload: (url: string, title: string) => void;
+  /** The caller chooses what to do with the full photo record (including
+   *  attribution metadata). Watercolor cards pass a string URL, real photos
+   *  pass the RealLandmarkPhoto record (with artist/license/pageUrl). */
+  onApplyWallpaper: (photo: string | RealLandmarkPhoto) => void;
+  /** Called with the photo record so the downloader can include attribution. */
+  onDownload: (photo: string | RealLandmarkPhoto) => void;
   i18nLanguage: string;
   /** Present when the app knows where the city is; enables Commons' geosearch.
    *  Spelled `number | undefined` (not `?: number`) because the project sets
@@ -145,8 +149,10 @@ export function GalleryCityTab({
 
 interface GridProps {
   localizedName: string;
-  onApplyWallpaper: (url: string) => void;
-  onDownload: (url: string, title: string) => void;
+  /** The parent passes a handler that accepts both string (watercolor) and
+   *  RealLandmarkPhoto (real). Each grid calls it with whatever shape it has. */
+  onApplyWallpaper: (photo: string | RealLandmarkPhoto) => void;
+  onDownload: (photo: string | RealLandmarkPhoto) => void;
 }
 
 /** The original markup, unchanged, moved into its own component so the two views
@@ -214,7 +220,7 @@ function WatercolorGrid({
               </button>
               <button
                 type="button"
-                onClick={() => onDownload(url, title)}
+                onClick={() => onDownload(url)}
                 className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer"
                 aria-label={t("download_aria", "Download {{title}}", { title })}
               >
@@ -364,7 +370,7 @@ function RealPhotoGrid({
               <div className="p-2.5 flex items-center gap-2 bg-black/50 mt-auto">
                 <button
                   type="button"
-                  onClick={() => onApplyWallpaper(photo.url)}
+                  onClick={() => onApplyWallpaper(photo)}
                   className="flex-1 py-1.5 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold text-white transition cursor-pointer"
                   aria-label={t("apply_wallpaper_aria", "Apply {{title}} as wallpaper", { title })}
                 >
@@ -372,7 +378,7 @@ function RealPhotoGrid({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onDownload(photo.url, title)}
+                  onClick={() => onDownload(photo)}
                   className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer"
                   aria-label={t("download_aria", "Download {{title}}", { title })}
                 >

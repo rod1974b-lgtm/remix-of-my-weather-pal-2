@@ -16,3 +16,9 @@ src/lib/i18nExtraPart5.ts
 src/lib/i18nExtraPart6.ts
 src/locales/hi.ts
 src/locales/th.ts
+
+# Test data tables (added 2026-12-17).
+# Same version-skew problem: prettier 3.9.9 (CI) vs 3.10.1 (local) disagree on
+# how long translated strings wrap. These files are pure payloads, and their
+# line breaks do not affect the app. Skipping them makes CI stable.
+src/lib/weather.test.ts

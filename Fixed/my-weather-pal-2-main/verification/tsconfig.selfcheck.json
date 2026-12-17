@@ -13,19 +13,13 @@
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": true,
     "verbatimModuleSyntax": false,
-    "outDir": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/verification/out",
-    "rootDir": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src",
-    "baseUrl": "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src",
+    "outDir": "./out",
+    "rootDir": "../src",
+    "baseUrl": "../src",
     "paths": {
       "@/*": ["*"]
     }
   },
-  "include": [
-    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.ts",
-    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.tsx"
-  ],
-  "exclude": [
-    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.test.ts",
-    "/sessions/epic-dreamy-johnsonc3c412/mnt/Fixed/my-weather-pal-2-main/src/**/*.test.tsx"
-  ]
+  "include": ["../src/**/*.ts", "../src/**/*.tsx"],
+  "exclude": ["../src/**/*.test.ts", "../src/**/*.test.tsx"]
 }

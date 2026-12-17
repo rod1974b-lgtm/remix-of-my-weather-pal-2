@@ -143,46 +143,11 @@ export const INDEXED_DB = {
 // =============================================================================
 // Pro Tier Configuration
 // =============================================================================
-
-export const PRO_TIERS = {
-  SMALL: {
-    id: "small",
-    name: "Small Root Beer",
-    slots: 2,
-    adFree: false,
-    priceDollars: 1,
-  },
-  MEDIUM: {
-    id: "medium",
-    name: "Medium Root Beer",
-    slots: 4,
-    adFree: true,
-    adFreeDays: 30,
-    priceDollars: 3,
-  },
-  LARGE: {
-    id: "large",
-    name: "Large Root Beer",
-    slots: 6,
-    adFree: true,
-    adFreeDays: 365,
-    priceDollars: 5,
-  },
-  PARTY: {
-    id: "party",
-    name: "Party Pack",
-    slots: "Unlimited",
-    adFree: true,
-    adFreeDays: "forever",
-    priceDollars: 10,
-    isLifetime: true,
-  },
-} as const;
-
-export const FREE_TIER = {
-  slots: 1,
-  adFree: false,
-} as const;
+// DELETED 2026-12-17 (audit §6): PRO_TIERS / FREE_TIER were unused (zero consumers
+// in src/) and contradicted the real ladder in monetization.ts (TIER_SLOT_LADDER
+// 3/6/10). The pay model lives in monetization.ts and slotLayout.ts (MAX_SLOTS=10).
+// Keeping a stale duplicate in the bundle is a maintenance hazard.
+// =============================================================================
 
 // =============================================================================
 // UI Constants

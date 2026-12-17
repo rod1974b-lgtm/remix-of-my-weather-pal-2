@@ -71,10 +71,18 @@ export interface UseWeatherViewReturn {
   isPaymentOpen: boolean;
   setIsPaymentOpen: React.Dispatch<React.SetStateAction<boolean>>;
 
+  /**
+   * Which item the forecast modal should open on, set by the hour tile / day row
+   * that was tapped. 0 means "Now" / "Today" — the same thing the "Details →"
+   * link has always produced.
+   */
+  forecastDetailIndex: number;
+  setForecastDetailIndex: React.Dispatch<React.SetStateAction<number>>;
+
   // Handlers
   handleOpenGuide: (topic: GuideTopic) => void;
-  handleOpenHourly: () => void;
-  handleOpenDaily: () => void;
+  handleOpenHourly: (index?: number) => void;
+  handleOpenDaily: (index?: number) => void;
   handleOpenCompare: () => void;
 }
 
@@ -175,17 +183,35 @@ export function useWeatherView({
   const [postcardOpen, setPostcardOpen] = useState(false);
   const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
   const [forecastModalTab, setForecastModalTab] = useState<"hourly" | "daily" | null>(null);
+  // Which hour/day the modal should open on. Reset to 0 by every "Details →"
+  // click, so an index set by one tile cannot leak into the next open.
+  const [forecastDetailIndex, setForecastDetailIndex] = useState(0);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
 
   const handleOpenGuide = (topic: GuideTopic) => {
     setGuideTopic(topic);
   };
 
-  const handleOpenHourly = () => {
+  /**
+   * `index` comes from the tile that was tapped. It is validated rather than
+   * trusted: the modal clamps nothing, so a negative or fractional index would
+   * render a blank detail card, and an event object (which is what a bare
+   * `onClick={handler}` passes) would do the same. Anything that is not a whole
+   * number 0 or above means "open at the start", exactly like the Details link.
+   */
+  const normaliseDetailIndex = (index: number | undefined): number => {
+    if (typeof index !== "number" || !Number.isFinite(index)) return 0;
+    const rounded = Math.trunc(index);
+    return rounded > 0 ? rounded : 0;
+  };
+
+  const handleOpenHourly = (index?: number) => {
+    setForecastDetailIndex(normaliseDetailIndex(index));
     setForecastModalTab("hourly");
   };
 
-  const handleOpenDaily = () => {
+  const handleOpenDaily = (index?: number) => {
+    setForecastDetailIndex(normaliseDetailIndex(index));
     setForecastModalTab("daily");
   };
 
@@ -211,6 +237,8 @@ export function useWeatherView({
     setGuideTopic,
     forecastModalTab,
     setForecastModalTab,
+    forecastDetailIndex,
+    setForecastDetailIndex,
     isPaymentOpen,
     setIsPaymentOpen,
     outfitStyle,

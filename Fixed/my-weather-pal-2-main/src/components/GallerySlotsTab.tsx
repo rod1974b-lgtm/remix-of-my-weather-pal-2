@@ -14,7 +14,11 @@ interface GallerySlotsTabProps {
   savedArtworks: SavedItem[];
   targetSlotIndex: number;
   setTargetSlotIndex: (idx: number) => void;
-  onApplyWallpaper: (url: string) => void;
+  /** Called with the full record so attribution metadata (artist/license/pageUrl)
+   *  is preserved when applying a saved Commons photo. Watercolor cards and
+   *  user uploads pass a string URL, so the handler accepts both. Returns a
+   *  Promise because applyCustomWallpaper is async. */
+  onApplyWallpaper: (photo: SavedItem | string) => Promise<void>;
   onSaveToSlot: (url: string, title: string, slotIdx: number) => void;
   onWatchAdForSlot: (slotIndex: number) => void;
   onUploadPhoto: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -143,7 +147,7 @@ export function GallerySlotsTab({
                     </span>
                     <button
                       type="button"
-                      onClick={() => onApplyWallpaper(item.url)}
+                      onClick={() => onApplyWallpaper(item)}
                       className="w-full py-1 rounded-lg bg-white/25 hover:bg-white/40 text-[11px] font-bold text-white transition cursor-pointer"
                       aria-label={t("apply_wallpaper_aria", "Apply {{title}} as wallpaper", {
                         title: item.title,

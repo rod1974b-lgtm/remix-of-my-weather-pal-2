@@ -22,14 +22,21 @@ import { fileURLToPath } from "node:url";
  * history of crashing (a hardcoded mount path) instead of reporting, and a missing sibling must
  * not turn a working audit into a stack trace. If it is gone, the audit says so and exits 1. */
 let parenAnalyse = null;
+let discoverBats = null;
+let EXPECTED_BATS = null;
 try {
-  ({ analyse: parenAnalyse } = await import("./paren_check.mjs"));
+  ({
+    analyse: parenAnalyse,
+    discoverBats,
+    EXPECTED_BATS,
+  } = await import("./paren_check.mjs"));
 } catch (e) {
   console.log("ERROR: could not load paren_check.mjs - " + e.message);
   console.log("       Without it this audit cannot see paren-in-block defects, which is the class");
   console.log(
     "       of bug that made cmd.exe abort VERIFY_ROOT.bat at stage [1b/8] on 2026-12-11.",
   );
+  console.log("       It also cannot discover which .bat files exist, so nothing gets audited.");
   process.exit(1);
 }
 
@@ -63,24 +70,45 @@ const BASES = [resolve(TOOLS, "..", ".."), resolve(TOOLS, ".."), TOOLS];
 // indistinguishable from a genuine defect, which trains you to ignore the tool.
 // Strip the repo-name prefix as a fallback and the answer stops depending on cwd.
 const REPO = "My weather pal/";
-const rel = [
-  "Fixed/RUN_ALL.bat",
-  "Fixed/PUSH_NOW.bat",
-  "Fixed/push-ci-cd.bat",
-  "Fixed/my-weather-pal-2-main/RUN_ALL_CHECKS.bat",
-  "Fixed/my-weather-pal-2-main/predeploy.bat",
-  "Fixed/my-weather-pal-2-main/predeploy-simple.bat",
-  "Fixed/my-weather-pal-2-main/tsc-check.bat",
-  "Fixed/root-tools/BUILD_CHECK.bat",
-  "Fixed/root-tools/RUN_DEV.bat",
-  "Fixed/root-tools/VERIFY_ROOT.bat",
-  "Fixed/root-tools/PULL_PUSH.bat",
-  "Fixed/root-tools/PUSH_CI_PRETTIER_FIX.bat",
-  "Fixed/root-tools/tsc-check.bat",
-  REPO + "BUILD_CHECK.bat",
-  REPO + "RUN_DEV.bat",
-  REPO + "tsc-check.bat",
-];
+
+/* 2026-12-17: the hardcoded list is gone. It had 16 entries while the tree shipped
+ * 19 live .bat tools, and the three it missed were PUSH_CI_P3.bat,
+ * PUSH_WEATHER_DATA.bat and PUSH_I18N_TEST.bat - all three of which turned out to have
+ * real defects (hardcoded absolute repo paths, and exit 0 after a refusal). A missing
+ * file is invisible to a tool that only looks where someone wrote down to look.
+ *
+ * The set is now DISCOVERED from disk by paren_check.mjs (shared, so both tools cover
+ * identical ground and cannot drift). The EXPECTED list is still consulted, for the
+ * opposite job: naming a tool that has disappeared. Discovery finds what is there;
+ * EXPECTED proves nothing was lost. */
+const inodeKey = (p) => {
+  try {
+    const st = statSync(p);
+    return st.dev + ":" + st.ino;
+  } catch {
+    return p;
+  }
+};
+
+const { files: discovered, skippedArchives } = discoverBats();
+const seen = new Set(discovered.map(inodeKey));
+const rel = [...discovered];
+
+let missingExpected = 0;
+for (const label of EXPECTED_BATS) {
+  const hit = candidatesFor(label).find((p) => existsSync(p));
+  if (!hit) {
+    console.log(label);
+    console.log("   MISSING - this tool is expected but is not on disk");
+    missingExpected++;
+    continue;
+  }
+  // Already found by discovery? Skip. Otherwise add it so it still gets audited.
+  const k = inodeKey(hit);
+  if (seen.has(k)) continue;
+  seen.add(k);
+  rel.push(hit);
+}
 
 // Under the doubled mount, Fixed also appears as "My weather pal/Fixed/...". Accept
 // that spelling too, and drop candidates already tried so nothing is audited twice.
@@ -101,16 +129,20 @@ let problems = 0;
 let missing = 0;
 let audited = 0;
 
+problems += missingExpected;
+
 for (const label of rel) {
-  const candidates = candidatesFor(label);
-  const hit = candidates.find((p) => existsSync(p));
+  /* Discovery hands over absolute paths, which read badly in a report and would be
+   * re-resolved against every base. Use them directly; candidatesFor is kept for the
+   * EXPECTED labels, which are relative and need the multi-base lookup. */
+  const hit = existsSync(label) ? label : candidatesFor(label).find((p) => existsSync(p));
 
   if (!hit) {
     missing++;
     problems++;
     console.log(label);
     console.log("   MISSING - looked in:");
-    for (const c of candidates) console.log(`      ${c}`);
+    for (const c of candidatesFor(label)) console.log(`      ${c}`);
     continue;
   }
 
@@ -153,8 +185,18 @@ for (const label of rel) {
   if (/\beslint\b[^\n]*--no-eslintrc/.test(executable))
     badFlags.push("--no-eslintrc (invalid on eslint 9)");
 
-  const labels = [...s.matchAll(/^\s*(:[A-Za-z]\w*)/gm)].map((m) => m[1].toLowerCase());
-  const gotos = [...s.matchAll(/\bgoto\s+(:[A-Za-z]\w*|[A-Za-z]\w*)/gi)].map((m) =>
+  /* Labels and gotos come from EXECUTABLE lines only - same rule as the tool-flag
+   * check above. Found 2026-12-17: PUSH_I18N_TEST.bat's header explains that the cmd
+   * simulator cannot run the single-line form and quotes it:
+   *     rem ... cannot execute the single-line "if cond goto :label"
+   * Scanning the whole file turned that quoted example into a phantom defect -
+   * "unresolved goto: :label" on a script with no such goto - while its real labels
+   * were 3 and real gotos 11. A report that invents problems is how you learn to
+   * ignore the report, which is the failure mode this whole toolset is fighting. */
+  const labels = [...executable.matchAll(/^\s*(:[A-Za-z]\w*)/gm)].map((m) =>
+    m[1].toLowerCase(),
+  );
+  const gotos = [...executable.matchAll(/\bgoto\s+(:[A-Za-z]\w*|[A-Za-z]\w*)/gi)].map((m) =>
     m[1].toLowerCase(),
   );
   // :eof is a cmd builtin (it returns from a CALL), so it needs no label of its own.
@@ -163,7 +205,7 @@ for (const label of rel) {
     const k = g.startsWith(":") ? g : ":" + g;
     return !labels.includes(k) && !BUILTIN.includes(k);
   });
-  const calls = [...s.matchAll(/\bcall\s+:[A-Za-z]/g)].length;
+  const calls = [...executable.matchAll(/\bcall\s+:[A-Za-z]/g)].length;
 
   // Paren balance, ignoring quoted strings and comment lines.
   let depth = 0;
@@ -219,5 +261,15 @@ for (const label of rel) {
 }
 
 console.log("---");
-console.log(`audited ${audited} file(s), ${missing} missing or empty, ${problems} with problems`);
+/* The counts stay separate on purpose. "N with problems" used to lump together a file
+ * that failed a structural check and a file that was simply not there, and after the
+ * hardcoded list was replaced by discovery those two have very different meanings:
+ * a defect is something to fix in a script you have, a missing EXPECTED entry means a
+ * tool is gone from the tree. Keep them apart and the summary stays actionable. */
+console.log(
+  `discovered ${discovered.length} live .bat(s), audited ${audited}, ` +
+    `${missing} empty or unreadable, ${missingExpected} expected tool(s) absent, ` +
+    `${problems - missingExpected} with structural problems` +
+    (skippedArchives ? ` (${skippedArchives} archived folder(s) skipped)` : ""),
+);
 process.exit(problems ? 1 : 0);

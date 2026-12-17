@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // The test setup (vitest.config.ts setupFiles) provides a Mock-typed localStorage,
 // but TypeScript can't see the augmentation. Use a local type to avoid `any`.
 interface MockLocalStorage {
-  getItem: { mockImplementation: (fn: (key: string) => string | null) => void };
+  getItem: {
+    mockImplementation: (fn: (key: string) => string | null) => void;
+    mockImplementationOnce: (fn: (key: string) => string | null) => void;
+  };
   setItem: { mockImplementation: (fn: (key: string, value: string) => void) => void };
   removeItem: { mockImplementation: (fn: (key: string) => void) => void };
   clear: { mockImplementation: (fn: () => void) => void };
@@ -160,7 +163,7 @@ describe("weather module", () => {
         JSON.stringify(normalizePlace(validPlace)),
       );
 
-      testLocalStorage.getItem.mockImplementation((key) => {
+      testLocalStorage.getItem.mockImplementationOnce((key) => {
         if (key === "weather:last-place") return JSON.stringify(normalizePlace(validPlace));
         return null;
       });
@@ -168,7 +171,7 @@ describe("weather module", () => {
     });
 
     it("should return null for invalid saved data", () => {
-      testLocalStorage.getItem.mockImplementation((key) => {
+      testLocalStorage.getItem.mockImplementationOnce((key) => {
         if (key === "weather:last-place") return JSON.stringify(invalidPlace);
         return null;
       });

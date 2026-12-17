@@ -435,11 +435,19 @@ export function getMascotSpeech(
 }
 
 /**
- * Get contextual companion tip for modal based on mascot and modal type
+ * Get contextual companion tip for modal based on mascot, modal type and language.
+ *
+ * FIX 2026-12-17: added `lang` parameter so callers can request the tip in the
+ * active app language. The tips object below is still English-only (adding
+ * 1764 keys for 42 tips × 7 types × 6 mascots × 14 languages is a separate
+ * i18n round). The parameter allows the caller to pass `i18n.language` and the
+ * function can be extended to look up localized tips when the translations
+ * land in the i18nExtra bundles. For now it returns the English string.
  */
 export function getModalCompanionTip(
   mascot: Mascot,
   modalType: "forecast" | "guide" | "postcard" | "astronomy" | "planner" | "gallery" | "payment",
+  lang: string = "en",
 ): string {
   const tips: Record<string, Record<string, string>> = {
     forecast: {

@@ -50,7 +50,10 @@ interface Tile {
   labelFallback: string;
   value: string;
   level: string;
-  /** aria text that says what will happen, not just what the number is. */
+  /** Translation key for the action (e.g. "guide_action_uv"). Added so the
+   *  aria-label is fully translated rather than concatenating a raw fallback. */
+  actionKey: string;
+  /** Fallback text if the actionKey is missing from the locale (should not happen). */
   actionFallback: string;
 }
 
@@ -75,7 +78,8 @@ export function CurrentMetricsGrid({ weather, onOpenGuide, theme }: CurrentMetri
             : uv >= 3
               ? t("moderate", "Moderate")
               : t("low", "Low"),
-      actionFallback: t("guide_action_uv", "Open the guide: UV Index scale and protection"),
+      actionKey: "guide_action_uv",
+      actionFallback: "Open the guide: UV Index scale and protection",
     },
     {
       topic: "aqi",
@@ -91,7 +95,8 @@ export function CurrentMetricsGrid({ weather, onOpenGuide, theme }: CurrentMetri
               ? t("moderate", "Moderate")
               : t("unhealthy", "Unhealthy")
           : t("unavailable", "N/A"),
-      actionFallback: t("guide_action_aqi", "Open the guide: air quality and PM2.5"),
+      actionKey: "guide_action_aqi",
+      actionFallback: "Open the guide: air quality and PM2.5",
     },
     {
       topic: "icons",
@@ -100,7 +105,8 @@ export function CurrentMetricsGrid({ weather, onOpenGuide, theme }: CurrentMetri
       labelFallback: "Condition",
       value: code !== undefined && code !== null ? `WMO ${code}` : "—",
       level: t("view_weather_explanation", "What this code means"),
-      actionFallback: t("guide_action_icons", "Open the guide: weather icons and WMO codes"),
+      actionKey: "guide_action_icons",
+      actionFallback: "Open the guide: weather icons and WMO codes",
     },
     {
       topic: "wind",
@@ -116,7 +122,8 @@ export function CurrentMetricsGrid({ weather, onOpenGuide, theme }: CurrentMetri
               ? t("high", "High")
               : t("moderate", "Moderate")
           : t("unavailable", "N/A"),
-      actionFallback: t("guide_action_wind", "Open the guide: wind speed and the Beaufort scale"),
+      actionKey: "guide_action_wind",
+      actionFallback: "Open the guide: wind speed and the Beaufort scale",
     },
     {
       topic: "pressure",
@@ -132,10 +139,8 @@ export function CurrentMetricsGrid({ weather, onOpenGuide, theme }: CurrentMetri
               ? t("low", "Low")
               : t("moderate", "Moderate")
           : t("unavailable", "N/A"),
-      actionFallback: t(
-        "guide_action_pressure",
-        "Open the guide: barometric pressure and weather trends",
-      ),
+      actionKey: "guide_action_pressure",
+      actionFallback: "Open the guide: barometric pressure and weather trends",
     },
     {
       topic: "humidity",
@@ -151,7 +156,8 @@ export function CurrentMetricsGrid({ weather, onOpenGuide, theme }: CurrentMetri
               ? t("moderate", "Moderate")
               : t("low", "Low")
           : t("unavailable", "N/A"),
-      actionFallback: t("guide_action_humidity", "Open the guide: humidity and dew point"),
+      actionKey: "guide_action_humidity",
+      actionFallback: "Open the guide: humidity and dew point",
     },
   ];
 
@@ -162,7 +168,13 @@ export function CurrentMetricsGrid({ weather, onOpenGuide, theme }: CurrentMetri
           key={tile.topic}
           type="button"
           onClick={() => onOpenGuide(tile.topic)}
-          aria-label={`${tile.labelFallback}: ${tile.value} — ${tile.actionFallback}`}
+          aria-label={
+            t(tile.labelKey, tile.labelFallback) +
+            ": " +
+            tile.value +
+            " — " +
+            t(tile.actionKey, tile.actionFallback)
+          }
           className={cn(
             "flex flex-col items-start gap-1 text-left transition cursor-pointer",
             theme.metric,

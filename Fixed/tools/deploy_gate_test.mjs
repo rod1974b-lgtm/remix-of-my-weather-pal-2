@@ -1,11 +1,83 @@
 // Negative control for the deploy.yml CI gate.
 // Re-implements ONLY the expression in jobs['ci-gate'].if and checks it BLOCKS
 // the cases it is supposed to block. If every case passes, the gate is decorative.
+//
+// PATH RESOLUTION - rewritten 2026-12-17. This file used to carry two hardcoded
+// absolute paths from one sandbox session:
+//   /sessions/dazzling-funny-euler1de243/mnt/My weather pal/...
+// That mount name is generated per session and dies with it, so from any later
+// session the import blew up with ERR_MODULE_NOT_FOUND before a single check ran.
+// A harness that cannot run is worse than one that fails: it looks like "no
+// problem found" rather than "this check is dead". Everything is now resolved
+// relative to this file (Fixed/tools), walking up to the repo root, so the answer
+// no longer depends on where the script happened to be launched from.
 import fs from "node:fs";
-import yaml from "/sessions/dazzling-funny-euler1de243/mnt/My weather pal/node_modules/js-yaml/dist/js-yaml.mjs";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const P = "/sessions/dazzling-funny-euler1de243/mnt/My weather pal/.github/workflows/deploy.yml";
+const TOOLS = dirname(fileURLToPath(import.meta.url));
+// Fixed/tools -> Fixed -> repo root. Root is what owns node_modules and .github.
+const BASES = [resolve(TOOLS, "..", ".."), resolve(TOOLS, ".."), TOOLS];
+
+function firstExisting(rel) {
+  for (const b of BASES) {
+    const p = resolve(b, rel);
+    try {
+      if (fs.statSync(p).isFile()) return p;
+    } catch {
+      /* not here */
+    }
+  }
+  return null;
+}
+
+const WF =
+  firstExisting(".github/workflows/deploy.yml") ??
+  firstExisting("My weather pal/.github/workflows/deploy.yml");
+if (!WF) {
+  console.log("BROKEN: cannot find .github/workflows/deploy.yml relative to Fixed/tools.");
+  console.log("Looked in:");
+  for (const b of BASES) console.log(`   ${resolve(b, ".github/workflows/deploy.yml")}`);
+  process.exit(2);
+}
+
+// js-yaml is not a declared dependency of the app - it was picked up from the repo's
+// node_modules. Try, in order: the repo's own copy (ESM entry, then CJS), then any
+// copy resolvable from here. If none exists, say so loudly instead of pretending the
+// gate was checked.
+let yaml = null;
+const yamlCandidates = [
+  "node_modules/js-yaml/dist/js-yaml.mjs",
+  "My weather pal/node_modules/js-yaml/dist/js-yaml.mjs",
+];
+for (const rel of yamlCandidates) {
+  const p = firstExisting(rel);
+  if (p) {
+    yaml = (await import("file://" + p)).default ?? (await import("file://" + p));
+    break;
+  }
+}
+if (!yaml) {
+  try {
+    const req = createRequire(join(TOOLS, "noop.js"));
+    yaml = req("js-yaml");
+  } catch {
+    /* not installed anywhere reachable */
+  }
+}
+if (!yaml) {
+  console.log(
+    "BROKEN: js-yaml is not installed in the repo's node_modules, so deploy.yml cannot be parsed.",
+  );
+  console.log("Fix: run `bun add -d js-yaml` in the repo root, or run this test in an");
+  console.log("environment that has js-yaml resolvable (npm i -D js-yaml).");
+  process.exit(2);
+}
+
+const P = WF;
 const wf = yaml.load(fs.readFileSync(P, "utf8"));
+console.log("workflow file under test: " + P + "\n");
 
 // GitHub expressions are null-safe (a missing path yields null, not a throw), so
 // dotted paths become optional chaining. Strip the ${{ }} wrapper first.

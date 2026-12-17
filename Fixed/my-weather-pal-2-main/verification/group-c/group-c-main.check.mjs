@@ -98,8 +98,32 @@ function GalleryHost() {
 }
 
 await mount(React.createElement(GalleryHost));
-const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-assert(tabs.length === 3, "gallery renders 3 tabs", `found ${tabs.length}`);
+/* SCOPED 2026-12-17. This used to count every [role="tab"] in the document and
+ * assert 3. It failed with "found 5" - but not because GalleryTabs gained a tab.
+ * The gallery host also renders GalleryCityTab, which has its own inner tablist
+ * (watercolor / Commons photos). Counting document-wide measured the wrong thing:
+ * it conflated GalleryTabs with whatever nested tablist happened to be mounted, so
+ * the number moved for reasons this test was never about.
+ * Query the GalleryTabs tablist specifically and check ITS ids. This is tighter
+ * than before, not looser: add a fourth GalleryTabs tab and this still fails,
+ * while a nested tablist can no longer change the count. */
+const tablist = document.querySelector('[role="tablist"]');
+assert(!!tablist, "gallery renders a tablist", "no [role=tablist] found");
+const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+const tabIds = tabs
+  .map((t) => t.id)
+  .sort()
+  .join(",");
+assert(
+  tabs.length === 3,
+  "GalleryTabs renders exactly 3 tabs",
+  `found ${tabs.length} in the GalleryTabs tablist: ${tabIds}`,
+);
+assert(
+  tabIds === "gallery-tab-city,gallery-tab-slots,gallery-tab-studio",
+  "the three tabs are city, slots and studio",
+  `got ${tabIds}`,
+);
 const studioTab = tabs.find((t) => t.id === "gallery-tab-studio");
 assert(!!studioTab, "AI Painter tab exists");
 
