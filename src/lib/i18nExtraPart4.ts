@@ -141,7 +141,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     tap_for_details: "Tap for details",
     outfit: "Outfit",
     accessories: "Accessories",
-    pay_error_google_play: "Google Play In-App Purchase is available inside the Android mobile app.",
+    pay_error_google_play:
+      "Google Play In-App Purchase is available inside the Android mobile app.",
     pay_perks_title: "Support Perks",
     processing: "Processing...",
     pay_or_web: "Or support directly on Web:",
@@ -151,9 +152,11 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     promo_code_label: "Or enter a VIP promo code:",
     redeem: "Redeem",
     alert_ts_title: "Active Thunderstorm Detected",
-    alert_ts_desc: "Lightning and severe squalls detected in {{city}}. Seek sturdy indoor shelter immediately.",
+    alert_ts_desc:
+      "Lightning and severe squalls detected in {{city}}. Seek sturdy indoor shelter immediately.",
     alert_wind_title: "Strong Wind Warning",
-    alert_wind_desc: "Wind gusts exceeding {{speed}} detected in {{city}}. Secure loose outdoor objects.",
+    alert_wind_desc:
+      "Wind gusts exceeding {{speed}} detected in {{city}}. Secure loose outdoor objects.",
     alert_uv_title: "Extreme UV Index Alert",
     alert_uv_desc:
       "UV Index of {{uv}} reached in {{city}}. Avoid midday sun exposure and wear SPF 50+.",
@@ -567,7 +570,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     bg_kept_forever: "✓ Fondo Guardado para Siempre ✨",
     keep_bg_forever: "Conservar este fondo para siempre ✨",
     thank_you_title: "¡Muchas Gracias!",
-    thank_you_unlocked: "Tu fondo de agradecimiento ya está guardado para siempre en este dispositivo.",
+    thank_you_unlocked:
+      "Tu fondo de agradecimiento ya está guardado para siempre en este dispositivo.",
     continue: "Continuar al Clima",
     forecast_clear_sky: "Cielo Despejado",
     forecast_mainly_clear: "Mayormente Despejado",
@@ -674,7 +678,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     tap_for_details: "Toca para detalles",
     outfit: "Atuendo",
     accessories: "Accesorios",
-    pay_error_google_play: "La compra en Google Play está disponible dentro de la app móvil de Android.",
+    pay_error_google_play:
+      "La compra en Google Play está disponible dentro de la app móvil de Android.",
     pay_perks_title: "Beneficios de Apoyo",
     processing: "Procesando...",
     pay_or_web: "O apoya directamente en la web:",
@@ -684,9 +689,11 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     promo_code_label: "O introduce un código promocional VIP:",
     redeem: "Canjear",
     alert_ts_title: "Tormenta Eléctrica Activa Detectada",
-    alert_ts_desc: "Relámpagos y ráfagas severas detectadas en {{city}}. Busca refugio seguro de inmediato.",
+    alert_ts_desc:
+      "Relámpagos y ráfagas severas detectadas en {{city}}. Busca refugio seguro de inmediato.",
     alert_wind_title: "Alerta de Viento Fuerte",
-    alert_wind_desc: "Ráfagas superiores a {{speed}} detectadas en {{city}}. Asegura objetos sueltos al exterior.",
+    alert_wind_desc:
+      "Ráfagas superiores a {{speed}} detectadas en {{city}}. Asegura objetos sueltos al exterior.",
     alert_uv_title: "Alerta de Índice UV Extremo",
     alert_uv_desc:
       "Índice UV de {{uv}} alcanzado en {{city}}. Evita la exposición al mediodía y usa protector solar.",
@@ -825,7 +832,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     alert_ts_title: "雷雨警報を検知",
     alert_ts_desc: "{{city}} で激しい落雷と突風が検知されました。安全な屋内へ避難してください。",
     alert_wind_title: "強風注意報",
-    alert_wind_desc: "{{city}} で風速 {{speed}} を超える突風が検知されました。飛散物に警戒してください。",
+    alert_wind_desc:
+      "{{city}} で風速 {{speed}} を超える突風が検知されました。飛散物に警戒してください。",
     alert_uv_title: "極めて強い紫外線警報",
     alert_uv_desc: "{{city}} でUV指数が {{uv}} に達しました。日中の直射日光を避け対策を。",
   },
@@ -1099,9 +1107,11 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     promo_code_label: "Ou entrez un code promo VIP :",
     redeem: "Activer",
     alert_ts_title: "Orage Violent Détecté",
-    alert_ts_desc: "Foudre et rafales intenses détectées à {{city}}. Mettez-vous à l'abri sans attendre.",
+    alert_ts_desc:
+      "Foudre et rafales intenses détectées à {{city}}. Mettez-vous à l'abri sans attendre.",
     alert_wind_title: "Avis de Coup de Vent",
-    alert_wind_desc: "Rafales de vent dépassant {{speed}} à {{city}}. Sécurisez les objets extérieurs.",
+    alert_wind_desc:
+      "Rafales de vent dépassant {{speed}} à {{city}}. Sécurisez les objets extérieurs.",
     alert_uv_title: "Alerte Indice UV Extrême",
     alert_uv_desc:
       "Indice UV de {{uv}} atteint à {{city}}. Évitez le soleil de midi et mettez de la crème.",
@@ -1121,7 +1131,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     bg_kept_forever: "✓ Hintergrund für immer gespeichert ✨",
     keep_bg_forever: "Diesen Hintergrund für immer behalten ✨",
     thank_you_title: "Vielen Dank!",
-    thank_you_unlocked: "Dein Dankeschön-Hintergrund ist jetzt dauerhaft auf diesem Gerät gesichert.",
+    thank_you_unlocked:
+      "Dein Dankeschön-Hintergrund ist jetzt dauerhaft auf diesem Gerät gesichert.",
     continue: "Weiter zum Wetter",
     forecast_clear_sky: "Klarer Himmel",
     forecast_mainly_clear: "Überwiegend Klar",
@@ -1238,7 +1249,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     promo_code_label: "Oder VIP-Gutscheincode eingeben:",
     redeem: "Einlösen",
     alert_ts_title: "Aktives Gewitter Erkannt",
-    alert_ts_desc: "Blitzschlag und schwere Sturmböen in {{city}}. Sofort sichere Gebäude aufsuchen.",
+    alert_ts_desc:
+      "Blitzschlag und schwere Sturmböen in {{city}}. Sofort sichere Gebäude aufsuchen.",
     alert_wind_title: "Sturmwarnung",
     alert_wind_desc: "Sturmböen über {{speed}} in {{city}} gemessen. Lose Gegenstände sichern.",
     alert_uv_title: "Extreme UV-Strahlungswarnung",
@@ -1673,7 +1685,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     bg_kept_forever: "✓ Latar Belakang Tersimpan Selamanya ✨",
     keep_bg_forever: "Simpan latar belakang ini selamanya ✨",
     thank_you_title: "Terima Kasih Banyak!",
-    thank_you_unlocked: "Latar belakang terima kasih Anda kini tersimpan selamanya di perangkat ini.",
+    thank_you_unlocked:
+      "Latar belakang terima kasih Anda kini tersimpan selamanya di perangkat ini.",
     continue: "Lanjut ke Cuaca",
     forecast_clear_sky: "Langit Cerah",
     forecast_mainly_clear: "Sebagian Besar Cerah",
@@ -1792,7 +1805,8 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     alert_ts_title: "Peringatan Badai Petir",
     alert_ts_desc: "Petir dan angin kencang terdeteksi di {{city}}. Segera cari tempat berlindung.",
     alert_wind_title: "Peringatan Angin Kencang",
-    alert_wind_desc: "Hembusan angin melebihi {{speed}} di {{city}}. Amankan benda di luar ruangan.",
+    alert_wind_desc:
+      "Hembusan angin melebihi {{speed}} di {{city}}. Amankan benda di luar ruangan.",
     alert_uv_title: "Peringatan Indeks UV Ekstrem",
     alert_uv_desc:
       "Indeks UV mencapai {{uv}} di {{city}}. Hindari terik matahari dan pakai tabir surya.",
@@ -1929,9 +1943,11 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     promo_code_label: "Hoặc nhập mã ưu đãi VIP:",
     redeem: "Kích hoạt",
     alert_ts_title: "Cảnh Báo Dông Sấm Sét",
-    alert_ts_desc: "Phát hiện sấm sét và gió giật mạnh tại {{city}}. Hãy tìm nơi trú ẩn an toàn ngay.",
+    alert_ts_desc:
+      "Phát hiện sấm sét và gió giật mạnh tại {{city}}. Hãy tìm nơi trú ẩn an toàn ngay.",
     alert_wind_title: "Cảnh Báo Gió Mạnh",
-    alert_wind_desc: "Gió giật vượt quá {{speed}} tại {{city}}. Hãy gia cố các vật dụng ngoài trời.",
+    alert_wind_desc:
+      "Gió giật vượt quá {{speed}} tại {{city}}. Hãy gia cố các vật dụng ngoài trời.",
     alert_uv_title: "Cảnh Báo Tia UV Cực Cao",
     alert_uv_desc:
       "Chỉ số UV đạt {{uv}} tại {{city}}. Tránh ra nắng lúc giữa trưa và bôi kem chống nắng.",
@@ -2072,8 +2088,7 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     alert_wind_title: "तेज हवा का अलर्ट",
     alert_wind_desc: "{{city}} में हवा की गति {{speed}} से अधिक दर्ज की गई। सतर्क रहें।",
     alert_uv_title: "अत्यधिक यूवी विकिरण चेतावनी",
-    alert_uv_desc:
-      "{{city}} में यूवी सूचकांक {{uv}} तक पहुँच गया है। धूप से बचें और सनस्क्रीन लगाएं।",
+    alert_uv_desc: "{{city}} में यूवी सूचकांक {{uv}} तक पहुँच गया है। धूप से बचें और सनस्क्रीन लगाएं।",
   },
 
   ar: {

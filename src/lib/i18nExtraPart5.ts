@@ -21,7 +21,8 @@
 // i18next interpolation has no fallback — a locale that drops one prints the braces.
 export const extraResourcesPart5: Record<string, Record<string, string>> = {
   en: {
-    city_gallery_desc: "Authentic watercolor paintings and scenic backdrops matching the current atmospheric conditions in {{city}}.",
+    city_gallery_desc:
+      "Authentic watercolor paintings and scenic backdrops matching the current atmospheric conditions in {{city}}.",
     city_gallery_desc_real:
       "Real photographs of the landmarks around {{city}}, from Wikimedia Commons.",
     landmark_style_label: "Landmark art style",
@@ -47,22 +48,24 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     real_photos_empty: "ไม่พบภาพถ่ายจริงของ{{city}} ลองดูแบบภาพสีน้ำ",
     real_photos_failed: "เชื่อมต่อคลังรูปภาพไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
     real_photos_retry: "ลองอีกครั้ง",
-    real_photos_attribution:
-      "รูปภาพทั้งหมดมาจาก Wikimedia Commons และอยู่ภายใต้สัญญาอนุญาตของตนเอง",
+    real_photos_attribution: "รูปภาพทั้งหมดมาจาก Wikimedia Commons และอยู่ภายใต้สัญญาอนุญาตของตนเอง",
     real_landmarks_label: "ภาพถ่ายสถานที่สำคัญจริง",
     photo_credit: "ภาพถ่ายโดย {{author}}",
     photo_credit_unknown: "ภาพถ่ายจาก Wikimedia Commons",
   },
   es: {
-    city_gallery_desc: "Pinturas acuarelas auténticas y paisajes que reflejan las condiciones atmosféricas actuales de {{city}}.",
+    city_gallery_desc:
+      "Pinturas acuarelas auténticas y paisajes que reflejan las condiciones atmosféricas actuales de {{city}}.",
     city_gallery_desc_real:
       "Fotografías reales de los monumentos alrededor de {{city}}, de Wikimedia Commons.",
     landmark_style_label: "Estilo artístico de los monumentos",
     landmark_style_watercolor: "Acuarela",
     landmark_style_real: "Fotos reales",
     real_photos_loading: "Buscando fotos reales de esta ciudad…",
-    real_photos_empty: "No se encontraron fotografías reales de {{city}}. Prueba la vista de acuarela.",
-    real_photos_failed: "No se pudo acceder a la biblioteca de fotos. Revisa tu conexión e inténtalo de nuevo.",
+    real_photos_empty:
+      "No se encontraron fotografías reales de {{city}}. Prueba la vista de acuarela.",
+    real_photos_failed:
+      "No se pudo acceder a la biblioteca de fotos. Revisa tu conexión e inténtalo de nuevo.",
     real_photos_retry: "Reintentar",
     real_photos_attribution:
       "Las fotografías provienen de Wikimedia Commons y mantienen sus propias licencias.",
@@ -102,8 +105,7 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
   },
   hi: {
     city_gallery_desc: "{{city}} में वर्तमान मौसम से मेल खाती प्रामाणिक जलरंग पेंटिंग और परिदृश्य।",
-    city_gallery_desc_real:
-      "{{city}} के आसपास के स्थापनों की वास्तविक फ़ोटो, Wikimedia Commons से।",
+    city_gallery_desc_real: "{{city}} के आसपास के स्थापनों की वास्तविक फ़ोटो, Wikimedia Commons से।",
     landmark_style_label: "स्थान कला शैली",
     landmark_style_watercolor: "जलरंग",
     landmark_style_real: "वास्तविक फ़ोटो",
@@ -117,15 +119,18 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     photo_credit_unknown: "Wikimedia Commons की फ़ोटो",
   },
   fr: {
-    city_gallery_desc: "Aquarelles authentiques et décors assortis aux conditions atmosphériques actuelles de {{city}}.",
+    city_gallery_desc:
+      "Aquarelles authentiques et décors assortis aux conditions atmosphériques actuelles de {{city}}.",
     city_gallery_desc_real:
       "Photographies réelles des monuments autour de {{city}}, issues de Wikimedia Commons.",
     landmark_style_label: "Style d'illustration des monuments",
     landmark_style_watercolor: "Aquarelle",
     landmark_style_real: "Photos réelles",
     real_photos_loading: "Recherche de photos réelles de cette ville…",
-    real_photos_empty: "Aucune photographie réelle trouvée pour {{city}}. Essayez la vue aquarelle.",
-    real_photos_failed: "Impossible de joindre la photothèque. Vérifiez votre connexion et réessayez.",
+    real_photos_empty:
+      "Aucune photographie réelle trouvée pour {{city}}. Essayez la vue aquarelle.",
+    real_photos_failed:
+      "Impossible de joindre la photothèque. Vérifiez votre connexion et réessayez.",
     real_photos_retry: "Réessayer",
     real_photos_attribution:
       "Les photographies proviennent de Wikimedia Commons et restent sous leur propre licence.",
@@ -134,7 +139,8 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     photo_credit_unknown: "Photo depuis Wikimedia Commons",
   },
   de: {
-    city_gallery_desc: "Authentische Aquarelle und Kulissen passend zum aktuellen Wetter in {{city}}.",
+    city_gallery_desc:
+      "Authentische Aquarelle und Kulissen passend zum aktuellen Wetter in {{city}}.",
     city_gallery_desc_real:
       "Echte Fotos der Sehenswürdigkeiten rund um {{city}} von Wikimedia Commons.",
     landmark_style_label: "Kunststil der Sehenswürdigkeiten",
@@ -142,7 +148,8 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     landmark_style_real: "Echte Fotos",
     real_photos_loading: "Echte Fotos dieser Stadt werden gesucht…",
     real_photos_empty: "Keine echten Fotos für {{city}} gefunden. Versuche die Aquarell-Ansicht.",
-    real_photos_failed: "Die Fotobibliothek konnte nicht erreicht werden. Überprüfe deine Verbindung und versuche es erneut.",
+    real_photos_failed:
+      "Die Fotobibliothek konnte nicht erreicht werden. Überprüfe deine Verbindung und versuche es erneut.",
     real_photos_retry: "Erneut versuchen",
     real_photos_attribution:
       "Fotos stammen von Wikimedia Commons und stehen unter ihrer eigenen Lizenz.",
@@ -151,15 +158,18 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     photo_credit_unknown: "Foto von Wikimedia Commons",
   },
   pt: {
-    city_gallery_desc: "Aquarelas autênticas e cenários que combinam com as condições atmosféricas atuais em {{city}}.",
+    city_gallery_desc:
+      "Aquarelas autênticas e cenários que combinam com as condições atmosféricas atuais em {{city}}.",
     city_gallery_desc_real:
       "Fotografias reais dos pontos turísticos ao redor de {{city}}, do Wikimedia Commons.",
     landmark_style_label: "Estilo de arte dos pontos turísticos",
     landmark_style_watercolor: "Aquarela",
     landmark_style_real: "Fotos reais",
     real_photos_loading: "Procurando fotos reais desta cidade…",
-    real_photos_empty: "Nenhuma fotografia real encontrada para {{city}}. Experimente a visão de aquarela.",
-    real_photos_failed: "Não foi possível acessar a biblioteca de fotos. Verifique sua conexão e tente novamente.",
+    real_photos_empty:
+      "Nenhuma fotografia real encontrada para {{city}}. Experimente a visão de aquarela.",
+    real_photos_failed:
+      "Não foi possível acessar a biblioteca de fotos. Verifique sua conexão e tente novamente.",
     real_photos_retry: "Tentar novamente",
     real_photos_attribution:
       "As fotografias vêm do Wikimedia Commons e mantêm suas próprias licenças.",
@@ -168,7 +178,8 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     photo_credit_unknown: "Foto do Wikimedia Commons",
   },
   ru: {
-    city_gallery_desc: "Подлинные акварели и фоны, соответствующие текущим погодным условиям в {{city}}.",
+    city_gallery_desc:
+      "Подлинные акварели и фоны, соответствующие текущим погодным условиям в {{city}}.",
     city_gallery_desc_real:
       "Реальные фотографии достопримечательностей вокруг {{city}} из Wikimedia Commons.",
     landmark_style_label: "Стиль иллюстраций достопримечательностей",
@@ -176,7 +187,8 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     landmark_style_real: "Реальные фото",
     real_photos_loading: "Ищем реальные фотографии этого города…",
     real_photos_empty: "Реальные фотографии для {{city}} не найдены. Попробуйте акварельный вид.",
-    real_photos_failed: "Не удалось связаться с фототекой. Проверьте подключение и повторите попытку.",
+    real_photos_failed:
+      "Не удалось связаться с фототекой. Проверьте подключение и повторите попытку.",
     real_photos_retry: "Повторить",
     real_photos_attribution:
       "Фотографии предоставлены Wikimedia Commons и распространяются под собственными лицензиями.",
@@ -207,7 +219,8 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     landmark_style_real: "실제 사진",
     real_photos_loading: "이 도시의 실제 사진을 찾는 중…",
     real_photos_empty: "{{city}}에 대한 실제 사진을 찾지 못했습니다. 수채화 보기를 사용해 보세요.",
-    real_photos_failed: "사진 라이브러리에 연결할 수 없습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.",
+    real_photos_failed:
+      "사진 라이브러리에 연결할 수 없습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.",
     real_photos_retry: "다시 시도",
     real_photos_attribution: "사진은 Wikimedia Commons 출처이며 각 사진 자체 라이선스를 따릅니다.",
     real_landmarks_label: "명소 실제 사진",
@@ -215,14 +228,16 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     photo_credit_unknown: "Wikimedia Commons 사진",
   },
   id: {
-    city_gallery_desc: "Lukisan cat air autentik dan latar yang sesuai dengan kondisi atmosfer saat ini di {{city}}.",
+    city_gallery_desc:
+      "Lukisan cat air autentik dan latar yang sesuai dengan kondisi atmosfer saat ini di {{city}}.",
     city_gallery_desc_real: "Foto asli landmark di sekitar {{city}} dari Wikimedia Commons.",
     landmark_style_label: "Gaya seni landmark",
     landmark_style_watercolor: "Cat Air",
     landmark_style_real: "Foto Asli",
     real_photos_loading: "Mencari foto asli kota ini…",
     real_photos_empty: "Tidak ada foto asli yang ditemukan untuk {{city}}. Coba tampilan cat air.",
-    real_photos_failed: "Tidak dapat menghubungi pustaka foto. Periksa koneksi Anda lalu coba lagi.",
+    real_photos_failed:
+      "Tidak dapat menghubungi pustaka foto. Periksa koneksi Anda lalu coba lagi.",
     real_photos_retry: "Coba lagi",
     real_photos_attribution:
       "Foto berasal dari Wikimedia Commons dan tetap tunduk pada lisensinya masing-masing.",
@@ -231,7 +246,8 @@ export const extraResourcesPart5: Record<string, Record<string, string>> = {
     photo_credit_unknown: "Foto dari Wikimedia Commons",
   },
   vi: {
-    city_gallery_desc: "Tranh màu nước chân thực và phông nền phù hợp với điều kiện khí quyển hiện tại ở {{city}}.",
+    city_gallery_desc:
+      "Tranh màu nước chân thực và phông nền phù hợp với điều kiện khí quyển hiện tại ở {{city}}.",
     city_gallery_desc_real: "Ảnh chụp thật các địa danh quanh {{city}}, từ Wikimedia Commons.",
     landmark_style_label: "Phong cách nghệ thuật địa danh",
     landmark_style_watercolor: "Màu nước",

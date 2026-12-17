@@ -75,6 +75,7 @@ const rel = [
   "Fixed/root-tools/RUN_DEV.bat",
   "Fixed/root-tools/VERIFY_ROOT.bat",
   "Fixed/root-tools/PULL_PUSH.bat",
+  "Fixed/root-tools/PUSH_CI_PRETTIER_FIX.bat",
   "Fixed/root-tools/tsc-check.bat",
   REPO + "BUILD_CHECK.bat",
   REPO + "RUN_DEV.bat",

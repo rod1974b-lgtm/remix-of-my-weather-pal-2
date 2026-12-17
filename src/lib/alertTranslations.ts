@@ -81,7 +81,8 @@ export const WATCHER_EN: AlertDictionary = {
     "Seek shelter indoors immediately, unplug delicate electronics, and stay away from windows.",
   hazard_wind_title: "High Wind & Gale Warning",
   hazard_wind_desc: "Dangerous gusts exceed safe limits.",
-  hazard_wind_advice: "Secure loose outdoor patio items, watch for fallen branches, and avoid high-profile vehicles.",
+  hazard_wind_advice:
+    "Secure loose outdoor patio items, watch for fallen branches, and avoid high-profile vehicles.",
   hazard_heat_title: "Extreme Heat Index Warning",
   hazard_heat_desc: "Dangerously high temperatures. Severe heat exhaustion or heatstroke risk.",
   hazard_heat_advice:
@@ -92,7 +93,8 @@ export const WATCHER_EN: AlertDictionary = {
     "Dress in warm insulated layers, protect exposed plumbing, and drive with extreme caution.",
   hazard_rain_title: "Heavy Torrential Rain & Flash Flood Risk",
   hazard_rain_desc: "Intense downpours may overwhelm local drainage systems.",
-  hazard_rain_advice: "Avoid flooded underpasses, stay clear of fast-moving canals, and move valuables to higher ground.",
+  hazard_rain_advice:
+    "Avoid flooded underpasses, stay clear of fast-moving canals, and move valuables to higher ground.",
   hazard_air_title: "Hazardous Air Quality & PM2.5 Alert",
   hazard_air_desc: "Particulate pollution levels are hazardous to human health.",
   hazard_air_advice:
@@ -137,30 +139,25 @@ export const WATCHER_I18N: Record<string, Partial<AlertDictionary>> = {
     test_toast_desc: "นี่คือการทดสอบเสียงสัญญาณเตือนภัย ขอให้คุณปลอดภัยทุกการเดินทาง!",
     hazard_thunderstorm_title: "พายุฝนฟ้าคะนองและฟ้าผ่ารุนแรง",
     hazard_thunderstorm_desc: "ตรวจพบฟ้าผ่า ลมกระโชกแรง หรือลูกเห็บตกในพื้นที่",
-    hazard_thunderstorm_advice:
-      "โปรดหลบในอาคารที่มั่นคงทันที ถอดปลั๊กอุปกรณ์ไฟฟ้า และอยู่ห่างจากหน้าต่าง",
+    hazard_thunderstorm_advice: "โปรดหลบในอาคารที่มั่นคงทันที ถอดปลั๊กอุปกรณ์ไฟฟ้า และอยู่ห่างจากหน้าต่าง",
     hazard_wind_title: "ลมกระโชกแรงและลมพายุ",
     hazard_wind_desc: "ความเร็วลมกระโชกเกินค่าความปลอดภัย เสี่ยงกิ่งไม้หักโค่น",
     hazard_wind_advice: "เก็บสิ่งของนอกอาคาร ระวังป้ายโฆษณา และหลีกเลี่ยงการขับรถในที่โล่งแจ้ง",
     hazard_heat_title: "ดัชนีความร้อนสูงระดับอันตราย",
     hazard_heat_desc: "อุณหภูมิร้อนจัด เสี่ยงต่อโรคลมแดด (ฮีทสโตรก) และการขาดน้ำ",
-    hazard_heat_advice:
-      "จิบลดน้ำและเกลือแร่บ่อยๆ อยู่ในที่ร่มมีพัดลมหรือเครื่องปรับอากาศ หลีกเลี่ยงกิจกรรมกลางแจ้ง",
+    hazard_heat_advice: "จิบลดน้ำและเกลือแร่บ่อยๆ อยู่ในที่ร่มมีพัดลมหรือเครื่องปรับอากาศ หลีกเลี่ยงกิจกรรมกลางแจ้ง",
     hazard_cold_title: "อากาศหนาวจัดและน้ำค้างแข็ง",
     hazard_cold_desc: "อุณหภูมิต่ำใกล้จุดเยือกแข็ง เสี่ยงต่อภาวะตัวเย็นเกินและถนนลื่น",
-    hazard_cold_advice:
-      "สวมเสื้อผ้ากันหนาวหนาหลายชั้น รักษาร่างกายให้อบอุ่น และระวังการเดินทางบนภูเขาสูง",
+    hazard_cold_advice: "สวมเสื้อผ้ากันหนาวหนาหลายชั้น รักษาร่างกายให้อบอุ่น และระวังการเดินทางบนภูเขาสูง",
     hazard_rain_title: "ฝนตกหนักมากและเสี่ยงน้ำท่วมฉับพลัน",
     hazard_rain_desc: "ปริมาณน้ำฝนสะสมสูง อาจเกิดน้ำท่วมขังและน้ำป่าไหลหลาก",
     hazard_rain_advice: "หลีกเลี่ยงเส้นทางน้ำท่วมขัง ไม่ควรขับรถลุยน้ำลึก และยกสิ่งของขึ้นที่สูง",
     hazard_air_title: "มลพิษทางอากาศและฝุ่น PM2.5 วิกฤต",
     hazard_air_desc: "ค่าฝุ่นละอองขนาดเล็กเกินเกณฑ์มาตรฐาน มีผลกระทบต่อสุขภาพรุนแรง",
-    hazard_air_advice:
-      "สวมหน้ากาก N95 ตลอดเวลาเมื่ออยู่นอกอาคาร ปิดประตูหน้าต่างให้สนิท และเปิดเครื่องฟอกอากาศ",
+    hazard_air_advice: "สวมหน้ากาก N95 ตลอดเวลาเมื่ออยู่นอกอาคาร ปิดประตูหน้าต่างให้สนิท และเปิดเครื่องฟอกอากาศ",
     hazard_official_title: "ประกาศเตือนภัยจากกรมอุตุนิยมวิทยา",
     hazard_official_desc: "ประกาศแจ้งเตือนภัยสภาพอากาศอย่างเป็นทางการจากหน่วยงานรัฐ",
-    hazard_official_advice:
-      "ปฏิบัติตามคำแนะนำของเจ้าหน้าที่ และติดตามข่าวสารพยากรณ์อากาศอย่างใกล้ชิด",
+    hazard_official_advice: "ปฏิบัติตามคำแนะนำของเจ้าหน้าที่ และติดตามข่าวสารพยากรณ์อากาศอย่างใกล้ชิด",
     settings_title: "ตั้งค่าระบบเฝ้าระวังภัย",
     settings_sound_label: "เปิดเสียงเตือนภัยสังเคราะห์",
     settings_sound_sub: "ส่งเสียงเตือนสั้นๆ เมื่อตรวจพบสภาพอากาศรุนแรงเกินเกณฑ์",
@@ -199,7 +196,8 @@ export const WATCHER_I18N: Record<string, Partial<AlertDictionary>> = {
       "Busque refugio interior de inmediato y manténgase alejado de las ventanas.",
     hazard_wind_title: "Aviso de Vientos Fuertes",
     hazard_wind_desc: "Ráfagas peligrosas que superan los límites de seguridad.",
-    hazard_wind_advice: "Asegure muebles exteriores y tenga cuidado con la caída de ramas de árboles.",
+    hazard_wind_advice:
+      "Asegure muebles exteriores y tenga cuidado con la caída de ramas de árboles.",
     hazard_heat_title: "Alerta de Ola de Calor Extremo",
     hazard_heat_desc: "Temperaturas peligrosas con alto riesgo de insolación y deshidratación.",
     hazard_heat_advice:
@@ -219,9 +217,11 @@ export const WATCHER_I18N: Record<string, Partial<AlertDictionary>> = {
     hazard_official_advice: "Siga las instrucciones de protección civil.",
     settings_title: "Preferencias del vigilante de alertas",
     settings_sound_label: "Reproducir timbre de alerta sintetizado",
-    settings_sound_sub: "Emite un timbre de dos tonos cuando las condiciones severas superan el umbral",
+    settings_sound_sub:
+      "Emite un timbre de dos tonos cuando las condiciones severas superan el umbral",
     settings_push_label: "Notificaciones push",
-    settings_push_sub: "Entregar notificaciones incluso cuando My Weather Pal está en segundo plano",
+    settings_push_sub:
+      "Entregar notificaciones incluso cuando My Weather Pal está en segundo plano",
     settings_types_title: "Tipos de peligro vigilados",
     settings_storm_label: "Tormentas y rayos",
     settings_wind_label: "Vientos fuertes (> 45 km/h)",
@@ -264,17 +264,20 @@ export const WATCHER_I18N: Record<string, Partial<AlertDictionary>> = {
     hazard_cold_desc: "Températures négatives avec risque de verglas sur les axes routiers.",
     hazard_cold_advice: "Portez des vêtements chauds isolants et redoublez de prudence au volant.",
     hazard_rain_title: "Pluie Torrentielle & Risque d'Inondation",
-    hazard_rain_desc: "Fortes précipitations risquant de saturer rapidement les réseaux d'évacuation.",
+    hazard_rain_desc:
+      "Fortes précipitations risquant de saturer rapidement les réseaux d'évacuation.",
     hazard_rain_advice: "Ne vous engagez pas sur les chaussées inondées.",
     hazard_air_title: "Alerte Pollution de l'Air & PM2.5",
     hazard_air_desc: "Concentration de particules fines nocive pour la santé.",
     hazard_air_advice: "Portez un masque N95 à l'extérieur et fermez vos fenêtres.",
     hazard_official_title: "Bulletin Météorologique Officiel",
-    hazard_official_desc: "Avis d'urgence officiel émis par les services météorologiques régionaux.",
+    hazard_official_desc:
+      "Avis d'urgence officiel émis par les services météorologiques régionaux.",
     hazard_official_advice: "Respectez les consignes de sécurité des autorités.",
     settings_title: "Préférences du surveillant d'alertes",
     settings_sound_label: "Jouer le carillon d'alerte synthétisé",
-    settings_sound_sub: "Émet un carillon à deux tons quand les conditions sévères dépassent le seuil",
+    settings_sound_sub:
+      "Émet un carillon à deux tons quand les conditions sévères dépassent le seuil",
     settings_push_label: "Notifications push",
     settings_push_sub: "Recevoir des notifications même quand My Weather Pal est en arrière-plan",
     settings_types_title: "Types de dangers surveillés",
@@ -327,7 +330,8 @@ export const WATCHER_I18N: Record<string, Partial<AlertDictionary>> = {
     hazard_official_advice: "Beachten Sie die behördlichen Sicherheitshinweise.",
     settings_title: "Einstellungen des Unwetter-Wächters",
     settings_sound_label: "Synthetisierten Alarmton abspielen",
-    settings_sound_sub: "Spielt einen Zwei-Ton-Klang, wenn schwere Bedingungen den Schwellenwert überschreiten",
+    settings_sound_sub:
+      "Spielt einen Zwei-Ton-Klang, wenn schwere Bedingungen den Schwellenwert überschreiten",
     settings_push_label: "Push-Benachrichtigungen",
     settings_push_sub: "Benachrichtigungen liefern, auch wenn My Weather Pal im Hintergrund ist",
     settings_types_title: "Überwachte Gefahrenarten",
@@ -864,11 +868,7 @@ export function translateThaiTmdTitle(thaiText: string): {
   }
 
   // Pattern 2: Summer Thunderstorms, Hail, and Squalls
-  if (
-    clean.includes("พายุฤดูร้อน") ||
-    clean.includes("พายุฝนฟ้าคะนอง") ||
-    clean.includes("ลูกเห็บ")
-  ) {
+  if (clean.includes("พายุฤดูร้อน") || clean.includes("พายุฝนฟ้าคะนอง") || clean.includes("ลูกเห็บ")) {
     return {
       en: "TMD Warning: Severe Summer Thunderstorms, Gale Gusts & Hail in Upper Thailand",
       th: clean.startsWith("ประกาศ") ? clean : `ประกาศเตือนภัย: ${clean}`,

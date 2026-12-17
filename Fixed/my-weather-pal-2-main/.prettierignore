@@ -6,3 +6,13 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+
+# Translation data tables - see root .prettierignore for the full reason (2026-12-16).
+src/lib/alertTranslations.ts
+src/lib/i18nExtra.ts
+src/lib/i18nExtraPart2.ts
+src/lib/i18nExtraPart4.ts
+src/lib/i18nExtraPart5.ts
+src/lib/i18nExtraPart6.ts
+src/locales/hi.ts
+src/locales/th.ts

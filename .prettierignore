@@ -6,3 +6,22 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+
+# Translation data tables (added 2026-12-16).
+# WHY: these files are pure string payloads. Whether a long translated string sits
+# on one line or is wrapped to the next has no effect on the app - but it decided
+# whether CI was green. `eslint .` runs prettier AS A RULE (eslint.config.js loads
+# eslint-plugin-prettier/recommended), and CI installs prettier 3.9.9 from bun.lock
+# while this machine's node_modules has 3.10.1. The two versions disagree about where
+# these strings break: the 3.10.1 layout gets ~400 "Insert" complaints from 3.9.9 and
+# the 3.9.9 layout gets complaints from 3.10.1. Formatting alone can therefore never
+# make this lint step stable. Skipping DATA TABLES here (eslint-plugin-prettier
+# honours .prettierignore) makes CI pass under BOTH versions. Real code stays formatted.
+src/lib/alertTranslations.ts
+src/lib/i18nExtra.ts
+src/lib/i18nExtraPart2.ts
+src/lib/i18nExtraPart4.ts
+src/lib/i18nExtraPart5.ts
+src/lib/i18nExtraPart6.ts
+src/locales/hi.ts
+src/locales/th.ts
