@@ -7,7 +7,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Default fixture folder moved off "/tmp/simtest" for the same reason sim_bat.mjs
 // stopped hardcoding TEMP: a fixture folder left behind by an earlier sandbox session
@@ -15,7 +16,14 @@ import { join, resolve } from "node:path";
 // fixtures inside it. os.tmpdir() is per-session, so a run cannot be poisoned by the
 // last one. An explicit argv[2] still wins - RUN_ALL.bat passes %TEMP%\mwp-simtest.
 const dir = resolve(process.argv[2] || join(tmpdir(), "simtest"));
-const SIM = resolve(process.argv[3] || "sim_bat.mjs");
+// SIM used to default to the bare name "sim_bat.mjs", which resolve() took relative to
+// the CURRENT WORKING DIRECTORY. Run this as `node Fixed\tools\sim_bat_selftest.mjs` -
+// the command its own header suggests, and the one PULL_PUSH.bat documents - and every
+// fixture spawned a path that does not exist, so all cases failed with MODULE_NOT_FOUND
+// while sim_bat.mjs sat next to this file. Measured 2026-12-19: 1 passed / 21 failed from
+// the repo root, 22 passed / 0 failed from Fixed\tools. A suite whose verdict depends on
+// where you were standing when you typed it is not a suite. Default to this file's folder.
+const SIM = resolve(process.argv[3] || join(dirname(fileURLToPath(import.meta.url)), "sim_bat.mjs"));
 
 // makeBat wrote straight into `dir`, so pointing this at a directory that did not
 // exist yet crashed with ENOENT on the very first fixture instead of running the
@@ -417,6 +425,50 @@ type "%TEMP%\\lk18\\inside.txt"
 exit /b 0
 `,
   { code: 0, contains: ["junction-ok"] },
+);
+
+// 19. %VAR% inside a `for /f ... in ('...')` command string. cmd expands a line's
+//     %VARS% when it PARSES it, and that includes the command inside the parentheses.
+//     sim_bat ran that string through bash untouched, so
+//         for /f "delims=" %%a in ('node "%GATE%" --value STAGED_COUNT "."') do set "X=%%a"
+//     handed bash a literal "%GATE%", node found no such module, stdout was empty, and
+//     X silently kept its default - while the .bat reported a real number to the user.
+//     PULL_PUSH.bat reads STAGED_COUNT, AHEAD, BEHIND and HEAD exactly this way, and
+//     `if "!AHEAD!"=="0"` never matches an empty value. Measured 2026-12-19 on a
+//     two-line fixture: RESULT=[] from the sim, the right sha by hand.
+//     The variable here is the COMMAND itself, not its argument. An earlier version of
+//     this case put %MSG% in an argument position and PASSED even with the fix removed,
+//     because runSimple() expands the loop BODY too - the literal `%MSG%` bash echoed
+//     back was re-expanded on the way into `set`. Only a command string that cannot run
+//     at all proves the command string was expanded.
+t(
+  "for_f_command_string_expands_percent_vars",
+  `@echo off
+setlocal enabledelayedexpansion
+set "CMD=echo hi-from-command-string"
+set "OUT=untouched"
+for /f "delims=" %%a in ('%CMD%') do set "OUT=%%a"
+echo RESULT=[!OUT!]
+exit /b 0
+`,
+  { code: 0, contains: ["RESULT=[hi-from-command-string]"], absent: ["RESULT=[]", "RESULT=[untouched]", "RESULT=[%CMD%]"] },
+);
+
+// 19b. NEGATIVE CONTROL on 19: with the expansion genuinely removed from the harness,
+//      this fixture MUST fail. It is the same shape as 19 but the variable is used as an
+//      argument, where the body's own expansion hides the defect. Recorded so the next
+//      person who writes a for /f test knows which position actually proves anything.
+t(
+  "for_f_argument_position_cannot_prove_expansion",
+  `@echo off
+setlocal enabledelayedexpansion
+set "MSG=hi-from-argument"
+set "OUT=untouched"
+for /f "delims=" %%a in ('echo %MSG%') do set "OUT=%%a"
+echo RESULT=[!OUT!]
+exit /b 0
+`,
+  { code: 0, contains: ["RESULT=[hi-from-argument]"] },
 );
 
 console.log(`\nsim harness self-test: ${pass} passed, ${fail} failed`);

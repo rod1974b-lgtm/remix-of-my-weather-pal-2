@@ -56,24 +56,25 @@ export const MAX_REQUEST_BODY_CHARS = 8_192;
 // =============================================================================
 /** True only for `{}`-shaped objects: not null, not an Array, not a class instance. */
 export function isPlainObject(value) {
-  if (value === null || typeof value !== "object") return false;
-  if (Array.isArray(value)) return false;
-  if (
-    value instanceof Date ||
-    value instanceof RegExp ||
-    value instanceof Map ||
-    value instanceof Set
-  ) {
-    return false;
-  }
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
+    if (value === null || typeof value !== "object")
+        return false;
+    if (Array.isArray(value))
+        return false;
+    if (value instanceof Date ||
+        value instanceof RegExp ||
+        value instanceof Map ||
+        value instanceof Set) {
+        return false;
+    }
+    const proto = Object.getPrototypeOf(value);
+    return proto === Object.prototype || proto === null;
 }
 /** Code-point length, so astral-plane characters (emoji) count as 1 each. */
 export function codePointLength(value) {
-  // Fast path: no surrogate pair present, so `length` is already the code-point count.
-  if (!/[\uD800-\uDFFF]/.test(value)) return value.length;
-  return [...value].length;
+    // Fast path: no surrogate pair present, so `length` is already the code-point count.
+    if (!/[\uD800-\uDFFF]/.test(value))
+        return value.length;
+    return [...value].length;
 }
 /**
  * Remove control characters (including NUL) that break log lines and prompts.
@@ -82,8 +83,8 @@ export function codePointLength(value) {
  * uses it on artwork titles, which land in `alt` text and in download filenames.
  */
 export function stripControlChars(value) {
-  // eslint-disable-next-line no-control-regex
-  return value.replace(/[\u0000-\u001F\u007F]/g, "");
+    // eslint-disable-next-line no-control-regex
+    return value.replace(/[\u0000-\u001F\u007F]/g, "");
 }
 /**
  * Read one required text field from a payload: type check, control-character
@@ -92,26 +93,26 @@ export function stripControlChars(value) {
  * problem at once and the caller can report them together.
  */
 export function readTextField(payload, options) {
-  const { field, max, optional = false } = options;
-  const raw = payload[field];
-  if (raw === undefined || raw === null) {
-    return optional ? {} : { error: `${field} is required` };
-  }
-  if (typeof raw !== "string") {
-    // Never echo the value back: it is attacker-controlled and would end up in logs.
-    return { error: `${field} must be a string` };
-  }
-  const cleaned = stripControlChars(raw).trim();
-  if (cleaned.length === 0) {
-    return optional ? {} : { error: `${field} must not be empty` };
-  }
-  const length = codePointLength(cleaned);
-  if (length > max) {
-    return {
-      error: `${field} is too long (${length} characters; the limit is ${max})`,
-    };
-  }
-  return { value: cleaned };
+    const { field, max, optional = false } = options;
+    const raw = payload[field];
+    if (raw === undefined || raw === null) {
+        return optional ? {} : { error: `${field} is required` };
+    }
+    if (typeof raw !== "string") {
+        // Never echo the value back: it is attacker-controlled and would end up in logs.
+        return { error: `${field} must be a string` };
+    }
+    const cleaned = stripControlChars(raw).trim();
+    if (cleaned.length === 0) {
+        return optional ? {} : { error: `${field} must not be empty` };
+    }
+    const length = codePointLength(cleaned);
+    if (length > max) {
+        return {
+            error: `${field} is too long (${length} characters; the limit is ${max})`,
+        };
+    }
+    return { value: cleaned };
 }
 /**
  * Read a numeric field, clamped to [min, max].
@@ -120,47 +121,52 @@ export function readTextField(payload, options) {
  * used to be accepted by callers that only checked truthiness.
  */
 export function readNumericField(payload, options) {
-  const { field, min, max, fallback, optional = true } = options;
-  const raw = payload[field];
-  if (raw === undefined || raw === null) {
-    return { value: fallback };
-  }
-  let num;
-  if (typeof raw === "number") {
-    num = raw;
-  } else if (typeof raw === "string") {
-    const trimmed = raw.trim();
-    if (trimmed.length === 0) {
-      return optional ? { value: fallback } : { error: `${field} must be a number` };
+    const { field, min, max, fallback, optional = true } = options;
+    const raw = payload[field];
+    if (raw === undefined || raw === null) {
+        return { value: fallback };
     }
-    num = Number(trimmed);
-  } else {
-    return { error: `${field} must be a number` };
-  }
-  if (!Number.isFinite(num)) {
-    return { error: `${field} must be a finite number` };
-  }
-  if (num < min || num > max) {
-    return { error: `${field} must be between ${min} and ${max}` };
-  }
-  return { value: num };
+    let num;
+    if (typeof raw === "number") {
+        num = raw;
+    }
+    else if (typeof raw === "string") {
+        const trimmed = raw.trim();
+        if (trimmed.length === 0) {
+            return optional ? { value: fallback } : { error: `${field} must be a number` };
+        }
+        num = Number(trimmed);
+    }
+    else {
+        return { error: `${field} must be a number` };
+    }
+    if (!Number.isFinite(num)) {
+        return { error: `${field} must be a finite number` };
+    }
+    if (num < min || num > max) {
+        return { error: `${field} must be between ${min} and ${max}` };
+    }
+    return { value: num };
 }
 /**
  * Total size gate for a server-function body, checked BEFORE any parsing work.
  * Returns the payload unchanged, or null when it is over the ceiling.
  */
 export function withinBodyLimit(payload, maxChars = MAX_REQUEST_BODY_CHARS) {
-  if (payload === undefined || payload === null) return false;
-  let text;
-  try {
-    const serialized = JSON.stringify(payload);
-    if (typeof serialized !== "string") return false;
-    text = serialized;
-  } catch {
-    // Cyclic or non-serialisable payload: refuse it rather than trust it.
-    return false;
-  }
-  return codePointLength(text) <= maxChars;
+    if (payload === undefined || payload === null)
+        return false;
+    let text;
+    try {
+        const serialized = JSON.stringify(payload);
+        if (typeof serialized !== "string")
+            return false;
+        text = serialized;
+    }
+    catch {
+        // Cyclic or non-serialisable payload: refuse it rather than trust it.
+        return false;
+    }
+    return codePointLength(text) <= maxChars;
 }
 /**
  * Concatenate validated pieces into the final prompt and enforce a total cap, so
@@ -169,37 +175,44 @@ export function withinBodyLimit(payload, maxChars = MAX_REQUEST_BODY_CHARS) {
  * capped each piece, so exceeding here is a programming error, not user input.
  */
 export function assembleCappedPrompt(pieces, maxChars = MAX_ENHANCED_PROMPT_CHARS) {
-  const joined = pieces.filter((p) => p.length > 0).join(" ");
-  if (codePointLength(joined) > maxChars) {
-    throw new Error(`assembled prompt exceeds ${maxChars} characters - check the per-field caps`);
-  }
-  return joined;
+    const joined = pieces.filter((p) => p.length > 0).join(" ");
+    if (codePointLength(joined) > maxChars) {
+        throw new Error(`assembled prompt exceeds ${maxChars} characters - check the per-field caps`);
+    }
+    return joined;
 }
 /** In-memory fallback used when sessionStorage is unavailable. */
 const memoryThrottle = new Map();
 function readLastAttempt(key) {
-  if (typeof window === "undefined") return null;
-  try {
-    const stored = window.sessionStorage.getItem(key);
-    if (stored === null) return null;
-    const num = Number(stored);
-    if (!Number.isFinite(num) || num < 0) return null;
-    // A stored timestamp in the future means someone edited sessionStorage (or the
-    // device clock moved). Treat it as "no history" rather than freezing the user.
-    if (num > Date.now() + 60_000) return null;
-    return num;
-  } catch {
-    return null;
-  }
+    if (typeof window === "undefined")
+        return null;
+    try {
+        const stored = window.sessionStorage.getItem(key);
+        if (stored === null)
+            return null;
+        const num = Number(stored);
+        if (!Number.isFinite(num) || num < 0)
+            return null;
+        // A stored timestamp in the future means someone edited sessionStorage (or the
+        // device clock moved). Treat it as "no history" rather than freezing the user.
+        if (num > Date.now() + 60_000)
+            return null;
+        return num;
+    }
+    catch {
+        return null;
+    }
 }
 function writeLastAttempt(key, at) {
-  memoryThrottle.set(key, at);
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(key, String(at));
-  } catch {
-    // Quota or privacy mode: the in-memory copy above still throttles this tab.
-  }
+    memoryThrottle.set(key, at);
+    if (typeof window === "undefined")
+        return;
+    try {
+        window.sessionStorage.setItem(key, String(at));
+    }
+    catch {
+        // Quota or privacy mode: the in-memory copy above still throttles this tab.
+    }
 }
 /**
  * Reserve a slot, or refuse. Call this BEFORE the request; when it returns
@@ -207,31 +220,33 @@ function writeLastAttempt(key, at) {
  * is refused even if the first request has not finished.
  */
 export function tryAcquireThrottle(options) {
-  const { key, cooldownMs } = options;
-  const now = options.now ? options.now() : Date.now();
-  const stored = readLastAttempt(key);
-  const last = stored ?? memoryThrottle.get(key) ?? null;
-  if (last !== null) {
-    const elapsed = now - last;
-    // elapsed < 0: the clock went backwards. Allow, and re-record below.
-    if (elapsed >= 0 && elapsed < cooldownMs) {
-      const remaining = cooldownMs - elapsed;
-      return { allowed: false, retryAfterSeconds: Math.ceil(remaining / 1000) };
+    const { key, cooldownMs } = options;
+    const now = options.now ? options.now() : Date.now();
+    const stored = readLastAttempt(key);
+    const last = stored ?? memoryThrottle.get(key) ?? null;
+    if (last !== null) {
+        const elapsed = now - last;
+        // elapsed < 0: the clock went backwards. Allow, and re-record below.
+        if (elapsed >= 0 && elapsed < cooldownMs) {
+            const remaining = cooldownMs - elapsed;
+            return { allowed: false, retryAfterSeconds: Math.ceil(remaining / 1000) };
+        }
     }
-  }
-  writeLastAttempt(key, now);
-  return { allowed: true, retryAfterSeconds: 0 };
+    writeLastAttempt(key, now);
+    return { allowed: true, retryAfterSeconds: 0 };
 }
 /** Read the remaining cooldown without consuming a slot (for button labels). */
 export function readThrottleRemaining(options) {
-  const { key, cooldownMs } = options;
-  const now = options.now ? options.now() : Date.now();
-  const stored = readLastAttempt(key);
-  const last = stored ?? memoryThrottle.get(key) ?? null;
-  if (last === null) return 0;
-  const elapsed = now - last;
-  if (elapsed < 0 || elapsed >= cooldownMs) return 0;
-  return Math.ceil((cooldownMs - elapsed) / 1000);
+    const { key, cooldownMs } = options;
+    const now = options.now ? options.now() : Date.now();
+    const stored = readLastAttempt(key);
+    const last = stored ?? memoryThrottle.get(key) ?? null;
+    if (last === null)
+        return 0;
+    const elapsed = now - last;
+    if (elapsed < 0 || elapsed >= cooldownMs)
+        return 0;
+    return Math.ceil((cooldownMs - elapsed) / 1000);
 }
 /** The storage key used for the AI-generate throttle, exported so tests and the
  * client share one spelling. */

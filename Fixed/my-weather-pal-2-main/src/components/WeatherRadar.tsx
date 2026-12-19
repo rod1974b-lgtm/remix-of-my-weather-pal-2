@@ -13,12 +13,16 @@ import {
   getBaseMapTileUrl,
 } from "@/lib/rainViewer";
 import { describe } from "@/lib/weather";
+import { makeCardTheme, type CardTheme } from "@/lib/cardUtils";
+import { cn } from "@/lib/utils";
 
 export interface WeatherRadarProps {
   weather?: Weather | null;
   lat?: number;
   lon?: number;
   cityName?: string;
+  /** Card theme from the AppMenu Card Appearance setting. */
+  theme?: CardTheme;
 }
 
 export const WeatherRadar: React.FC<WeatherRadarProps> = ({
@@ -26,6 +30,7 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   lat: propLat,
   lon: propLon,
   cityName: propCityName,
+  theme = makeCardTheme(),
 }) => {
   const { t, i18n } = useTranslation();
   const dict = getRadarDict(i18n.language);
@@ -242,7 +247,7 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
 
   return (
     <section
-      className="p-4 rounded-2xl bg-card border border-border/70 shadow-xs text-card-foreground space-y-3"
+      className={cn("p-4 rounded-2xl shadow-xs space-y-3", theme.card)}
       aria-labelledby="radar-title"
     >
       {/* Header with Title & Action Controls */}

@@ -17,30 +17,30 @@ export const LEGACY_SKY_PREF_KEY = "weather:sky-pref";
 /** Key written by an even older build; still read for compatibility. */
 export const LEGACY_SKY_SCHEME_KEY = "weather:sky-scheme";
 export const SKY_VALUES = [
-  "auto",
-  "clear-day",
-  "clear-night",
-  "cloudy-day",
-  "cloudy-night",
-  "rain-day",
-  "rain-night",
-  "thunderstorm",
-  "snow-day",
-  "snow-night",
-  "mist-day",
-  "mist-night",
+    "auto",
+    "clear-day",
+    "clear-night",
+    "cloudy-day",
+    "cloudy-night",
+    "rain-day",
+    "rain-night",
+    "thunderstorm",
+    "snow-day",
+    "snow-night",
+    "mist-day",
+    "mist-night",
 ];
 const LEGACY_MAP = {
-  cloudy: "cloudy-day",
-  rain: "rain-day",
-  snow: "snow-day",
-  fog: "mist-day",
-  mist: "mist-day",
-  clear: "clear-day",
-  night: "clear-night",
+    cloudy: "cloudy-day",
+    rain: "rain-day",
+    snow: "snow-day",
+    fog: "mist-day",
+    mist: "mist-day",
+    clear: "clear-day",
+    night: "clear-night",
 };
 export function isSkyValue(value) {
-  return typeof value === "string" && SKY_VALUES.includes(value);
+    return typeof value === "string" && SKY_VALUES.includes(value);
 }
 /**
  * Bridge from the WEATHER-derived vocabulary to this module's vocabulary.
@@ -66,27 +66,30 @@ export function isSkyValue(value) {
  * §6 "Dead vocabulary mismatch".
  */
 export function skyValueFromWeatherKey(key) {
-  if (typeof key !== "string") return "auto";
-  const trimmed = key.trim();
-  const fromWeather = {
-    "clear-day": "clear-day",
-    "clear-night": "clear-night",
-    "cloudy-day": "cloudy-day",
-    "cloudy-night": "cloudy-night",
-    fog: "mist-day",
-    rain: "rain-day",
-    snow: "snow-day",
-    storm: "thunderstorm",
-  };
-  return fromWeather[trimmed] ?? normalizeSkyPref(trimmed);
+    if (typeof key !== "string")
+        return "auto";
+    const trimmed = key.trim();
+    const fromWeather = {
+        "clear-day": "clear-day",
+        "clear-night": "clear-night",
+        "cloudy-day": "cloudy-day",
+        "cloudy-night": "cloudy-night",
+        fog: "mist-day",
+        rain: "rain-day",
+        snow: "snow-day",
+        storm: "thunderstorm",
+    };
+    return fromWeather[trimmed] ?? normalizeSkyPref(trimmed);
 }
 /** Map anything (including legacy spellings) to a valid SkyValue, or "auto". */
 export function normalizeSkyPref(val) {
-  if (typeof val !== "string") return "auto";
-  const trimmed = val.trim();
-  const remapped = LEGACY_MAP[trimmed];
-  if (remapped) return remapped;
-  return isSkyValue(trimmed) ? trimmed : "auto";
+    if (typeof val !== "string")
+        return "auto";
+    const trimmed = val.trim();
+    const remapped = LEGACY_MAP[trimmed];
+    if (remapped)
+        return remapped;
+    return isSkyValue(trimmed) ? trimmed : "auto";
 }
 /**
  * Read the preference across the current key then the two legacy keys, exactly as
@@ -94,12 +97,13 @@ export function normalizeSkyPref(val) {
  * throws and returns "auto" when nothing valid is stored.
  */
 export function readSkyPref(context = "readSkyPref") {
-  const keys = [SKY_PREF_KEY, LEGACY_SKY_SCHEME_KEY, LEGACY_SKY_PREF_KEY];
-  for (const key of keys) {
-    // readString returns either a member of SKY_VALUES or the "" fallback, so the
-    // narrowing below is a formality for the compiler, not a trust decision.
-    const value = readString(key, SKY_VALUES, "", `${context}:${key}`);
-    if (isSkyValue(value)) return value;
-  }
-  return "auto";
+    const keys = [SKY_PREF_KEY, LEGACY_SKY_SCHEME_KEY, LEGACY_SKY_PREF_KEY];
+    for (const key of keys) {
+        // readString returns either a member of SKY_VALUES or the "" fallback, so the
+        // narrowing below is a formality for the compiler, not a trust decision.
+        const value = readString(key, SKY_VALUES, "", `${context}:${key}`);
+        if (isSkyValue(value))
+            return value;
+    }
+    return "auto";
 }

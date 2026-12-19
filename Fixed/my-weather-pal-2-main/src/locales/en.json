@@ -628,5 +628,15 @@
   "watcher_settings": "Watcher Settings",
   "watercolor_artwork": "Watercolor Artwork",
   "weather_guide": "Weather Guide",
-  "weather_unavailable": "Weather data is currently unavailable."
+  "weather_unavailable": "Weather data is currently unavailable.",
+  "adfree_active_until": "Ad-free until {{date}}",
+  "adfree_forever": "Ad-free forever 🎉",
+  "adfree_not_active": "Ads are active. Unlock a Root Beer tier to go ad-free.",
+  "adfree_time_left": "{{days}}d {{hours}}h {{minutes}}m remaining",
+  "companion_hint": "Your mascot pal appears beside the forecast; change who it is with the 🐾 badge.",
+  "companion_hide": "Hide companion on weather screen",
+  "companion_settings_title": "Weather Companion",
+  "companion_show": "Show companion on weather screen",
+  "pay_gpay_not_configured": "Google Pay is not set up for this store yet. You can support via Buy Me a Coffee or PayPal below.",
+  "adfree_status_title": "Ad-Free Status"
 }

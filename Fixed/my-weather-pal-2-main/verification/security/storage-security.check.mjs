@@ -665,7 +665,7 @@ function copyTree(from, to) {
 function buildSabotagedTree() {
   const dir = join(tmpdir(), `mwp-security-negative-${process.pid}`);
   rmSync(dir, { recursive: true, force: true });
-  for (const sub of ["lib", "components"]) {
+  for (const sub of ["lib", "components", "locales", "hooks"]) {
     if (existsSync(join(OUT, sub))) copyTree(join(OUT, sub), join(dir, sub));
   }
   // Bare specifiers (react, clsx, ...) resolve through the same node_modules link

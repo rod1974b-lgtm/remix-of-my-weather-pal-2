@@ -3,6 +3,18 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "Sem anúncios até {{date}}",
+  adfree_forever: "Sem anúncios para sempre 🎉",
+  adfree_not_active:
+    "Os anúncios estão ativos. Desbloqueie um nível Root Beer para ficar sem anúncios.",
+  adfree_status_title: "Status sem anúncios",
+  adfree_time_left: "Restam {{days}} d {{hours}} h {{minutes}} min",
+  companion_hide: "Ocultar o companheiro na tela do tempo",
+  companion_hint: "Seu mascote aparece ao lado da previsão; troque-o com o selo 🐾.",
+  companion_settings_title: "Companheiro do tempo",
+  companion_show: "Mostrar o companheiro na tela do tempo",
+  pay_gpay_not_configured:
+    "O Google Pay ainda não está configurado para esta loja. Você pode apoiar via Buy Me a Coffee ou PayPal abaixo.",
   app_title: "My Weather Pal",
   app_tagline: "Privado • Preciso • Arte Curada",
   search: "Pesquisar cidade...",
@@ -598,4 +610,15 @@ export default {
   watercolor_artwork: "Obra em Aquarela",
   weather_guide: "Guia do Clima",
   weather_unavailable: "Dados meteorológicos não estão disponíveis no momento.",
+  no_results: "Nenhuma cidade encontrada. Tente outro nome.",
+  search_failed: "A busca falhou. Verifique sua conexão.",
+  slots_tier_hint: "Slots 4–{{max}} são liberados com os Níveis de Apoiador",
+  privacy_s5_payments:
+    "Doações opcionais de apoiadores. O processamento de pagamentos é feito integralmente por esses provedores segundo suas próprias políticas de privacidade. Não coletamos nem armazenamos dados de cartão.",
+  privacy_s5_item1:
+    "Nenhuma. Nenhum dado pessoal é compartilhado com terceiros para publicidade ou rastreamento.",
+  privacy_s5_item2:
+    "A localização aproximada ou precisa é usada de forma transitória apenas para obter o clima, nunca vinculada à identidade do usuário e nunca armazenada fora do dispositivo.",
+  privacy_s5_item3: "Todas as comunicações de rede ocorrem por conexões HTTPS criptografadas.",
+  radar_minus_2h: "−2 h",
 } as const;

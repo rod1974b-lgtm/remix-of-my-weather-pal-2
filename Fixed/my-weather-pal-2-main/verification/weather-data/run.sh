@@ -43,6 +43,21 @@ cp "$HERE/fixtures/AlertHazardDetection.tsx.prefix.bak" "$RUNDIR/prefix/src/comp
 cp "$HERE/fixtures/OutfitRecommendation.wind-before-heat.synthetic.tsx" \
    "$RUNDIR/prefix/src/components/OutfitRecommendation.tsx"
 
+# 2026-12-18: computeOutfitRecommendation, the chip vocabulary and the outfit table were
+# moved out of the component into src/lib/outfitData.ts. The prefix tree is built by copying
+# CURRENT src/ and overwriting the files below - so if outfitData.ts is not overwritten too,
+# the "pre-fix" tree silently imports the FIXED data table and Item 5 passes in both modes.
+# That is exactly what happened on 2026-12-18: prefix reported "hot" instead of "wind".
+# The guard makes the omission loud instead of silent.
+if [ ! -f "$HERE/fixtures/OutfitRecommendationData.ts.wind-before-heat.synthetic.ts" ]; then
+  echo "[STOP] missing fixtures/OutfitRecommendationData.ts.wind-before-heat.synthetic.ts"
+  echo "       Item 5 would run its negative control against the FIXED table and pass for the"
+  echo "       wrong reason. Restore the fixture before trusting this suite."
+  exit 2
+fi
+cp "$HERE/fixtures/OutfitRecommendationData.ts.wind-before-heat.synthetic.ts" \
+   "$RUNDIR/prefix/src/lib/outfitData.ts"
+
 TS_CONFIG='{
   "compilerOptions": {
     "target": "ES2022",

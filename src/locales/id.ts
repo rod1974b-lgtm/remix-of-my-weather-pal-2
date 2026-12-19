@@ -3,6 +3,17 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "Bebas iklan sampai {{date}}",
+  adfree_forever: "Bebas iklan selamanya 🎉",
+  adfree_not_active: "Iklan masih aktif. Buka tingkat Root Beer untuk bebas iklan.",
+  adfree_status_title: "Status Bebas Iklan",
+  adfree_time_left: "Sisa {{days}} h {{hours}} j {{minutes}} m",
+  companion_hide: "Sembunyikan teman di layar cuaca",
+  companion_hint: "Maskotmu tampil di sebelah prakiraan; ganti dengan lencana 🐾.",
+  companion_settings_title: "Teman Cuaca",
+  companion_show: "Tampilkan teman di layar cuaca",
+  pay_gpay_not_configured:
+    "Google Pay belum dikonfigurasi untuk toko ini. Kamu bisa mendukung lewat Buy Me a Coffee atau PayPal di bawah.",
   app_title: "My Weather Pal",
   app_tagline: "Pribadi • Akurat • Karya Seni Pilihan",
   search: "Cari kota...",
@@ -597,4 +608,15 @@ export default {
   watercolor_artwork: "Karya Cat Air",
   weather_guide: "Panduan Cuaca",
   weather_unavailable: "Data cuaca saat ini tidak tersedia.",
+  no_results: "Kota tidak ditemukan. Coba nama lain.",
+  search_failed: "Pencarian gagal. Periksa koneksi Anda.",
+  slots_tier_hint: "Slot 4–{{max}} terbuka melalui Tingkat Pendukung",
+  privacy_s5_payments:
+    "Donasi pendukung opsional. Pemrosesan pembayaran sepenuhnya dilakukan oleh penyedia ini sesuai kebijakan privasi mereka sendiri. Kami tidak mengumpulkan atau menyimpan detail kartu kredit.",
+  privacy_s5_item1:
+    "Tidak ada. Tidak ada data pribadi yang dibagikan ke pihak ketiga untuk iklan atau pelacakan.",
+  privacy_s5_item2:
+    "Lokasi perkiraan atau akurat digunakan sementara hanya untuk mengambil data cuaca, tidak pernah dikaitkan dengan identitas pengguna, dan tidak pernah disimpan di luar perangkat.",
+  privacy_s5_item3: "Semua komunikasi jaringan berlangsung melalui koneksi HTTPS terenkripsi.",
+  radar_minus_2h: "−2 jam",
 } as const;

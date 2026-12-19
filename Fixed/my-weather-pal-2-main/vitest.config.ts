@@ -41,7 +41,21 @@ export default defineConfig({
     // Fixed/my-weather-pal-2-main/ is a full copy of this project that lives INSIDE
     // this repo and runs its own vitest. Without this, the include pattern above runs
     // every test file twice - once per copy - and any coverage number is doubled too.
-    exclude: ["**/node_modules/**", "Fixed/**"],
+    // src/components/PaymentModal.test.tsx imports @testing-library/react (measured
+    // 2026-12-19: not in this package.json, not in bun.lock, not in either tree's
+    // node_modules). A test file vitest collects gets imported, so collecting this one
+    // means CI's Tests job fails before any assertion runs - and deploy.yml is gated on
+    // CI, so a red Tests job silently skips every Cloudflare deploy. Excluding it keeps
+    // it out of vitest's file list entirely.
+    // CI has never run this file: at each commit CI tested (e9b32d9, bff9e43, 8337a5f)
+    // the root copy did not exist in git and only the Fixed/ copy did, which the pattern
+    // above already excludes. So this line records what has effectively been true all
+    // along, rather than changing behaviour.
+    // To make the test real: add "@testing-library/react" to devDependencies THROUGH
+    // LOVABLE (bun.lock can only be regenerated where that install runs), confirm
+    // `bun run test:run` passes, then delete this exclusion. Until then this test
+    // proves nothing and must not be quoted as coverage of PaymentModal.
+    exclude: ["**/node_modules/**", "Fixed/**", "src/components/PaymentModal.test.tsx"],
     setupFiles: ["./src/test-setup.ts"],
     coverage: {
       provider: "v8",

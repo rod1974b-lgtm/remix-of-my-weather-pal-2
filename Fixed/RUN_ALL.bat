@@ -11,6 +11,8 @@ rem    RUN_ALL.bat FIXED      verify only the private working copy
 rem    RUN_ALL.bat TOOLS      verify the .bat helpers themselves
 rem    RUN_ALL.bat COMMIT     show exactly what would be committed
 rem    RUN_ALL.bat ALL        CHECKS, then TOOLS, then COMMIT
+rem    RUN_ALL.bat FIX        autofix CHECK (dry run) on src/
+rem    RUN_ALL.bat FIX APPLY  autofix APPLY on src/ with backup + verify
 rem
 rem  Every path resolves from THIS file's own folder, so the current
 rem  directory does not matter and it works from any drive letter.
@@ -60,6 +62,10 @@ set "PRELOG=%TEMP%\mwp-all-prettier.txt"
 set "FAIL=0"
 set "MODE=%~1"
 if "%MODE%"=="" set "MODE=CHECKS"
+rem FIX has a second word: "FIX APPLY". %~1 alone is only "FIX", so a test for
+rem the string "FIX APPLY" against %MODE% can never match and APPLY would silently
+rem do nothing. Sub-command kept in its own variable, set before any dispatch.
+set "SUBMODE=%~2"
 
 rem Resolve the root tree rather than assume it. On your machine Fixed sits
 rem INSIDE the repo, so Fixed\.. is the root. A copy of Fixed anywhere else has
@@ -114,6 +120,13 @@ if /i "%MODE%"=="ALL" (
   call :do_tools
   call :do_commit
 )
+if /i "%MODE%"=="FIX" (
+  if /i "!SUBMODE!"=="APPLY" (
+    call :do_fix_apply
+  ) else (
+    call :do_fix_check
+  )
+)
 
 echo.
 echo ================================================================
@@ -132,6 +145,46 @@ echo       %TSCLOG%  %LINTLOG%  %PRELOG%
 echo.
 pause
 endlocal & exit /b %FAIL%
+
+rem ================================================================
+rem  FIX verification - auto-fix for lint/formatting errors
+rem  FIX CHECK    = dry run (reports if fixable errors exist, exit 0=clean 1=fixable)
+rem  FIX APPLY    = apply fixes with backup + post-fix verification + auto-rollback
+rem  Uses Fixed/tools/autofix.mjs which verifies tsc and eslint on BOTH trees.
+rem  Never touches git index or node_modules. Scratch work in %TEMP%.
+rem ================================================================
+:do_fix_check
+echo.
+echo ----------------------------------------------------------------
+echo   FIX CHECK - dry run (no changes)
+echo ----------------------------------------------------------------
+node "%TOOLS%\autofix.mjs" --check
+set "RC=!errorlevel!"
+if "!RC!"=="0" (
+  echo [PASS] autofix CHECK - tree is clean
+  >> "%LOGFILE%" echo PASS  autofix-check
+) else (
+  echo [note] autofix CHECK - fixable errors present ^(run FIX APPLY^)
+  >> "%LOGFILE%" echo INFO  autofix-check - fixable present
+)
+exit /b 0
+
+:do_fix_apply
+echo.
+echo ----------------------------------------------------------------
+echo   FIX APPLY - apply eslint --fix with backup + verify + rollback
+echo ----------------------------------------------------------------
+node "%TOOLS%\autofix.mjs"
+set "RC=!errorlevel!"
+if "!RC!"=="0" (
+  echo [PASS] autofix APPLY - changes kept, verification passed
+  >> "%LOGFILE%" echo PASS  autofix-apply
+) else (
+  echo [FAIL] autofix APPLY - rolled back ^(verification worsened^)
+  >> "%LOGFILE%" echo FAIL  autofix-apply
+  set "FAIL=1"
+)
+exit /b 0
 
 rem ================================================================
 rem  ROOT verification - the tree Lovable actually builds
@@ -164,8 +217,8 @@ if not exist "%APPTREE%" (
   set "FAIL=1"
   exit /b 0
 )
-xcopy /i /q /y "%ROOT%\src" "%APPTREE%\src" >nul
-xcopy /i /q /y "%ROOT%\public" "%APPTREE%\public" >nul
+xcopy /i /q /y /s "%ROOT%\src" "%APPTREE%\src" >nul
+xcopy /i /q /y /s "%ROOT%\public" "%APPTREE%\public" >nul
 copy /y "%ROOT%\tsconfig.json" "%APPTREE%\" >nul
 copy /y "%ROOT%\package.json" "%APPTREE%\" >nul
 copy /y "%ROOT%\eslint.config.js" "%APPTREE%\" >nul
@@ -193,7 +246,7 @@ if errorlevel 1 (
 
 mkdir "%PWATREE%\verification\pwa"
 mkdir "%PWATREE%\public"
-xcopy /i /q /y "%ROOT%\public" "%PWATREE%\public" >nul
+xcopy /i /q /y /s "%ROOT%\public" "%PWATREE%\public" >nul
 copy /y "%FIXED%\verification\pwa\manifest.check.mjs" "%PWATREE%\verification\pwa\" >nul
 copy /y "%FIXED%\verification\pwa\sw-behaviour.check.mjs" "%PWATREE%\verification\pwa\" >nul
 mkdir "%NEGTREE%\verification\pwa"

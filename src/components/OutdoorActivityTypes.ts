@@ -1,5 +1,6 @@
 // src/components/OutdoorActivityTypes.ts
 import type { Weather, WeatherUnit } from "@/lib/weather";
+import type { CardTheme } from "@/lib/cardUtils";
 
 export type ActivityLevel = "ideal" | "good" | "fair" | "avoid";
 
@@ -23,6 +24,8 @@ export interface ActivityScore {
 export interface OutdoorActivityPlannerProps {
   weather: Weather;
   unit: WeatherUnit;
+  /** Card theme from the AppMenu Card Appearance setting. */
+  theme?: CardTheme;
 }
 
 export interface WeatherMetrics {

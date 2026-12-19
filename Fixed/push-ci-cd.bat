@@ -7,6 +7,40 @@ REM 2026-12-09: added fast-forward failure handling. Lovable commits to the same
 REM so a bare push is rejected with "fetch first". This script now detects that exact
 REM message and tells you exactly what to do (run the PULL_PUSH helper).
 
+REM CLAUDE-REFUSAL: This script is DEAD and MUST NOT RUN.
+REM   - It runs `git status` (line 26) which creates .git/index.lock on this mount.
+REM     The sandbox CANNOT delete that lock - only the user can (del .git\index.lock).
+REM     Every run leaves the user's own git commands broken.
+REM   - It does a bare `git push origin main` (line 66). Lovable commits to the same
+REM     branch, so the remote is never inside our history and the push is ALWAYS
+REM     rejected with "fetch first".
+REM   - It explicitly tells you to run PULL_PUSH.bat instead (lines 92-104), then
+REM     ignores its own advice and tries the bare push anyway.
+REM
+REM USE INSTEAD: Fixed\root-tools\PULL_PUSH.bat
+REM   1. Commits your current work (if any)
+REM   2. Fetches GitHub's real state
+REM   3. Merges with -X ours (our version wins on conflicts)
+REM   4. Runs VERIFY_ROOT.bat (proves the tree Lovable builds is clean)
+REM   5. Pushes
+REM
+REM If you really, really want to run this anyway, set FORCE_PUSH_CI_CD=1
+REM before calling it. You will still need to delete .git\index.lock afterwards.
+
+if not defined FORCE_PUSH_CI_CD (
+  echo ================================================================
+  echo  REFUSAL: push-ci-cd.bat is disabled
+  echo ================================================================
+  echo This script runs 'git status' which leaves an unrecoverable index.lock
+  echo and does a bare push that Lovable's same-branch commits reject.
+  echo.
+  echo Use: Fixed\root-tools\PULL_PUSH.bat
+  echo ^(or set FORCE_PUSH_CI_CD=1 and accept the lock cleanup yourself^)
+  echo ================================================================
+  pause
+  exit /b 1
+)
+
 setlocal
 
 cd /d "C:\Users\LENOVO\Downloads\My Projects\My weather pal"

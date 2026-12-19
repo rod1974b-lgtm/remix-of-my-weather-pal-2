@@ -36,22 +36,24 @@ let readCount = 0;
 /** Bounded so a bad key read in a render loop cannot flood the console. */
 const MAX_LOGS = 25;
 function reject(context, key, reason) {
-  if (readCount < MAX_LOGS) {
-    readCount += 1;
-    logWarn(`storageSchema:${context}`, `Rejected stored value for "${key}"`, { reason });
-  }
+    if (readCount < MAX_LOGS) {
+        readCount += 1;
+        logWarn(`storageSchema:${context}`, `Rejected stored value for "${key}"`, { reason });
+    }
 }
 /**
  * Raw read, SSR-safe. Returns null when there is no window (TanStack Start
  * renders on the server too) or when storage access is blocked.
  */
 export function readRaw(key) {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
+    if (typeof window === "undefined")
+        return null;
+    try {
+        return window.localStorage.getItem(key);
+    }
+    catch {
+        return null;
+    }
 }
 /**
  * Read a value that must be one of `allowed`. Anything else returns `fallback`.
@@ -59,25 +61,30 @@ export function readRaw(key) {
  * returned, so callers can compare against their own constants.
  */
 export function readString(key, allowed, fallback, context = "readString") {
-  const raw = readRaw(key);
-  if (raw === null) return fallback;
-  const trimmed = raw.trim();
-  for (const value of allowed) {
-    if (trimmed === value) return value;
-  }
-  reject(context, key, `value not in allow-list of ${allowed.length}`);
-  return fallback;
+    const raw = readRaw(key);
+    if (raw === null)
+        return fallback;
+    const trimmed = raw.trim();
+    for (const value of allowed) {
+        if (trimmed === value)
+            return value;
+    }
+    reject(context, key, `value not in allow-list of ${allowed.length}`);
+    return fallback;
 }
 /** Write only if the value is in the allow-list. Returns whether it was stored. */
 export function writeAllowedString(key, value, allowed) {
-  if (typeof window === "undefined") return false;
-  if (!allowed.includes(value)) return false;
-  try {
-    window.localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
+    if (typeof window === "undefined")
+        return false;
+    if (!allowed.includes(value))
+        return false;
+    try {
+        window.localStorage.setItem(key, value);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 /**
  * Read a boolean. This app stores booleans as the literal strings "true" /
@@ -85,13 +92,16 @@ export function writeAllowedString(key, value, allowed) {
  * because some features default to on and others to off.)
  */
 export function readBoolean(key, fallback, context = "readBoolean") {
-  const raw = readRaw(key);
-  if (raw === null) return fallback;
-  const trimmed = raw.trim();
-  if (trimmed === "true") return true;
-  if (trimmed === "false") return false;
-  reject(context, key, `expected "true" or "false"`);
-  return fallback;
+    const raw = readRaw(key);
+    if (raw === null)
+        return fallback;
+    const trimmed = raw.trim();
+    if (trimmed === "true")
+        return true;
+    if (trimmed === "false")
+        return false;
+    reject(context, key, `expected "true" or "false"`);
+    return fallback;
 }
 /**
  * Read a finite number inside [min, max].
@@ -99,43 +109,49 @@ export function readBoolean(key, fallback, context = "readBoolean") {
  * which the previous call sites accepted or silently coerced.
  */
 export function readNumberInRange(key, range, context = "readNumberInRange") {
-  const raw = readRaw(key);
-  if (raw === null) return null;
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) {
-    reject(context, key, "empty value");
-    return null;
-  }
-  const num = Number(trimmed);
-  if (!Number.isFinite(num)) {
-    reject(context, key, "not a finite number");
-    return null;
-  }
-  if (num < range.min || num > range.max) {
-    reject(context, key, `outside range [${range.min}, ${range.max}]`);
-    return null;
-  }
-  if (range.rejectFuture === true && num > Date.now()) {
-    reject(context, key, "timestamp in the future");
-    return null;
-  }
-  return num;
+    const raw = readRaw(key);
+    if (raw === null)
+        return null;
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) {
+        reject(context, key, "empty value");
+        return null;
+    }
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) {
+        reject(context, key, "not a finite number");
+        return null;
+    }
+    if (num < range.min || num > range.max) {
+        reject(context, key, `outside range [${range.min}, ${range.max}]`);
+        return null;
+    }
+    if (range.rejectFuture === true && num > Date.now()) {
+        reject(context, key, "timestamp in the future");
+        return null;
+    }
+    return num;
 }
 /** Write a number only when it is finite and inside the range.
  * `rejectFuture` is enforced on the write path too, so a value that readNumberInRange
  * would reject can never be stored in the first place (the read-side check still
  * matters - other code and older builds write this key). */
 export function writeNumberInRange(key, value, range) {
-  if (typeof window === "undefined") return false;
-  if (!Number.isFinite(value)) return false;
-  if (value < range.min || value > range.max) return false;
-  if (range.rejectFuture === true && value > Date.now()) return false;
-  try {
-    window.localStorage.setItem(key, String(value));
-    return true;
-  } catch {
-    return false;
-  }
+    if (typeof window === "undefined")
+        return false;
+    if (!Number.isFinite(value))
+        return false;
+    if (value < range.min || value > range.max)
+        return false;
+    if (range.rejectFuture === true && value > Date.now())
+        return false;
+    try {
+        window.localStorage.setItem(key, String(value));
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 /**
  * Read a JSON array of strings. The stored payload is parsed, so a caller can no
@@ -143,30 +159,34 @@ export function writeNumberInRange(key, value, range) {
  * Returns [] for anything malformed - never null, so callers can spread it safely.
  */
 export function readJsonStringArray(key, options = {}, context = "readJsonStringArray") {
-  const raw = readRaw(key);
-  if (raw === null) return [];
-  let parsed;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    reject(context, key, "stored value is not valid JSON");
-    return [];
-  }
-  if (!Array.isArray(parsed)) {
-    reject(context, key, "stored value is not an array");
-    return [];
-  }
-  const maxItems = options.maxItems ?? 50;
-  const isAllowed = options.isAllowedItem ?? ((item) => typeof item === "string");
-  const out = [];
-  for (const item of parsed) {
-    if (out.length >= maxItems) break;
-    if (isAllowed(item) && typeof item === "string") out.push(item);
-  }
-  if (out.length !== parsed.length) {
-    reject(context, key, `${parsed.length - out.length} of ${parsed.length} items rejected`);
-  }
-  return out;
+    const raw = readRaw(key);
+    if (raw === null)
+        return [];
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    }
+    catch {
+        reject(context, key, "stored value is not valid JSON");
+        return [];
+    }
+    if (!Array.isArray(parsed)) {
+        reject(context, key, "stored value is not an array");
+        return [];
+    }
+    const maxItems = options.maxItems ?? 50;
+    const isAllowed = options.isAllowedItem ?? ((item) => typeof item === "string");
+    const out = [];
+    for (const item of parsed) {
+        if (out.length >= maxItems)
+            break;
+        if (isAllowed(item) && typeof item === "string")
+            out.push(item);
+    }
+    if (out.length !== parsed.length) {
+        reject(context, key, `${parsed.length - out.length} of ${parsed.length} items rejected`);
+    }
+    return out;
 }
 // =============================================================================
 // Image / URL references
@@ -192,44 +212,92 @@ const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/i;
  * Host allow-listing is deliberately NOT done here - see the file header.
  */
 export function isSafeImageRef(value) {
-  if (typeof value !== "string") return false;
-  const trimmed = value.trim();
-  if (trimmed.length === 0) return false;
-  if (trimmed.length > MAX_REF_LENGTH) return false;
-  // A ")" or a quote terminates url(...) early; a leading control character can
-  // hide a scheme. Reject before any parsing.
-  if (trimmed.includes(")") || trimmed.includes('"') || trimmed.includes("'")) return false;
-  // Control characters (U+0000-U+001F) rejected by explicit code-point check.
-  // A regex range like /[\u0000-\u001f]/ is functionally the same but eslint's
-  // no-control-regex flags it, and the loop makes the intent unmistakable.
-  for (let i = 0; i < trimmed.length; i++) {
-    if (trimmed.charCodeAt(i) < 0x20) return false;
-  }
-  const match = SCHEME_RE.exec(trimmed);
-  if (!match) {
-    // No scheme: a relative path. Safe (same-origin), and the common case for
-    // bundled artwork.
-    return !trimmed.startsWith("//"); // protocol-relative -> treat as remote, reject
-  }
-  const scheme = match[1].toLowerCase();
-  if (scheme === "https") return true;
-  if (scheme === "blob") return true;
-  if (scheme === "data") return trimmed.toLowerCase().startsWith("data:image/");
-  return false; // javascript:, http:, file:, data:text/..., ws:, etc.
+    if (typeof value !== "string")
+        return false;
+    const trimmed = value.trim();
+    if (trimmed.length === 0)
+        return false;
+    if (trimmed.length > MAX_REF_LENGTH)
+        return false;
+    // A ")" or a quote terminates url(...) early; a leading control character can
+    // hide a scheme. Reject before any parsing.
+    if (trimmed.includes(")") || trimmed.includes('"') || trimmed.includes("'"))
+        return false;
+    // Control characters (U+0000-U+001F) rejected by explicit code-point check.
+    // A regex range like /[\u0000-\u001f]/ is functionally the same but eslint's
+    // no-control-regex flags it, and the loop makes the intent unmistakable.
+    for (let i = 0; i < trimmed.length; i++) {
+        if (trimmed.charCodeAt(i) < 0x20)
+            return false;
+    }
+    const match = SCHEME_RE.exec(trimmed);
+    if (!match) {
+        // No scheme: a relative path. Safe (same-origin), and the common case for
+        // bundled artwork.
+        return !trimmed.startsWith("//"); // protocol-relative -> treat as remote, reject
+    }
+    const scheme = match[1].toLowerCase();
+    if (scheme === "https")
+        return true;
+    if (scheme === "blob")
+        return true;
+    if (scheme === "data")
+        return trimmed.toLowerCase().startsWith("data:image/");
+    return false; // javascript:, http:, file:, data:text/..., ws:, etc.
 }
 /** Read one stored image reference, or null when it is missing or unsafe. */
 export function readImageRef(key, context = "readImageRef") {
-  const raw = readRaw(key);
-  if (raw === null) return null;
-  if (!isSafeImageRef(raw)) {
-    reject(context, key, "not a safe image reference");
-    return null;
-  }
-  return raw.trim();
+    const raw = readRaw(key);
+    if (raw === null)
+        return null;
+    if (!isSafeImageRef(raw)) {
+        reject(context, key, "not a safe image reference");
+        return null;
+    }
+    return raw.trim();
 }
 /** Read a cached array of image URLs (gallery artwork, Wikipedia landmarks). */
 export function readImageRefArray(key, maxItems = 20, context = "readImageRefArray") {
-  return readJsonStringArray(key, { maxItems, isAllowedItem: isSafeImageRef }, context);
+    return readJsonStringArray(key, { maxItems, isAllowedItem: isSafeImageRef }, context);
+}
+/**
+ * Read a JSON array of OBJECTS. `readJsonStringArray` only ever returns strings,
+ * so a cache of richer records (a real-photo entry needs its url AND its license
+ * and author together - splitting them into parallel arrays would let them drift
+ * apart) needs its own reader.
+ *
+ * Same contract as every other reader here: malformed JSON, a non-array payload,
+ * or items failing the predicate return what is valid (usually []), never throw,
+ * and log once.
+ */
+export function readJsonObjectArray(key, options, context = "readJsonObjectArray") {
+    const raw = readRaw(key);
+    if (raw === null)
+        return [];
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    }
+    catch {
+        reject(context, key, "stored value is not valid JSON");
+        return [];
+    }
+    if (!Array.isArray(parsed)) {
+        reject(context, key, "stored value is not an array");
+        return [];
+    }
+    const maxItems = options.maxItems ?? 50;
+    const out = [];
+    for (const item of parsed) {
+        if (out.length >= maxItems)
+            break;
+        if (options.isAllowedItem(item))
+            out.push(item);
+    }
+    if (out.length !== parsed.length) {
+        reject(context, key, `${parsed.length - out.length} of ${parsed.length} items rejected`);
+    }
+    return out;
 }
 // =============================================================================
 // Font size
@@ -247,10 +315,10 @@ export function readImageRefArray(key, maxItems = 20, context = "readImageRefArr
 export const FONT_SIZE_VALUES = ["14px", "16px", "18px", "100%", "115%", "130%"];
 export const DEFAULT_FONT_SIZE = "16px";
 export function isFontSizeValue(value) {
-  return typeof value === "string" && FONT_SIZE_VALUES.includes(value);
+    return typeof value === "string" && FONT_SIZE_VALUES.includes(value);
 }
 export function readFontSize(key, context = "readFontSize") {
-  return readString(key, FONT_SIZE_VALUES, DEFAULT_FONT_SIZE, context);
+    return readString(key, FONT_SIZE_VALUES, DEFAULT_FONT_SIZE, context);
 }
 // =============================================================================
 // JSON payloads
@@ -267,14 +335,16 @@ export function readFontSize(key, context = "readFontSize") {
  * Prefer this for anything stored with JSON.stringify.
  */
 export function readJsonSafe(key, context = "readJsonSafe") {
-  const raw = readRaw(key);
-  if (raw === null) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    reject(context, key, "stored value is not valid JSON");
-    return null;
-  }
+    const raw = readRaw(key);
+    if (raw === null)
+        return null;
+    try {
+        return JSON.parse(raw);
+    }
+    catch {
+        reject(context, key, "stored value is not valid JSON");
+        return null;
+    }
 }
 /**
  * Parse a JSON string that is already in hand (as opposed to stored under a key).
@@ -283,35 +353,40 @@ export function readJsonSafe(key, context = "readJsonSafe") {
  * readJsonSafe with the string as if it were a key silently returns null.
  */
 export function parseJsonString(raw) {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
+    try {
+        return JSON.parse(raw);
+    }
+    catch {
+        return null;
+    }
 }
 /** Store a value as JSON. Returns false when the value cannot be serialised. */
 export function writeJsonSafe(key, value) {
-  if (typeof window === "undefined") return false;
-  let payload;
-  try {
-    payload = JSON.stringify(value);
-  } catch {
-    return false;
-  }
-  if (payload === undefined) return false;
-  try {
-    window.localStorage.setItem(key, payload);
-    return true;
-  } catch {
-    return false;
-  }
+    if (typeof window === "undefined")
+        return false;
+    let payload;
+    try {
+        payload = JSON.stringify(value);
+    }
+    catch {
+        return false;
+    }
+    if (payload === undefined)
+        return false;
+    try {
+        window.localStorage.setItem(key, payload);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 // =============================================================================
 // Storage hygiene helpers
 // =============================================================================
 /** True for keys this app owns, so a helper can never wipe someone else's data. */
 export function isOwnStorageKey(key) {
-  return key.startsWith(STORAGE_PREFIX);
+    return key.startsWith(STORAGE_PREFIX);
 }
 /**
  * Delete a value only if the current value matches `expected`. Used where a
@@ -319,12 +394,15 @@ export function isOwnStorageKey(key) {
  * newer version of the app.
  */
 export function removeIfMatches(key, expected) {
-  if (!isOwnStorageKey(key)) return false;
-  if (readRaw(key) !== expected) return false;
-  try {
-    window.localStorage.removeItem(key);
-    return true;
-  } catch {
-    return false;
-  }
+    if (!isOwnStorageKey(key))
+        return false;
+    if (readRaw(key) !== expected)
+        return false;
+    try {
+        window.localStorage.removeItem(key);
+        return true;
+    }
+    catch {
+        return false;
+    }
 }

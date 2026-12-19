@@ -2,191 +2,376 @@
 import { logError } from "./errorHandling.mjs";
 import { getAppOrigin } from "./constants.mjs";
 export const ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE = [
-  {
-    id: "small_root_beer_tier",
-    name: "Small Root Beer",
-    price: 1.0,
-    displayPrice: "$1.00",
-    durationDays: null,
-    adFreeForever: false,
-    bonus: {
-      customBackgrounds: 2,
-      aiBackgrounds: 2,
-      noAdsForever: false,
-      label: "2 Wallpaper Slots (Ads remain active)",
+    {
+        id: "small_root_beer_tier",
+        name: "Small Root Beer",
+        price: 1.0,
+        displayPrice: "$1.00",
+        durationDays: null,
+        adFreeForever: false,
+        bonus: {
+            customBackgrounds: 3,
+            aiBackgrounds: 2,
+            noAdsForever: false,
+            label: "3 Wallpaper Slots (Ads remain active)",
+        },
+        tagline: "3 slots, ads still on",
+        badge: "🍺",
+        productId: "tier_small_root_beer",
+        perks: {
+            backgrounds: "3 Custom Wallpaper Slots",
+            aiGenerations: "2 AI Generations",
+            adFree: "Ads remain active",
+            celebration: "Small Root Beer Badge",
+        },
     },
-    tagline: "2 slots, ads still on",
-    badge: "🍺",
-    productId: "tier_small_root_beer",
-    perks: {
-      backgrounds: "2 Custom Wallpaper Slots",
-      aiGenerations: "2 AI Generations",
-      adFree: "Ads remain active",
-      celebration: "Small Root Beer Badge",
+    {
+        id: "medium_root_beer_tier",
+        name: "Medium Root Beer",
+        price: 3.0,
+        displayPrice: "$3.00",
+        durationDays: 30,
+        adFreeForever: false,
+        bonus: {
+            customBackgrounds: 6,
+            aiBackgrounds: 4,
+            noAdsForever: false,
+            label: "6 Wallpaper Slots + 30 Days Ad-Free",
+        },
+        tagline: "6 slots, ads off for 30 days",
+        badge: "🍺🍺",
+        productId: "tier_medium_root_beer",
+        perks: {
+            backgrounds: "6 Custom Wallpaper Slots",
+            aiGenerations: "4 AI Generations",
+            adFree: "Ad-free for 30 days",
+            celebration: "Medium Root Beer Badge",
+        },
     },
-  },
-  {
-    id: "medium_root_beer_tier",
-    name: "Medium Root Beer",
-    price: 3.0,
-    displayPrice: "$3.00",
-    durationDays: 30,
-    adFreeForever: false,
-    bonus: {
-      customBackgrounds: 4,
-      aiBackgrounds: 4,
-      noAdsForever: false,
-      label: "4 Wallpaper Slots + 30 Days Ad-Free",
+    {
+        id: "large_root_beer_tier",
+        name: "Large Root Beer",
+        price: 5.0,
+        displayPrice: "$5.00",
+        durationDays: 365,
+        adFreeForever: false,
+        bonus: {
+            customBackgrounds: 10,
+            aiBackgrounds: 6,
+            noAdsForever: false,
+            label: "10 Wallpaper Slots + 365 Days Ad-Free",
+        },
+        tagline: "10 slots, ads off for 365 days",
+        badge: "🍺🍺🍺",
+        productId: "tier_large_root_beer",
+        perks: {
+            backgrounds: "10 Custom Wallpaper Slots",
+            aiGenerations: "6 AI Generations",
+            adFree: "Ad-free for 365 days",
+            celebration: "Large Root Beer Badge",
+        },
     },
-    tagline: "4 slots, ads off for 30 days",
-    badge: "🍺🍺",
-    productId: "tier_medium_root_beer",
-    perks: {
-      backgrounds: "4 Custom Wallpaper Slots",
-      aiGenerations: "4 AI Generations",
-      adFree: "Ad-free for 30 days",
-      celebration: "Medium Root Beer Badge",
+    {
+        id: "party_pack_root_beer_tier",
+        name: "Party Pack Root Beer",
+        price: 10.0,
+        displayPrice: "$10.00",
+        durationDays: null,
+        adFreeForever: true,
+        bonus: {
+            customBackgrounds: 999999,
+            aiBackgrounds: 999999,
+            noAdsForever: true,
+            label: "Unlimited Wallpaper Slots + Ad-Free Forever",
+        },
+        tagline: "Unlimited slots, ads off forever",
+        badge: "🎉🍺",
+        productId: "tier_party_pack_root_beer",
+        perks: {
+            backgrounds: "Unlimited Wallpaper Slots",
+            aiGenerations: "Unlimited AI Generations",
+            adFree: "Ad-free forever",
+            celebration: "Party Pack Supporter Badge",
+        },
     },
-  },
-  {
-    id: "large_root_beer_tier",
-    name: "Large Root Beer",
-    price: 5.0,
-    displayPrice: "$5.00",
-    durationDays: 365,
-    adFreeForever: false,
-    bonus: {
-      customBackgrounds: 6,
-      aiBackgrounds: 6,
-      noAdsForever: false,
-      label: "6 Wallpaper Slots + 365 Days Ad-Free",
-    },
-    tagline: "6 slots, ads off for 365 days",
-    badge: "🍺🍺🍺",
-    productId: "tier_large_root_beer",
-    perks: {
-      backgrounds: "6 Custom Wallpaper Slots",
-      aiGenerations: "6 AI Generations",
-      adFree: "Ad-free for 365 days",
-      celebration: "Large Root Beer Badge",
-    },
-  },
-  {
-    id: "party_pack_root_beer_tier",
-    name: "Party Pack Root Beer",
-    price: 10.0,
-    displayPrice: "$10.00",
-    durationDays: null,
-    adFreeForever: true,
-    bonus: {
-      customBackgrounds: 999999,
-      aiBackgrounds: 999999,
-      noAdsForever: true,
-      label: "Unlimited Wallpaper Slots + Ad-Free Forever",
-    },
-    tagline: "Unlimited slots, ads off forever",
-    badge: "🎉🍺",
-    productId: "tier_party_pack_root_beer",
-    perks: {
-      backgrounds: "Unlimited Wallpaper Slots",
-      aiGenerations: "Unlimited AI Generations",
-      adFree: "Ad-free forever",
-      celebration: "Party Pack Supporter Badge",
-    },
-  },
 ];
 export const ROOT_BEER_TIERS = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE;
+/**
+ * i18n key suffix for a tier id: "small_root_beer_tier" -> "small".
+ *
+ * E2 remainder (2026-12-15): tier names, taglines, bonus labels, perk lines and
+ * ad-free descriptions used to be plain English data rendered directly, so 28
+ * on-screen strings stayed English in all 13 non-English locales. They are now
+ * looked up as `tier_name_small`, `tier_tagline_party_pack`, etc. This helper is
+ * the single place that maps an id to that suffix, so a component cannot invent a
+ * slightly different key and miss the translation.
+ *
+ * Returns null for an unknown id — callers must then fall back to the English
+ * data field rather than guessing a tier.
+ */
+export function tierKeySuffix(tierId) {
+    switch (tierId) {
+        case "small_root_beer_tier":
+            return "small";
+        case "medium_root_beer_tier":
+            return "medium";
+        case "large_root_beer_tier":
+            return "large";
+        case "party_pack_root_beer_tier":
+            return "party_pack";
+        default:
+            return null;
+    }
+}
 export const TIER_PAYMENT_CONFIG = {
-  small_root_beer_tier: {
-    id: "small_root_beer_tier",
-    name: "Small Root Beer",
-    amount: 1.0,
-    displayPrice: "$1.00",
-    slots: 2,
-    adFree: false,
-    adFreeDays: 0,
-    adFreeDesc: "Ads remain active",
-    plan: "tier_small",
-    bmacExtraUrl: "https://buymeacoffee.com/rod1974b/e/small-root-beer",
-  },
-  medium_root_beer_tier: {
-    id: "medium_root_beer_tier",
-    name: "Medium Root Beer",
-    amount: 3.0,
-    displayPrice: "$3.00",
-    slots: 4,
-    adFree: true,
-    adFreeDays: 30,
-    adFreeDesc: "Ads off for 30 days",
-    plan: "tier_medium",
-    bmacExtraUrl: "https://buymeacoffee.com/rod1974b/e/medium-root-beer",
-  },
-  large_root_beer_tier: {
-    id: "large_root_beer_tier",
-    name: "Large Root Beer",
-    amount: 5.0,
-    displayPrice: "$5.00",
-    slots: 6,
-    adFree: true,
-    adFreeDays: 365,
-    adFreeDesc: "Ads off for 365 days",
-    plan: "tier_large",
-    bmacExtraUrl: "https://buymeacoffee.com/rod1974b/e/large-root-beer",
-  },
-  party_pack_root_beer_tier: {
-    id: "party_pack_root_beer_tier",
-    name: "Party Pack Root Beer",
-    amount: 10.0,
-    displayPrice: "$10.00",
-    slots: "Unlimited",
-    adFree: true,
-    adFreeDays: null,
-    adFreeDesc: "Ads off forever",
-    plan: "tier_party_pack",
-    bmacExtraUrl: "https://buymeacoffee.com/rod1974b/e/party-pack-root-beer",
-  },
+    small_root_beer_tier: {
+        id: "small_root_beer_tier",
+        name: "Small Root Beer",
+        amount: 1.0,
+        displayPrice: "$1.00",
+        slots: 3,
+        adFree: false,
+        adFreeDays: 0,
+        adFreeDesc: "Ads remain active",
+        plan: "tier_small",
+        bmacExtraUrl: "https://buymeacoffee.com/rod1974b/?extra=small-root-beer",
+    },
+    medium_root_beer_tier: {
+        id: "medium_root_beer_tier",
+        name: "Medium Root Beer",
+        amount: 3.0,
+        displayPrice: "$3.00",
+        slots: 6,
+        adFree: true,
+        adFreeDays: 30,
+        adFreeDesc: "Ads off for 30 days",
+        plan: "tier_medium",
+        bmacExtraUrl: "https://buymeacoffee.com/rod1974b/?extra=medium-root-beer",
+    },
+    large_root_beer_tier: {
+        id: "large_root_beer_tier",
+        name: "Large Root Beer",
+        amount: 5.0,
+        displayPrice: "$5.00",
+        slots: 10,
+        adFree: true,
+        adFreeDays: 365,
+        adFreeDesc: "Ads off for 365 days",
+        plan: "tier_large",
+        bmacExtraUrl: "https://buymeacoffee.com/rod1974b/?extra=large-root-beer",
+    },
+    party_pack_root_beer_tier: {
+        id: "party_pack_root_beer_tier",
+        name: "Party Pack Root Beer",
+        amount: 10.0,
+        displayPrice: "$10.00",
+        slots: "Unlimited",
+        adFree: true,
+        adFreeDays: null,
+        adFreeDesc: "Ads off forever",
+        plan: "tier_party_pack",
+        bmacExtraUrl: "https://buymeacoffee.com/rod1974b/?extra=party-pack-root-beer",
+    },
 };
 export const TIER_ORDER = [
-  "small_root_beer_tier",
-  "medium_root_beer_tier",
-  "large_root_beer_tier",
-  "party_pack_root_beer_tier",
+    "small_root_beer_tier",
+    "medium_root_beer_tier",
+    "large_root_beer_tier",
+    "party_pack_root_beer_tier",
 ];
 export const STORAGE_KEYS = {
-  PRO_TIER: "weather:pro_tier",
-  PRO_SLOTS: "weather:pro_slots",
-  PRO_ADFREE: "weather:pro_adfree",
-  PRO_TIER_ID: "weather:pro_tier_id",
-  PRO_UNTIL: "weather:pro_until",
-  ADFREE: "weather:adfree",
-  THANKYOU_BG_PREFIX: "weather:thankyou_bg:",
-  MONETIZATION_PREFIX: "weather:monetization:",
-  PENDING_DONATION_TIER: "weather:pending_donation_tier",
-  GALLERY_AD_BONUS_TIME: "weather:gallery-ad-bonus-time",
+    PRO_TIER: "weather:pro_tier",
+    PRO_SLOTS: "weather:pro_slots",
+    PRO_ADFREE: "weather:pro_adfree",
+    PRO_TIER_ID: "weather:pro_tier_id",
+    PRO_UNTIL: "weather:pro_until",
+    ADFREE: "weather:adfree",
+    THANKYOU_BG_PREFIX: "weather:thankyou_bg:",
+    MONETIZATION_PREFIX: "weather:monetization:",
+    PENDING_DONATION_TIER: "weather:pending_donation_tier",
+    /** E1: local, tamper-evident-ish ledger of every granted tier (see recordDonationReceipt). */
+    DONATION_RECEIPTS: "weather:donation_receipts",
+    PENDING_DONATION_OPENED_AT: "weather:pending_donation_opened_at",
+    GALLERY_AD_BONUS_TIME: "weather:gallery-ad-bonus-time",
+    /**
+     * Per-slot 24h ad grants. JSON map { "1": epochMs, "2": epochMs } — slot indexes
+     * (0-based) to the time the rewarded ad for that slot was completed. Slots 2 and
+     * 3 (indexes 1 and 2) each have their OWN timer: watching one ad unlocks that
+     * one slot for 24 hours, not both.
+     */
+    GALLERY_AD_SLOT_BONUS: "weather:gallery-ad-slot-bonus",
 };
+/** Slot indexes (0-based) unlockable by a rewarded ad for 24 hours. */
+export const AD_UNLOCKABLE_SLOT_INDEXES = [1, 2];
+/** The 10-slot ladder the Gallery advertises (see slotLayout.ts MAX_SLOTS). */
+export const TIER_SLOT_LADDER = { small: 3, medium: 6, large: 10 };
+/**
+ * THE slot authority: tier id -> slot count, derived from TIER_SLOT_LADDER.
+ *
+ * WHY THIS IS A FUNCTION AND NOT A READ. Slot counts used to be written to
+ * `weather:pro_slots` and then recomputed by `proStatus.ts` from whether the tier
+ * name happened to contain "small"/"medium"/"large". That is two sources of truth,
+ * and the second one won while the first was still being written - so a stored value
+ * was decoration, and a string like `weather:pro_tier_id = "not_a_real_tier_large"`
+ * granted 10 slots to somebody who never bought anything. Everything that needs a
+ * slot count now asks this function, and it only ever answers for a tier id that
+ * actually exists in TIER_PAYMENT_CONFIG. Party Pack is unlimited by definition, so
+ * it is not in the ladder.
+ *
+ * Returns null for anything unresolvable - callers must treat null as "no paid
+ * entitlement", not as a default tier.
+ */
+export function slotsForTierId(tierId) {
+    const id = resolveTierId(tierId ?? undefined);
+    if (!id)
+        return null;
+    if (id === "small_root_beer_tier")
+        return TIER_SLOT_LADDER.small;
+    if (id === "medium_root_beer_tier")
+        return TIER_SLOT_LADDER.medium;
+    if (id === "large_root_beer_tier")
+        return TIER_SLOT_LADDER.large;
+    if (id === "party_pack_root_beer_tier")
+        return "Unlimited";
+    return null;
+}
+/**
+ * Which tier this device actually holds, resolved to a real tier id.
+ *
+ * Reads, in order: the id written at grant time, the tier NAME (so installs that
+ * predate `weather:pro_tier_id` still resolve - "Small Root Beer" matches
+ * `small_root_beer_tier`), then the per-tier `weather:monetization:*` flags.
+ *
+ * The old reader accepted a tier name as proof of entitlement without ever
+ * resolving it. Now a name that does not match a real tier resolves to null, which
+ * is what makes "any string containing 'large' gets 10 slots" impossible.
+ */
+export function getGrantedTierId() {
+    if (typeof window === "undefined")
+        return null;
+    try {
+        const storedId = localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID);
+        const byId = resolveTierId(storedId);
+        if (byId)
+            return byId;
+        const byName = resolveTierId(localStorage.getItem(STORAGE_KEYS.PRO_TIER));
+        if (byName)
+            return byName;
+        return getPaidTier();
+    }
+    catch {
+        return null;
+    }
+}
+/** Slot count for whatever tier this device holds. Null means no paid entitlement. */
+export function getGrantedSlotCount() {
+    return slotsForTierId(getGrantedTierId());
+}
+/** Read the per-slot ad-grant map. Returns only grants still inside their 24 hours. */
+export function getActiveAdSlotGrants() {
+    if (typeof window === "undefined")
+        return {};
+    try {
+        const raw = localStorage.getItem(STORAGE_KEYS.GALLERY_AD_SLOT_BONUS);
+        if (!raw)
+            return {};
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+            return {};
+        const now = Date.now();
+        const out = {};
+        for (const [k, v] of Object.entries(parsed)) {
+            const idx = Number(k);
+            if (!Number.isInteger(idx) || idx < 0 || typeof v !== "number" || !Number.isFinite(v)) {
+                continue;
+            }
+            if (now - v < 24 * 60 * 60 * 1000)
+                out[idx] = v;
+        }
+        return out;
+    }
+    catch {
+        return {};
+    }
+}
+/** Record a completed rewarded ad for one slot (0-based index). Returns the map written. */
+export function grantAdSlotBonus(slotIndex) {
+    const current = getActiveAdSlotGrants();
+    if (typeof window === "undefined")
+        return current;
+    if (!AD_UNLOCKABLE_SLOT_INDEXES.includes(slotIndex))
+        return current;
+    current[slotIndex] = Date.now();
+    try {
+        localStorage.setItem(STORAGE_KEYS.GALLERY_AD_SLOT_BONUS, JSON.stringify(current));
+        window.dispatchEvent(new CustomEvent("weather:ad-slot-bonus", {
+            detail: { slotIndex, timestamp: Date.now() },
+        }));
+    }
+    catch {
+        /* storage full or blocked: the in-memory map still covers this session */
+    }
+    return current;
+}
+/** Has this specific slot (0-based index) been unlocked by a rewarded ad within 24 hours? */
+export function isAdSlotUnlocked(slotIndex) {
+    return slotIndex in getActiveAdSlotGrants();
+}
 export function isValidTierId(id) {
-  if (typeof id !== "string") return false;
-  return Boolean(TIER_PAYMENT_CONFIG[id]);
+    if (typeof id !== "string")
+        return false;
+    return Boolean(TIER_PAYMENT_CONFIG[id]);
 }
 export function getTierById(tierId) {
-  return ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((t) => t.id === tierId);
+    return ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((t) => t.id === tierId);
 }
+/**
+ * Turn whatever a payment provider put in the return URL into a real tier id.
+ *
+ * Accepts, in order: an exact tier id, the productId, and — since the 2026-12-13
+ * checkout URLs use `?extra=small-root-beer` — hyphenated/underscored slugs and
+ * PayPal's `item_number=tier_small`. Slugs are matched on their alphanumeric
+ * content only, so `small-root-beer`, `small_root_beer` and `smallrootbeer` all
+ * resolve. Anything that does not match returns null: a return URL can never
+ * invent a tier that is not in TIER_PAYMENT_CONFIG.
+ */
 export function resolveTierId(raw) {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (isValidTierId(trimmed)) return trimmed;
-  const lower = trimmed.toLowerCase();
-  for (const tier of ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE) {
-    if (tier.id.toLowerCase() === lower || tier.productId.toLowerCase() === lower) {
-      return tier.id;
+    if (!raw)
+        return null;
+    const trimmed = raw.trim();
+    if (isValidTierId(trimmed))
+        return trimmed;
+    const lower = trimmed.toLowerCase();
+    // "small-root-beer" / "tier_small" / "tier_large_root_beer" -> "smallrootbeer" / "tiersmall"
+    const squashed = lower.replace(/[^a-z0-9]/g, "");
+    for (const tier of ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE) {
+        if (tier.id.toLowerCase() === lower || tier.productId.toLowerCase() === lower) {
+            return tier.id;
+        }
+        const idSquashed = tier.id.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const productSquashed = tier.productId.toLowerCase().replace(/[^a-z0-9]/g, "");
+        // A slug must equal one of them outright, or be a unique prefix of exactly one
+        // ("tier_small" is a prefix of "tiersmall" but of nothing else). Prefix matching
+        // is only accepted when it is unambiguous, so "tier" alone cannot pick a tier.
+        if (squashed === idSquashed || squashed === productSquashed) {
+            return tier.id;
+        }
     }
-  }
-  return null;
+    const prefixMatches = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.filter((tier) => {
+        const idSquashed = tier.id.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const productSquashed = tier.productId.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return (squashed.length >= 4 &&
+            (idSquashed.startsWith(squashed) || productSquashed.startsWith(squashed)));
+    });
+    if (prefixMatches.length !== 1)
+        return null;
+    const onlyMatch = prefixMatches[0];
+    return onlyMatch ? onlyMatch.id : null;
 }
 export const DONATION_CONFIG = {
-  payPalBusinessEmail: "rod1974b@gmail.com",
-  payPalRecipient: "rod1974b",
-  buyMeACoffeePage: "https://buymeacoffee.com/rod1974b",
+    payPalBusinessEmail: "rod1974b@gmail.com",
+    payPalRecipient: "rod1974b",
+    buyMeACoffeePage: "https://buymeacoffee.com/rod1974b",
 };
 /**
  * Returns origin or fallback production origin
@@ -199,106 +384,146 @@ const getAppOriginLocal = getAppOrigin;
  * Constructs Buy Me A Coffee URL for the tier with ?tier={tierId} attached
  */
 export function getBuyMeACoffeeUrl(tierId) {
-  const cfg = TIER_PAYMENT_CONFIG[tierId];
-  if (!cfg) return DONATION_CONFIG.buyMeACoffeePage;
-  const baseUrl = cfg.bmacExtraUrl || DONATION_CONFIG.buyMeACoffeePage;
-  const separator = baseUrl.includes("?") ? "&" : "?";
-  return `${baseUrl}${separator}tier=${encodeURIComponent(tierId)}`;
+    const cfg = TIER_PAYMENT_CONFIG[tierId];
+    if (!cfg)
+        return DONATION_CONFIG.buyMeACoffeePage;
+    const baseUrl = cfg.bmacExtraUrl || DONATION_CONFIG.buyMeACoffeePage;
+    const separator = baseUrl.includes("?") ? "&" : "?";
+    return `${baseUrl}${separator}tier=${encodeURIComponent(tierId)}`;
 }
 /**
  * Constructs PayPal Standard payment URL with amount, custom=tierId, and return URL ?tier=tierId&paid=true
  */
 export function getPayPalUrl(tierId) {
-  const cfg = TIER_PAYMENT_CONFIG[tierId];
-  if (!cfg) {
-    return `https://www.paypal.com/paypalme/${DONATION_CONFIG.payPalRecipient}/10`;
-  }
-  const appOrigin = getAppOriginLocal();
-  const returnUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&paid=true`;
-  const cancelUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&cancelled=true`;
-  const params = new URLSearchParams({
-    cmd: "_xclick",
-    business: DONATION_CONFIG.payPalBusinessEmail,
-    item_name: `My Weather Pal - ${cfg.name}`,
-    item_number: cfg.plan,
-    amount: cfg.amount.toFixed(2),
-    currency_code: "USD",
-    no_shipping: "1",
-    no_note: "1",
-    custom: tierId,
-    return: returnUrl,
-    cancel_return: cancelUrl,
-    rm: "2",
-  });
-  return `https://www.paypal.com/cgi-bin/webscr?${params.toString()}`;
+    const cfg = TIER_PAYMENT_CONFIG[tierId];
+    if (!cfg) {
+        return `https://www.paypal.com/paypalme/${DONATION_CONFIG.payPalRecipient}/10`;
+    }
+    const appOrigin = getAppOriginLocal();
+    const returnUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&paid=true`;
+    const cancelUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&cancelled=true`;
+    const params = new URLSearchParams({
+        cmd: "_xclick",
+        business: DONATION_CONFIG.payPalBusinessEmail,
+        item_name: `My Weather Pal - ${cfg.name}`,
+        item_number: cfg.plan,
+        amount: cfg.amount.toFixed(2),
+        currency_code: "USD",
+        no_shipping: "1",
+        no_note: "1",
+        custom: tierId,
+        return: returnUrl,
+        cancel_return: cancelUrl,
+        rm: "2",
+    });
+    return `https://www.paypal.com/cgi-bin/webscr?${params.toString()}`;
 }
 export const getDonationUrl = (tierId, provider) => {
-  if (provider === "buymeacoffee") {
+    if (provider === "buymeacoffee") {
+        return getBuyMeACoffeeUrl(tierId);
+    }
+    if (provider === "paypal") {
+        return getPayPalUrl(tierId);
+    }
     return getBuyMeACoffeeUrl(tierId);
-  }
-  if (provider === "paypal") {
-    return getPayPalUrl(tierId);
-  }
-  return getBuyMeACoffeeUrl(tierId);
 };
-export const setPendingDonationTier = (tierId) => {
-  if (typeof window === "undefined") return false;
-  try {
-    localStorage.setItem(STORAGE_KEYS.PENDING_DONATION_TIER, tierId);
-    return true;
-  } catch {
-    return false;
-  }
+/**
+ * Remembers which tier the user was about to pay for, so a return URL can be
+ * checked against it. `checkoutOpened` additionally records WHEN a real
+ * checkout tab was opened, which is what lets the "I Contributed" prompt be
+ * restored after the page reloads without letting a plain focus event create
+ * one (see components/PaymentModal.tsx).
+ */
+export const setPendingDonationTier = (tierId, checkoutOpened = false) => {
+    if (typeof window === "undefined")
+        return false;
+    try {
+        localStorage.setItem(STORAGE_KEYS.PENDING_DONATION_TIER, tierId);
+        if (checkoutOpened) {
+            localStorage.setItem(STORAGE_KEYS.PENDING_DONATION_OPENED_AT, String(Date.now()));
+        }
+        return true;
+    }
+    catch {
+        return false;
+    }
+};
+/** Epoch ms of the last real checkout open for the pending tier, or null. */
+export const getPendingDonationOpenedAt = () => {
+    if (typeof window === "undefined")
+        return null;
+    try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PENDING_DONATION_OPENED_AT);
+        if (!raw)
+            return null;
+        const ts = Number(raw);
+        if (!Number.isFinite(ts) || ts <= 0 || ts > Date.now())
+            return null;
+        return ts;
+    }
+    catch {
+        return null;
+    }
 };
 export const getPendingDonationTier = () => {
-  if (typeof window === "undefined") return null;
-  try {
-    return localStorage.getItem(STORAGE_KEYS.PENDING_DONATION_TIER);
-  } catch {
-    return null;
-  }
+    if (typeof window === "undefined")
+        return null;
+    try {
+        return localStorage.getItem(STORAGE_KEYS.PENDING_DONATION_TIER);
+    }
+    catch {
+        return null;
+    }
 };
 export const clearPendingDonationTier = () => {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(STORAGE_KEYS.PENDING_DONATION_TIER);
-  } catch {
-    /* intentionally ignored */
-  }
+    if (typeof window === "undefined")
+        return;
+    try {
+        localStorage.removeItem(STORAGE_KEYS.PENDING_DONATION_OPENED_AT);
+        localStorage.removeItem(STORAGE_KEYS.PENDING_DONATION_TIER);
+    }
+    catch {
+        /* intentionally ignored */
+    }
 };
 export const isThankYouBackgroundUnlocked = (tierId) => {
-  if (typeof window === "undefined") return false;
-  try {
-    return localStorage.getItem(`${STORAGE_KEYS.THANKYOU_BG_PREFIX}${tierId}`) === "true";
-  } catch {
-    return false;
-  }
+    if (typeof window === "undefined")
+        return false;
+    try {
+        return localStorage.getItem(`${STORAGE_KEYS.THANKYOU_BG_PREFIX}${tierId}`) === "true";
+    }
+    catch {
+        return false;
+    }
 };
 export const getAllUnlockedThankYouBackgrounds = () => {
-  if (typeof window === "undefined") return [];
-  try {
-    return ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.filter((tier) =>
-      isThankYouBackgroundUnlocked(tier.id),
-    ).map((tier) => tier.id);
-  } catch {
-    return [];
-  }
+    if (typeof window === "undefined")
+        return [];
+    try {
+        return ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.filter((tier) => isThankYouBackgroundUnlocked(tier.id)).map((tier) => tier.id);
+    }
+    catch {
+        return [];
+    }
 };
 export const getPaidTier = () => {
-  if (typeof window === "undefined") return null;
-  try {
-    const directTier = localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID);
-    if (directTier && isValidTierId(directTier)) return directTier;
-    for (let i = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1; i >= 0; i--) {
-      const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[i];
-      if (localStorage.getItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${tier.id}`) === "true") {
-        return tier.id;
-      }
+    if (typeof window === "undefined")
+        return null;
+    try {
+        const directTier = localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID);
+        if (directTier && isValidTierId(directTier))
+            return directTier;
+        for (let i = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1; i >= 0; i--) {
+            const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[i];
+            if (localStorage.getItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${tier.id}`) === "true") {
+                return tier.id;
+            }
+        }
+        return null;
     }
-    return null;
-  } catch {
-    return null;
-  }
+    catch {
+        return null;
+    }
 };
 /**
  * Parse the `weather:pro_until` value into an absolute timestamp.
@@ -316,34 +541,39 @@ export const getPaidTier = () => {
  * because isAdFreeActive() no longer treats a missing expiry as "ads off".
  */
 export const parseUntilValue = (raw) => {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  // Epoch milliseconds, as written by unlockTierDirectly().
-  if (/^\d+$/.test(trimmed)) {
-    const ms = Number(trimmed);
-    return Number.isSafeInteger(ms) ? ms : null;
-  }
-  // ISO calendar date or date-time, as written by claimPromoCode().
-  // A bare "YYYY-MM-DD" is read as UTC midnight; callers that mean "through the
-  // end of that day" use toEndOfDayUtc() below so a code does not die 07:00 too
-  // early for an Asia/Bangkok user.
-  const parsed = Date.parse(trimmed);
-  return Number.isNaN(parsed) ? null : parsed;
+    if (!raw)
+        return null;
+    const trimmed = raw.trim();
+    if (!trimmed)
+        return null;
+    // Epoch milliseconds, as written by unlockTierDirectly().
+    if (/^\d+$/.test(trimmed)) {
+        const ms = Number(trimmed);
+        return Number.isSafeInteger(ms) ? ms : null;
+    }
+    // ISO calendar date or date-time, as written by claimPromoCode().
+    // A bare "YYYY-MM-DD" is read as UTC midnight; callers that mean "through the
+    // end of that day" use toEndOfDayUtc() below so a code does not die 07:00 too
+    // early for an Asia/Bangkok user.
+    const parsed = Date.parse(trimmed);
+    return Number.isNaN(parsed) ? null : parsed;
 };
 /** End of the given UTC calendar day, as an absolute timestamp. */
 export const toEndOfDayUtc = (calendarDate) => {
-  const parsed = Date.parse(calendarDate);
-  if (Number.isNaN(parsed)) return NaN;
-  return parsed + 24 * 60 * 60 * 1000 - 1;
+    const parsed = Date.parse(calendarDate);
+    if (Number.isNaN(parsed))
+        return NaN;
+    return parsed + 24 * 60 * 60 * 1000 - 1;
 };
 export const getPaidTierExpiry = () => {
-  if (typeof window === "undefined") return null;
-  try {
-    return parseUntilValue(localStorage.getItem(STORAGE_KEYS.PRO_UNTIL));
-  } catch {
-    return null;
-  }
+    if (typeof window === "undefined")
+        return null;
+    try {
+        return parseUntilValue(localStorage.getItem(STORAGE_KEYS.PRO_UNTIL));
+    }
+    catch {
+        return null;
+    }
 };
 /**
  * Is the paid ad-free period still running?
@@ -358,139 +588,257 @@ export const getPaidTierExpiry = () => {
  * proStatus.ts, which reads the same keys - cannot still see the old grant.
  */
 export const isAdFreeActive = () => {
-  if (typeof window === "undefined") return false;
-  try {
-    const expiry = getPaidTierExpiry();
-    if (expiry !== null) {
-      if (expiry > Date.now()) return true;
-      // Past its end date: revoke the stored flags so no other reader can honour
-      // an expired grant.
-      localStorage.setItem(STORAGE_KEYS.ADFREE, "false");
-      localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "false");
-      localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
-      return false;
+    if (typeof window === "undefined")
+        return false;
+    try {
+        const expiry = getPaidTierExpiry();
+        if (expiry !== null) {
+            if (expiry > Date.now())
+                return true;
+            // Past its end date: revoke the stored flags so no other reader can honour
+            // an expired grant.
+            localStorage.setItem(STORAGE_KEYS.ADFREE, "false");
+            localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "false");
+            localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
+            return false;
+        }
+        // No expiry recorded at all -> the grant was lifetime (Party Pack clears
+        // PRO_UNTIL on purpose).
+        return (localStorage.getItem(STORAGE_KEYS.ADFREE) === "true" ||
+            localStorage.getItem(STORAGE_KEYS.PRO_ADFREE) === "true");
     }
-    // No expiry recorded at all -> the grant was lifetime (Party Pack clears
-    // PRO_UNTIL on purpose).
-    return (
-      localStorage.getItem(STORAGE_KEYS.ADFREE) === "true" ||
-      localStorage.getItem(STORAGE_KEYS.PRO_ADFREE) === "true"
-    );
-  } catch {
-    return false;
-  }
+    catch {
+        return false;
+    }
 };
 /**
  * Directly unlocks a tier by setting package config in localStorage
  * and dispatching `weather:pro-unlocked`
  */
-export function unlockTierDirectly(tierId) {
-  if (typeof window === "undefined") return false;
-  const cfg = TIER_PAYMENT_CONFIG[tierId];
-  if (!cfg) return false;
-  try {
-    localStorage.setItem(STORAGE_KEYS.PRO_TIER, cfg.name);
-    localStorage.setItem(STORAGE_KEYS.PRO_TIER_ID, cfg.id);
-    localStorage.setItem(
-      STORAGE_KEYS.PRO_SLOTS,
-      cfg.slots === "Unlimited" ? "unlimited" : String(cfg.slots),
-    );
-    if (cfg.id === "small_root_beer_tier") {
-      localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "false");
-      localStorage.setItem(STORAGE_KEYS.ADFREE, "false");
-      localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
-    } else if (cfg.id === "medium_root_beer_tier") {
-      const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
-      localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "true");
-      localStorage.setItem(STORAGE_KEYS.ADFREE, "true");
-      localStorage.setItem(STORAGE_KEYS.PRO_UNTIL, String(expiry));
-    } else if (cfg.id === "large_root_beer_tier") {
-      const expiry = Date.now() + 365 * 24 * 60 * 60 * 1000;
-      localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "true");
-      localStorage.setItem(STORAGE_KEYS.ADFREE, "true");
-      localStorage.setItem(STORAGE_KEYS.PRO_UNTIL, String(expiry));
-    } else if (cfg.id === "party_pack_root_beer_tier") {
-      localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "true");
-      localStorage.setItem(STORAGE_KEYS.ADFREE, "true");
-      localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
+export function unlockTierDirectly(tierId, grant = { provider: "unknown", method: "self_reported" }) {
+    if (typeof window === "undefined")
+        return false;
+    const cfg = TIER_PAYMENT_CONFIG[tierId];
+    if (!cfg)
+        return false;
+    try {
+        // THE grant path. URL returns, the modal's "I Contributed" button and promo
+        // redemptions all run through this function, so the tier, the ad-free period
+        // and the receipt are written one way for every grant.
+        //
+        // 2026-12-14 promo round: promoCodes.ts used to have its own setItem block and
+        // never came here, so a promo unlock recorded no receipt at all. It calls this
+        // function now.
+        localStorage.setItem(STORAGE_KEYS.PRO_TIER, cfg.name);
+        localStorage.setItem(STORAGE_KEYS.PRO_TIER_ID, cfg.id);
+        // Written from the ladder, not from whatever the caller's record said, and read
+        // back through slotsForTierId() - see "the slot authority" above.
+        localStorage.setItem(STORAGE_KEYS.PRO_SLOTS, String(slotsForTierId(cfg.id) ?? cfg.slots));
+        // Stale lifetime flag from a previous Party Pack grant would otherwise keep a
+        // Medium/Small package looking ad-free forever.
+        localStorage.removeItem("weather:pro_lifetime");
+        if (cfg.id === "small_root_beer_tier") {
+            localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "false");
+            localStorage.setItem(STORAGE_KEYS.ADFREE, "false");
+            localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
+        }
+        else if (cfg.id === "medium_root_beer_tier") {
+            const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
+            localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "true");
+            localStorage.setItem(STORAGE_KEYS.ADFREE, "true");
+            localStorage.setItem(STORAGE_KEYS.PRO_UNTIL, String(expiry));
+        }
+        else if (cfg.id === "large_root_beer_tier") {
+            const expiry = Date.now() + 365 * 24 * 60 * 60 * 1000;
+            localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "true");
+            localStorage.setItem(STORAGE_KEYS.ADFREE, "true");
+            localStorage.setItem(STORAGE_KEYS.PRO_UNTIL, String(expiry));
+        }
+        else if (cfg.id === "party_pack_root_beer_tier") {
+            localStorage.setItem(STORAGE_KEYS.PRO_ADFREE, "true");
+            localStorage.setItem(STORAGE_KEYS.ADFREE, "true");
+            localStorage.setItem("weather:pro_lifetime", "true");
+            localStorage.removeItem(STORAGE_KEYS.PRO_UNTIL);
+        }
+        localStorage.setItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${cfg.id}`, "true");
+        saveThankYouBackgroundForever(cfg.id);
+        // E1: every granted tier is written to the local receipt ledger, together
+        // with how it was granted. `method` is the important field - "url_return"
+        // means the provider's own redirect carried the paid flag, "self_reported"
+        // means the user pressed the confirm button in the modal, and "promo_code"
+        // means a voucher was redeemed (claimPromoCode in promoCodes.ts).
+        recordDonationReceipt(cfg.id, grant.provider ?? "unknown", grant.method ?? "self_reported");
+        window.dispatchEvent(new CustomEvent("weather:pro-unlocked", {
+            detail: {
+                tierId: cfg.id,
+                tierName: cfg.name,
+                slots: cfg.slots,
+                adFree: cfg.adFree,
+                unlockedAt: Date.now(),
+            },
+        }));
+        return true;
     }
-    localStorage.setItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${cfg.id}`, "true");
-    saveThankYouBackgroundForever(cfg.id);
-    window.dispatchEvent(
-      new CustomEvent("weather:pro-unlocked", {
-        detail: {
-          tierId: cfg.id,
-          tierName: cfg.name,
-          slots: cfg.slots,
-          adFree: cfg.adFree,
-          unlockedAt: Date.now(),
-        },
-      }),
-    );
-    return true;
-  } catch (err) {
-    logError("monetization:unlockTierDirectly", err);
-    return false;
-  }
+    catch (err) {
+        logError("monetization:unlockTierDirectly", err);
+        return false;
+    }
+}
+/**
+ * E1 (2026-12-13) — local receipt ledger.
+ *
+ * WHY. Buy Me a Coffee has no payment-verification API, so this app cannot
+ * confirm a contribution from the provider side; the grant has always come
+ * either from `?paid=true` on the return URL or from the user pressing
+ * "I Contributed". The user's choice for this round was to keep that honour
+ * system but make it honest and auditable: every grant is now recorded with
+ * the tier, the provider used, how it was granted, and when. That means a
+ * supporter can be checked against their BMAC/PayPal history, and a support
+ * request has something concrete to quote. It also feeds the modal's
+ * "awaiting confirmation" line.
+ *
+ * This is a LOCAL record only. It is not proof of payment and is never sent
+ * anywhere. Promo codes are still verified by hash (see promoCodes.ts), but since
+ * 2026-12-14 the grant itself goes through unlockTierDirectly, so a redemption
+ * appears in this ledger with method "promo_code" like any other grant.
+ */
+export const DONATION_PROVIDERS = [
+    "buymeacoffee",
+    "paypal",
+    "googlepay",
+    "googleplay",
+    "promo",
+    "unknown",
+];
+export const DONATION_METHODS = ["url_return", "self_reported", "promo_code"];
+const MAX_RECEIPTS = 20;
+function isValidDonationReceipt(value) {
+    if (typeof value !== "object" || value === null || Array.isArray(value))
+        return false;
+    // Partial<DonationReceipt> rather than Record<string, unknown>: with
+    // noPropertyAccessFromIndexSignature the dotted reads below would be errors.
+    const r = value;
+    if (!isValidTierId(r.tierId))
+        return false;
+    if (typeof r.provider !== "string" || !DONATION_PROVIDERS.includes(r.provider)) {
+        return false;
+    }
+    if (typeof r.method !== "string" || !DONATION_METHODS.includes(r.method)) {
+        return false;
+    }
+    // Must be a plausible epoch: after 2020-01-01, and not in the future.
+    const at = r.at;
+    return (typeof at === "number" &&
+        Number.isFinite(at) &&
+        at > 1_577_836_800_000 &&
+        at <= Date.now() + 60_000);
+}
+/** Read the stored receipts, newest first. Malformed entries are dropped, never thrown. */
+export function getDonationReceipts() {
+    if (typeof window === "undefined")
+        return [];
+    try {
+        const raw = localStorage.getItem(STORAGE_KEYS.DONATION_RECEIPTS);
+        if (!raw)
+            return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed))
+            return [];
+        return parsed
+            .filter(isValidDonationReceipt)
+            .slice(0, MAX_RECEIPTS)
+            .sort((a, b) => b.at - a.at);
+    }
+    catch {
+        return [];
+    }
+}
+/** Append one receipt. Returns false if it could not be written. Never throws. */
+export function recordDonationReceipt(tierId, provider, method) {
+    if (typeof window === "undefined")
+        return false;
+    if (!isValidTierId(tierId))
+        return false;
+    try {
+        const receipts = getDonationReceipts();
+        receipts.unshift({ tierId, provider, method, at: Date.now() });
+        localStorage.setItem(STORAGE_KEYS.DONATION_RECEIPTS, JSON.stringify(receipts.slice(0, MAX_RECEIPTS)));
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 export const saveThankYouBackgroundForever = (tierId) => {
-  if (typeof window === "undefined") return false;
-  try {
-    localStorage.setItem(`${STORAGE_KEYS.THANKYOU_BG_PREFIX}${tierId}`, "true");
-    return true;
-  } catch {
-    return false;
-  }
+    if (typeof window === "undefined")
+        return false;
+    try {
+        localStorage.setItem(`${STORAGE_KEYS.THANKYOU_BG_PREFIX}${tierId}`, "true");
+        return true;
+    }
+    catch {
+        return false;
+    }
 };
 /**
  * Reads tier from URL, verifies against pending tier, and directly unlocks
  */
 export const processPaymentReturnParams = (searchParams) => {
-  try {
-    const params =
-      typeof searchParams === "string" ? new URLSearchParams(searchParams) : searchParams;
-    const status = (
-      params.get("status") ||
-      params.get("payment_status") ||
-      params.get("result") ||
-      ""
-    ).toLowerCase();
-    if (params.get("cancelled") === "true" || status === "cancelled") {
-      clearPendingDonationTier();
-      return { success: false, error: "cancelled" };
+    try {
+        const params = typeof searchParams === "string" ? new URLSearchParams(searchParams) : searchParams;
+        const status = (params.get("status") ||
+            params.get("payment_status") ||
+            params.get("result") ||
+            "").toLowerCase();
+        if (params.get("cancelled") === "true" || status === "cancelled") {
+            clearPendingDonationTier();
+            return { success: false, error: "cancelled" };
+        }
+        const isPaid = params.get("paid") === "true" || status === "completed" || status === "success";
+        if (!isPaid) {
+            return { success: false, error: "no_payment" };
+        }
+        const rawTier = params.get("tier") ||
+            params.get("item_number") ||
+            params.get("custom") ||
+            params.get("extra") ||
+            "";
+        const tierId = resolveTierId(rawTier);
+        if (!tierId) {
+            return { success: false, error: "invalid_tier" };
+        }
+        const pendingTier = getPendingDonationTier();
+        if (!pendingTier) {
+            // Requirement 1(a): a pending donation tier MUST exist from checkout time
+            return { success: false, error: "no_payment" };
+        }
+        if (pendingTier !== tierId) {
+            return { success: false, error: "tier_mismatch" };
+        }
+        // E1: which provider's redirect is this? PayPal is the only one that
+        // appends its own params (payment_status / item_number / custom / tx).
+        // Buy Me a Coffee appends nothing, so a bare ?paid=true / ?tier= is
+        // recorded as "unknown" rather than being credited to a provider.
+        const provider = params.has("payment_status") ||
+            params.has("item_number") ||
+            params.has("custom") ||
+            params.has("tx")
+            ? "paypal"
+            : "unknown";
+        const unlocked = unlockTierDirectly(tierId, {
+            provider,
+            method: "url_return",
+        });
+        clearPendingDonationTier();
+        if (unlocked) {
+            return { success: true, tierId };
+        }
+        return { success: false };
     }
-    const isPaid =
-      params.get("paid") === "true" ||
-      status === "completed" ||
-      status === "success" ||
-      params.get("tx") !== null;
-    if (!isPaid) {
-      return { success: false, error: "no_payment" };
+    catch (err) {
+        logError("monetization:processPaymentReturnParams", err);
+        return { success: false };
     }
-    const rawTier =
-      params.get("tier") ||
-      params.get("item_number") ||
-      params.get("custom") ||
-      params.get("extra") ||
-      "";
-    const tierId = resolveTierId(rawTier);
-    if (!tierId) {
-      return { success: false, error: "invalid_tier" };
-    }
-    const pendingTier = getPendingDonationTier();
-    if (pendingTier && pendingTier !== tierId) {
-      return { success: false, error: "tier_mismatch" };
-    }
-    const unlocked = unlockTierDirectly(tierId);
-    clearPendingDonationTier();
-    if (unlocked) {
-      return { success: true, tierId };
-    }
-    return { success: false };
-  } catch (err) {
-    logError("monetization:processPaymentReturnParams", err);
-    return { success: false };
-  }
 };
 /**
  * Initiates Google Pay payment request dynamically passing the tier's amount and tierId
@@ -498,100 +846,163 @@ export const processPaymentReturnParams = (searchParams) => {
  * Falls back to Buy Me a Coffee if Google Pay is not configured or fails
  */
 export async function purchaseViaGooglePay(tierId, onSuccess, onError) {
-  const cfg = TIER_PAYMENT_CONFIG[tierId];
-  if (!cfg) {
-    onError(new Error("Invalid tier selected"));
-    return;
-  }
-  try {
-    setPendingDonationTier(tierId);
-    // Check if Google Pay is properly configured
-    const googlePayMerchantId = globalThis.__mwpEnv?.["VITE_GOOGLE_PAY_MERCHANT_ID"];
-    const googlePayGateway = globalThis.__mwpEnv?.["VITE_GOOGLE_PAY_GATEWAY"];
-    const googlePayGatewayMerchantId = globalThis.__mwpEnv?.["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"];
-    // Check if we have real Google Pay credentials (not placeholder values)
-    const isGooglePayConfigured =
-      googlePayMerchantId &&
-      googlePayMerchantId !== "your_google_pay_merchant_id_here" &&
-      googlePayGateway &&
-      googlePayGateway !== "example" &&
-      googlePayGatewayMerchantId &&
-      googlePayGatewayMerchantId !== "your_gateway_merchant_id_here";
-    if (isGooglePayConfigured && typeof window !== "undefined" && "PaymentRequest" in window) {
-      // Real Google Pay implementation would go here
-      // For now, fall back to Buy Me a Coffee as PaymentRequest API is deprecated
-      // TODO: Implement actual Google Pay API integration when needed
-      console.log("Google Pay configured but using fallback. Merchant:", googlePayMerchantId);
+    const cfg = TIER_PAYMENT_CONFIG[tierId];
+    if (!cfg) {
+        onError(new Error("Invalid tier selected"));
+        return;
     }
-    // Fallback to Buy Me a Coffee (current working implementation)
-    const bmacUrl = getBuyMeACoffeeUrl(tierId);
-    const popup = window.open(bmacUrl, "_blank", "noopener,noreferrer");
-    if (!popup || popup.closed || typeof popup.closed === "undefined") {
-      window.location.href = bmacUrl;
+    try {
+        // Marks the checkout as genuinely opened: this is the ONLY thing that makes
+        // the modal's confirm prompt appear, and it is what a reload can restore.
+        setPendingDonationTier(tierId, true);
+        // Check if Google Pay is properly configured
+        const googlePayMerchantId = globalThis.__mwpEnv?.["VITE_GOOGLE_PAY_MERCHANT_ID"];
+        const googlePayGateway = globalThis.__mwpEnv?.["VITE_GOOGLE_PAY_GATEWAY"];
+        const googlePayGatewayMerchantId = globalThis.__mwpEnv?.["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"];
+        // Check if we have real Google Pay credentials (not placeholder values)
+        const isGooglePayConfigured = googlePayMerchantId &&
+            googlePayMerchantId !== "your_google_pay_merchant_id_here" &&
+            googlePayGateway &&
+            googlePayGateway !== "example" &&
+            googlePayGatewayMerchantId &&
+            googlePayGatewayMerchantId !== "your_gateway_merchant_id_here";
+        if (!isGooglePayConfigured || typeof window === "undefined" || !("PaymentRequest" in window)) {
+            // 2026-12-18: the GPay button used to SILENTLY open Buy Me a Coffee when
+            // the VITE_GOOGLE_PAY_* env vars were still placeholders — a button
+            // labelled "Google Pay" that opened a different provider. It now reports
+            // the problem instead; the modal shows a translated message pointing at
+            // the explicit Buy Me a Coffee / PayPal buttons below.
+            clearPendingDonationTier();
+            onError(new Error("gpay_not_configured"));
+            return;
+        }
+        try {
+            // Real Google Pay payment flow using the browser's PaymentRequest API.
+            // The method name is the one the Google Pay Web spec defines:
+            // https://google.com/pay  (the previous string had a typo and could never
+            // match a payment method).
+            const paymentRequest = new PaymentRequest([
+                {
+                    supportedMethods: "https://google.com/pay",
+                    data: {
+                        apiVersion: 2,
+                        apiVersionMinor: 0,
+                        merchantId: googlePayMerchantId,
+                        allowedPaymentMethods: [
+                            {
+                                type: "CARD",
+                                parameters: {
+                                    allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"],
+                                    allowedCardNetworks: ["AMEX", "DISCOVER", "MASTERCARD", "VISA"],
+                                },
+                                tokenizationSpecification: {
+                                    type: "PAYMENT_GATEWAY",
+                                    parameters: {
+                                        gateway: googlePayGateway,
+                                        gatewayMerchantId: googlePayGatewayMerchantId,
+                                    },
+                                },
+                            },
+                        ],
+                        merchantInfo: { merchantId: googlePayMerchantId },
+                        transactionInfo: {
+                            totalPrice: cfg.amount.toFixed(2),
+                            totalPriceStatus: "FINAL",
+                            currencyCode: "USD",
+                        },
+                    },
+                },
+            ], {
+                total: {
+                    label: `My Weather Pal - ${cfg.name}`,
+                    amount: { value: cfg.amount.toFixed(2), currency: "USD" },
+                },
+            });
+            const response = await paymentRequest.show();
+            await response.complete("success");
+            // Success path handled by caller's onSuccess via unlockTierDirectly from
+            // PaymentModal after the explicit confirmation tick.
+            onSuccess();
+        }
+        catch (err) {
+            // User cancelled the sheet or the browser refused the request.
+            clearPendingDonationTier();
+            onError(toError(err, "gpay_cancelled"));
+        }
     }
-    onSuccess();
-  } catch (err) {
-    clearPendingDonationTier();
-    onError(err instanceof Error ? err : new Error(String(err)));
-  }
+    catch (err) {
+        clearPendingDonationTier();
+        onError(err instanceof Error ? err : new Error(String(err)));
+    }
 }
 export function triggerAdSlotBonus() {
-  if (typeof window === "undefined") return;
-  const now = Date.now();
-  localStorage.setItem(STORAGE_KEYS.GALLERY_AD_BONUS_TIME, String(now));
-  window.dispatchEvent(new CustomEvent("weather:ad-slot-bonus", { detail: { timestamp: now } }));
+    if (typeof window === "undefined")
+        return;
+    const now = Date.now();
+    localStorage.setItem(STORAGE_KEYS.GALLERY_AD_BONUS_TIME, String(now));
+    window.dispatchEvent(new CustomEvent("weather:ad-slot-bonus", { detail: { timestamp: now } }));
 }
 export function hasActiveAdSlotBonus() {
-  if (typeof window === "undefined") return false;
-  const raw = localStorage.getItem(STORAGE_KEYS.GALLERY_AD_BONUS_TIME);
-  if (!raw) return false;
-  const ts = Number(raw);
-  if (isNaN(ts)) return false;
-  return Date.now() - ts < 24 * 60 * 60 * 1000;
+    if (typeof window === "undefined")
+        return false;
+    const raw = localStorage.getItem(STORAGE_KEYS.GALLERY_AD_BONUS_TIME);
+    if (!raw)
+        return false;
+    const ts = Number(raw);
+    if (isNaN(ts))
+        return false;
+    return Date.now() - ts < 24 * 60 * 60 * 1000;
 }
 /** Return the injected native bridge, or undefined when running in a plain browser. */
 function getMedianBridge() {
-  if (typeof window === "undefined") return undefined;
-  const w = window;
-  return w.median ?? w.gonative;
+    if (typeof window === "undefined")
+        return undefined;
+    const w = window;
+    return w.median ?? w.gonative;
 }
 /** Normalise anything thrown into an Error. */
 function toError(err, fallback) {
-  return err instanceof Error ? err : new Error(fallback);
+    return err instanceof Error ? err : new Error(fallback);
 }
 export const isMedianAndroidApp = () => getMedianBridge() !== undefined;
 export const purchaseTierViaGooglePlay = (productId, onSuccess, onError) => {
-  const median = getMedianBridge();
-  if (!median?.iap) {
-    onError(new Error("In-app purchases are only available in the Android app"));
-    return;
-  }
-  try {
-    median.iap.purchase({
-      productId,
-      callback: (res) => {
-        if (res?.success) onSuccess();
-        else onError(new Error(res?.error || "Purchase failed"));
-      },
-    });
-  } catch (err) {
-    onError(toError(err, "Failed to trigger in-app purchase"));
-  }
+    const median = getMedianBridge();
+    if (!median?.iap) {
+        onError(new Error("In-app purchases are only available in the Android app"));
+        return;
+    }
+    try {
+        median.iap.purchase({
+            productId,
+            callback: (res) => {
+                if (res?.success)
+                    onSuccess();
+                else
+                    onError(new Error(res?.error || "Purchase failed"));
+            },
+        });
+    }
+    catch (err) {
+        onError(toError(err, "Failed to trigger in-app purchase"));
+    }
 };
 export const showRewardedAdViaMedian = (onRewarded, onError) => {
-  const median = getMedianBridge();
-  if (!median?.admob) {
-    onError(new Error("Rewarded ads are only available in the mobile app"));
-    return;
-  }
-  try {
-    median.admob.showRewardVideo({
-      callback: (res) => {
-        if (res?.rewarded) onRewarded();
-        else onError(new Error("Ad not completed"));
-      },
-    });
-  } catch (err) {
-    onError(toError(err, "Failed to display rewarded ad"));
-  }
+    const median = getMedianBridge();
+    if (!median?.admob) {
+        onError(new Error("Rewarded ads are only available in the mobile app"));
+        return;
+    }
+    try {
+        median.admob.showRewardVideo({
+            callback: (res) => {
+                if (res?.rewarded)
+                    onRewarded();
+                else
+                    onError(new Error("Ad not completed"));
+            },
+        });
+    }
+    catch (err) {
+        onError(toError(err, "Failed to display rewarded ad"));
+    }
 };

@@ -41,106 +41,57 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FocusTrap } from "./FocusTrap.mjs";
-import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE } from "../lib/monetization.mjs";
+import { ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE, tierKeySuffix } from "../lib/monetization.mjs";
 // English fallbacks ONLY — used if i18n key is missing. Display source is locales/*.json.
 // Same English strings as the old hardcoded TIER_MESSAGES, kept so fallback behaviour is identical.
 const TIER_MESSAGE_FALLBACKS = {
-  small_root_beer_tier: "You unlocked a special thank-you background. Cheers!",
-  medium_root_beer_tier: "You unlocked a special thank-you background + extra art. Cheers!",
-  large_root_beer_tier: "You unlocked the full thank-you collection. Thank you so much!",
-  party_pack_root_beer_tier: "You unlocked everything in the party pack. You're legendary!",
+    small_root_beer_tier: "You unlocked a special thank-you background. Cheers!",
+    medium_root_beer_tier: "You unlocked a special thank-you background + extra art. Cheers!",
+    large_root_beer_tier: "You unlocked the full thank-you collection. Thank you so much!",
+    party_pack_root_beer_tier: "You unlocked everything in the party pack. You're legendary!",
 };
 const GENERIC_MESSAGE_FALLBACK = "Your thank-you background is unlocked forever. Thank you!";
 export function ThankYouModal({ tier, onClose }) {
-  const { t } = useTranslation();
-  const closeButtonRef = useRef(null);
-  const returnFocusRef = useRef(null);
-  // Close on Escape
-  useEffect(() => {
-    const handleKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
-  // FIXED #2 + #3: Single source of truth = monetization. Validate tier.
-  const tierObj = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((x) => x.id === tier);
-  const isKnownTier = !!tierObj;
-  // Label from monetization. Unknown tier -> show raw tier id, same as before, no crash.
-  const label = tierObj?.name ?? tier;
-  // FIXED #1: Message from i18n. Unknown tier -> generic message.
-  const message = isKnownTier
-    ? t(`thank_you_message_${tier}`, TIER_MESSAGE_FALLBACKS[tier] ?? GENERIC_MESSAGE_FALLBACK)
-    : t("thank_you_message_generic", GENERIC_MESSAGE_FALLBACK);
-  // FIXED #4: Correct ad-free duration from monetization. Small -> no line.
-  const adFreeLine = (() => {
-    if (!tierObj) return null;
-    if (tierObj.adFreeForever) {
-      return t("thank_you_adfree_forever", "Ad-free forever");
-    }
-    if (tierObj.durationDays) {
-      return t("thank_you_adfree_days", "Ad-free for {{days}} days — backgrounds stay forever", {
-        days: tierObj.durationDays,
-      });
-    }
-    return null;
-  })();
-  return _jsx("div", {
-    className:
-      "fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm",
-    onClick: onClose,
-    children: _jsx(FocusTrap, {
-      active: true,
-      onDeactivate: onClose,
-      initialFocusRef: closeButtonRef,
-      returnFocusRef: returnFocusRef,
-      children: _jsxs("div", {
-        role: "dialog",
-        "aria-modal": "true",
-        "aria-labelledby": "thank-you-title",
-        className:
-          "w-full max-w-md rounded-3xl bg-card text-card-foreground border border-border shadow-2xl p-6 text-center space-y-4",
-        onClick: (e) => e.stopPropagation(),
-        children: [
-          _jsx("div", { className: "text-5xl", children: "\uD83C\uDF7A" }),
-          _jsxs("div", {
-            children: [
-              _jsx("h2", {
-                id: "thank-you-title",
-                className: "text-xl font-black tracking-tight",
-                children: t("thank_you_title", "Thank You!"),
-              }),
-              _jsx("p", { className: "text-sm font-bold text-primary mt-1", children: label }),
-            ],
-          }),
-          _jsx("p", {
-            className: "text-sm text-muted-foreground leading-relaxed",
-            children: message,
-          }),
-          adFreeLine &&
-            _jsx("p", {
-              className: "text-sm font-semibold text-emerald-600 dark:text-emerald-400",
-              children: adFreeLine,
-            }),
-          _jsx("p", {
-            className: "text-xs text-muted-foreground",
-            children: t(
-              // FIXED #5: was thank_you_unlocked (collides Part 1 / Part 4 / main). Now explicit supporter alias.
-              "thank_you_supporter_unlocked",
-              "Your thank-you background is now saved forever on this device.",
-            ),
-          }),
-          _jsx("button", {
-            type: "button",
-            ref: closeButtonRef,
-            onClick: onClose,
-            className:
-              "w-full rounded-2xl bg-primary text-primary-foreground py-3 text-sm font-bold hover:opacity-90 transition cursor-pointer",
-            children: t("continue_to_weather", "Continue to Weather"),
-          }),
-        ],
-      }),
-    }),
-  });
+    const { t } = useTranslation();
+    const closeButtonRef = useRef(null);
+    const returnFocusRef = useRef(null);
+    // Close on Escape
+    useEffect(() => {
+        const handleKey = (e) => {
+            if (e.key === "Escape")
+                onClose();
+        };
+        window.addEventListener("keydown", handleKey);
+        return () => window.removeEventListener("keydown", handleKey);
+    }, [onClose]);
+    // FIXED #2 + #3: Single source of truth = monetization. Validate tier.
+    const tierObj = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((x) => x.id === tier);
+    const isKnownTier = !!tierObj;
+    // Label from monetization, translated via tier_name_<suffix> (E2 remainder:
+    // tier names are now localised everywhere, matching PaymentModal's header).
+    // Unknown tier -> show raw tier id, same as before, no crash.
+    const labelSuffix = tierKeySuffix(tier);
+    const label = tierObj && labelSuffix ? t(`tier_name_${labelSuffix}`, tierObj.name) : tier;
+    // FIXED #1: Message from i18n. Unknown tier -> generic message.
+    const message = isKnownTier
+        ? t(`thank_you_message_${tier}`, TIER_MESSAGE_FALLBACKS[tier] ?? GENERIC_MESSAGE_FALLBACK)
+        : t("thank_you_message_generic", GENERIC_MESSAGE_FALLBACK);
+    // FIXED #4: Correct ad-free duration from monetization. Small -> no line.
+    const adFreeLine = (() => {
+        if (!tierObj)
+            return null;
+        if (tierObj.adFreeForever) {
+            return t("thank_you_adfree_forever", "Ad-free forever");
+        }
+        if (tierObj.durationDays) {
+            return t("thank_you_adfree_days", "Ad-free for {{days}} days — backgrounds stay forever", {
+                days: tierObj.durationDays,
+            });
+        }
+        return null;
+    })();
+    return (_jsx("div", { className: "fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm", onClick: onClose, children: _jsx(FocusTrap, { active: true, onDeactivate: onClose, initialFocusRef: closeButtonRef, returnFocusRef: returnFocusRef, children: _jsxs("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "thank-you-title", className: "w-full max-w-md rounded-3xl bg-card text-card-foreground border border-border shadow-2xl p-6 text-center space-y-4", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "text-5xl", children: "\uD83C\uDF7A" }), _jsxs("div", { children: [_jsx("h2", { id: "thank-you-title", className: "text-xl font-black tracking-tight", children: t("thank_you_title", "Thank You!") }), _jsx("p", { className: "text-sm font-bold text-primary mt-1", children: label })] }), _jsx("p", { className: "text-sm text-muted-foreground leading-relaxed", children: message }), adFreeLine && (_jsx("p", { className: "text-sm font-semibold text-emerald-600 dark:text-emerald-400", children: adFreeLine })), _jsx("p", { className: "text-xs text-muted-foreground", children: t(
+                        // FIXED #5: was thank_you_unlocked (collides Part 1 / Part 4 / main). Now explicit supporter alias.
+                        "thank_you_supporter_unlocked", "Your thank-you background is now saved forever on this device.") }), _jsx("button", { type: "button", ref: closeButtonRef, onClick: onClose, className: "w-full rounded-2xl bg-primary text-primary-foreground py-3 text-sm font-bold hover:opacity-90 transition cursor-pointer", children: t("continue_to_weather", "Continue to Weather") })] }) }) }));
 }
 export default ThankYouModal;

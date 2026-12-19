@@ -202,3 +202,59 @@ export function getWeatherIcon(iconCode: string, description?: string): string {
 
   return resolveAssetUrl(`/icons/watercolor/${isNight ? "03d_scattered.png" : "04d_overcast.png"}`);
 }
+
+/**
+ * Emoji stand-in for a WMO code, used ONLY when the watercolor image cannot be
+ * loaded at all.
+ *
+ * 2026-12-17: a stale deployed build or a PWA image cache that cached a 404 can
+ * make half the guide's condition icons render as the browser's broken-image
+ * box. Every icon file ships and every path is wired in source, so the breakage
+ * is in the delivery layer — which this app cannot repair from the client. The
+ * only thing it CAN do is never show an empty framed rectangle: fall back to the
+ * condition's emoji instead, so a missing asset still reads as "partly cloudy"
+ * rather than "image failed to load".
+ */
+export function getWmoFallbackGlyph(wmoCode: number, isDay: number | boolean = 1): string {
+  const day = typeof isDay === "boolean" ? isDay : isDay === 1;
+  switch (wmoCode) {
+    case 0:
+    case 1:
+      return day ? "☀️" : "🌙";
+    case 2:
+      return "⛅";
+    case 3:
+    case 45:
+    case 48:
+      return wmoCode === 3 ? "☁️" : "🌫️";
+    case 51:
+    case 53:
+    case 55:
+    case 56:
+    case 57:
+      return "🌦️";
+    case 61:
+    case 63:
+    case 65:
+    case 66:
+    case 67:
+    case 80:
+    case 81:
+    case 82:
+      return "🌧️";
+    case 71:
+    case 73:
+    case 75:
+    case 77:
+      return "❄️";
+    case 85:
+    case 86:
+      return "🌨️";
+    case 95:
+    case 96:
+    case 99:
+      return "⛈️";
+    default:
+      return "🌦️";
+  }
+}

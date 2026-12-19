@@ -1,10 +1,39 @@
 @echo off
 REM Push the commit Claude prepared on 2026-12-06 (4e9d0b2) to GitHub / Lovable.
 REM
-REM Claude could not push: github.com is not reachable from its sandbox
-REM (git push returns "Received HTTP code 403 from proxy after CONNECT").
-REM The commit is already made locally; main is ahead of origin/main by 1.
+REM CLAUDE-REFUSAL: This script is DEAD and MUST NOT RUN.
+REM   - It runs `git status` (line 18) which creates .git/index.lock on this mount.
+REM     The sandbox CANNOT delete that lock - only the user can (del .git\index.lock).
+REM     Every run leaves the user's own git commands broken.
+REM   - It does a bare `git push origin main` (line 55). Lovable commits to the same
+REM     branch, so the remote is never inside our history and the push is ALWAYS
+REM     rejected with "fetch first".
+REM   - It was written for a single commit (4e9d0b2) that is already in history.
 REM
+REM USE INSTEAD: Fixed\root-tools\PULL_PUSH.bat
+REM   1. Commits your current work (if any)
+REM   2. Fetches GitHub's real state
+REM   3. Merges with -X ours (our version wins on conflicts)
+REM   4. Runs VERIFY_ROOT.bat (proves the tree Lovable builds is clean)
+REM   5. Pushes
+REM
+REM If you really, really want to run this anyway, set FORCE_PUSH_NOW=1
+REM before calling it. You will still need to delete .git\index.lock afterwards.
+
+if not defined FORCE_PUSH_NOW (
+  echo ================================================================
+  echo  REFUSAL: PUSH_NOW.bat is disabled
+  echo ================================================================
+  echo This script runs 'git status' which leaves an unrecoverable index.lock
+  echo and does a bare push that Lovable's same-branch commits reject.
+  echo.
+  echo Use: Fixed\root-tools\PULL_PUSH.bat
+  echo ^(or set FORCE_PUSH_NOW=1 and accept the lock cleanup yourself^)
+  echo ================================================================
+  pause
+  exit /b 1
+)
+
 REM RECOMMENDED: build first, then push. This commit was verified only by
 REM tsc --noEmit (app code, 0 errors). `vite build` and `vitest run` were never
 REM executed against it, so confirm the build before letting Lovable render it.
@@ -13,7 +42,7 @@ setlocal
 cd /d "C:\Users\LENOVO\Downloads\My Projects\My weather pal"
 
 echo ================================================
-echo  1. Local state
+echo  1. Local state (FORCED - index.lock will be created)
 echo ================================================
 git status -sb
 echo.

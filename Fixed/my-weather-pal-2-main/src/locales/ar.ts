@@ -3,6 +3,17 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "بلا إعلانات حتى {{date}}",
+  adfree_forever: "بلا إعلانات للأبد 🎉",
+  adfree_not_active: "الإعلانات مفعّلة. افتح مستوى Root Beer للتخلص من الإعلانات.",
+  adfree_status_title: "حالة بلا إعلانات",
+  adfree_time_left: "متبقٍ {{days}} يوم {{hours}} ساعة {{minutes}} دقيقة",
+  companion_hide: "إخفاء الرفيق على شاشة الطقس",
+  companion_hint: "تظهر دميتك بجانب التوقعات؛ يمكنك تغييرها بالشارة 🐾.",
+  companion_settings_title: "رفيق الطقس",
+  companion_show: "إظهار الرفيق على شاشة الطقس",
+  pay_gpay_not_configured:
+    "لم يتم إعداد Google Pay لهذا المتجر بعد. يمكنك الدعم عبر Buy Me a Coffee أو PayPal أدناه.",
   app_title: "My Weather Pal",
   app_tagline: "خصوصية تامة • دقة عالية • لوحات فنية مختارة",
   search: "البحث عن مدينة...",
@@ -583,4 +594,14 @@ export default {
   watercolor_artwork: "عمل فني بالألوان المائية",
   weather_guide: "دليل الطقس",
   weather_unavailable: "بيانات الطقس غير متاحة حالياً.",
+  no_results: "لم يتم العثور على مدن. جرّب اسمًا آخر.",
+  search_failed: "فشل البحث. تحقق من اتصالك.",
+  slots_tier_hint: "الخانات 4–{{max}} تُفتح عبر مستويات الدعم",
+  privacy_s5_payments:
+    "تبرعات اختيارية من الداعمين. تتم معالجة المدفوعات بالكامل بواسطة هؤلاء المزودين وفق سياسات الخصوصية الخاصة بهم. نحن لا نجمع أو نخزن تفاصيل بطاقات الائتمان.",
+  privacy_s5_item1: "لا شيء. لا تُشارك أي بيانات شخصية مع أطراف ثالثة لأغراض الإعلانات أو التتبع.",
+  privacy_s5_item2:
+    "يُستخدم الموقع التقريبي أو الدقيق مؤقتًا ولغرض جلب بيانات الطقس فقط، ولا يُربط بهوية المستخدم أبدًا، ولا يُخزن خارج الجهاز أبدًا.",
+  privacy_s5_item3: "تحدث جميع الاتصالات الشبكية عبر اتصالات HTTPS مشفرة.",
+  radar_minus_2h: "−2 ساعة",
 } as const;

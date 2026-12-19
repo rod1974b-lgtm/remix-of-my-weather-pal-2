@@ -246,7 +246,6 @@ export const extraResourcesPart4: Record<string, Record<string, string>> = {
     searching: "Searching...",
     no_results: "No cities found. Try a different name.",
     search_failed: "Search failed. Check your connection.",
-    activity_level_ideal: "Ideal conditions for this activity",
     slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
     privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
     privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",

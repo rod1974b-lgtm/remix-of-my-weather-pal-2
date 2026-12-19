@@ -1,90 +1,33 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useTranslation } from "react-i18next";
 import { describe } from "../lib/weather.mjs";
-export function DailyForecast({ weather, onOpenDetail }) {
-  // `i18n` comes from the same hook call ForecastDetailModal uses, so both
-  // components read the weekday in the language the app is displaying.
-  const { t, i18n } = useTranslation();
-  const { daily, unit } = weather;
-  return _jsxs("div", {
-    className: "rounded-3xl p-4 bg-black/35 border border-white/15 backdrop-blur-md shadow-xl",
-    children: [
-      _jsxs("div", {
-        className: "flex items-center justify-between mb-3 px-1",
-        children: [
-          _jsx("span", {
-            className: "text-xs font-semibold text-white/80 uppercase tracking-wider",
-            children: t("7_day_forecast", "7-Day Forecast"),
-          }),
-          _jsx("button", {
-            type: "button",
-            onClick: onOpenDetail,
-            className: "text-xs text-white/70 hover:text-white underline cursor-pointer",
-            children: t("see_more", "Details →"),
-          }),
-        ],
-      }),
-      _jsx("div", {
-        className: "space-y-2",
-        children: daily?.slice(0, 7).map((d, i) => {
-          // Open-Meteo's `date` is a LOCAL calendar date ("2026-12-07") with no
-          // time and no zone, and `new Date("2026-12-07")` reads it as UTC
-          // midnight. West of UTC that instant is still the previous evening
-          // locally, so the weekday rendered a day early: for 2026-12-07,
-          // TZ=America/New_York gave "Sun" here while ForecastDetailModal (which
-          // appends T12:00:00) gave "Mon" - two components disagreeing about the
-          // same day. Bangkok hides it, because UTC midnight there is 07:00 local.
-          // Local noon is the safe middle: no zone on Earth is ±12h from it.
-          const dateObj = new Date(`${d.date}T12:00:00`);
-          const dayName =
-            i === 0
-              ? t("today", "Today")
-              : // `undefined` meant "the device's locale", not the language the app
-                // is displaying. A Thai user on an en-US device got English weekday
-                // names here while every other label on the card was Thai.
-                // ForecastDetailModal and WeatherPostcardModal already pass the app
-                // language; this now matches them.
-                dateObj.toLocaleDateString(i18n.language || "en", { weekday: "short" });
-          const condName = describe(d.code, t).label;
-          return _jsxs(
-            "div",
-            {
-              onClick: onOpenDetail,
-              className:
-                "flex items-center justify-between py-2 px-2.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer",
-              children: [
-                _jsx("span", { className: "text-xs font-medium w-16", children: dayName }),
-                _jsxs("div", {
-                  className: "flex items-center gap-2 flex-1 justify-center",
-                  children: [
-                    _jsx("span", {
-                      className: "text-base",
-                      children:
-                        d.code >= 95 ? "⚡" : d.code >= 51 ? "🌧️" : d.code >= 1 ? "⛅" : "☀️",
-                    }),
-                    _jsx("span", {
-                      className: "text-xs text-white/70 hidden sm:inline truncate max-w-[100px]",
-                      children: condName,
-                    }),
-                  ],
-                }),
-                _jsxs("div", {
-                  className: "text-xs font-semibold space-x-2 text-right w-20",
-                  children: [
-                    _jsxs("span", { children: [Math.round(d.max ?? 0), "\u00B0"] }),
-                    _jsxs("span", {
-                      className: "text-white/50",
-                      children: [Math.round(d.min ?? 0), "\u00B0"],
-                    }),
-                  ],
-                }),
-              ],
-            },
-            d.date,
-          );
-        }),
-      }),
-    ],
-  });
+import { cardVariants } from "../lib/cardUtils.mjs";
+import { cn } from "../lib/utils.mjs";
+export function DailyForecast({ weather, onOpenDetail, theme }) {
+    const { t, i18n } = useTranslation();
+    const { daily } = weather;
+    return (_jsxs("div", { className: cn("p-4", theme.card), children: [_jsxs("div", { className: "flex items-center justify-between mb-3 px-1", children: [_jsx("span", { className: cn("text-xs font-semibold uppercase tracking-wider", theme.label), children: t("7_day_forecast", "7-Day Forecast") }), _jsx("button", { type: "button", onClick: () => onOpenDetail(), className: cn("text-xs underline cursor-pointer hover:text-white", theme.muted), children: t("see_more", "Details →") })] }), _jsx("div", { className: "space-y-2", children: daily?.slice(0, 7).map((d, i) => {
+                    // Open-Meteo's `date` is a LOCAL calendar date at the weather location.
+                    // Parsing with T12:00:00Z (UTC noon) and formatting in UTC gives the correct
+                    // weekday for the forecast day, regardless of the user's timezone.
+                    // Using device locale (undefined) previously gave English names on non-English devices.
+                    const dateObj = new Date(`${d.date}T12:00:00Z`);
+                    const dayName = i === 0
+                        ? t("today", "Today")
+                        : dateObj.toLocaleDateString(i18n.language || "en", {
+                            weekday: "short",
+                            timeZone: "UTC",
+                        });
+                    const condName = describe(d.code, t).label;
+                    return (_jsxs("div", { role: "button", tabIndex: 0, 
+                        // Same slice the detail modal reads (`daily.slice(0, 7)`), so this
+                        // row's index is the modal's index.
+                        onClick: () => onOpenDetail(i), onKeyDown: (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                onOpenDetail(i);
+                            }
+                        }, className: cardVariants.dailyItem(theme.style), children: [_jsx("span", { className: cn("text-xs font-medium w-16", theme.text), children: dayName }), _jsxs("div", { className: "flex items-center gap-2 flex-1 justify-center", children: [_jsx("span", { className: "text-base", "aria-hidden": "true", children: d.code >= 95 ? "⚡" : d.code >= 51 ? "🌧️" : d.code >= 1 ? "⛅" : "☀️" }), _jsx("span", { className: cn("text-xs hidden sm:inline truncate max-w-[100px]", theme.faint), children: condName })] }), _jsxs("div", { className: cn("text-xs font-semibold space-x-2 text-right w-20", theme.text), children: [_jsxs("span", { children: [Math.round(d.max ?? 0), "\u00B0"] }), _jsxs("span", { className: cn("", theme.faint), children: [Math.round(d.min ?? 0), "\u00B0"] })] })] }, d.date));
+                }) })] }));
 }
 export default DailyForecast;

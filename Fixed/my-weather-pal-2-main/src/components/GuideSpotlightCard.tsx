@@ -68,6 +68,7 @@ export function GuideSpotlightCard({
           width={56}
           height={56}
           className="w-14 h-14 object-contain filter drop-shadow-md"
+          fallbackGlyph={matchedItem.emoji}
         />
         <div>
           <h3 className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2">

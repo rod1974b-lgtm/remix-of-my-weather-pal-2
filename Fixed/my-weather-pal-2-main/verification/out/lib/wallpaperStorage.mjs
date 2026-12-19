@@ -10,112 +10,124 @@ const DB_VERSION = 1;
 const STORE_NAME = "wallpapers";
 const memoryCache = new Map();
 function openDB() {
-  return new Promise((resolve, reject) => {
-    if (typeof window === "undefined" || !window.indexedDB) {
-      return reject(new Error("IndexedDB is not supported"));
-    }
-    const request = window.indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+    return new Promise((resolve, reject) => {
+        if (typeof window === "undefined" || !window.indexedDB) {
+            return reject(new Error("IndexedDB is not supported"));
+        }
+        const request = window.indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
 }
 export async function getWallpaperItem(key) {
-  if (memoryCache.has(key)) {
-    return memoryCache.get(key) || null;
-  }
-  if (typeof window === "undefined") return null;
-  try {
-    const db = await openDB();
-    return await new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, "readonly");
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.get(key);
-      req.onsuccess = () => {
-        const result = req.result || null;
-        if (result) {
-          memoryCache.set(key, result);
-          resolve(result);
-        } else {
-          try {
-            const fallback = localStorage.getItem(key);
-            if (fallback) {
-              memoryCache.set(key, fallback);
-              resolve(fallback);
-              return;
-            }
-          } catch {
-            /* intentionally ignored */
-          }
-          resolve(null);
-        }
-      };
-      req.onerror = () => {
-        try {
-          resolve(localStorage.getItem(key));
-        } catch {
-          resolve(null);
-        }
-      };
-    });
-  } catch {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
+    if (memoryCache.has(key)) {
+        return memoryCache.get(key) || null;
     }
-  }
+    if (typeof window === "undefined")
+        return null;
+    try {
+        const db = await openDB();
+        return await new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get(key);
+            req.onsuccess = () => {
+                const result = req.result || null;
+                if (result) {
+                    memoryCache.set(key, result);
+                    resolve(result);
+                }
+                else {
+                    try {
+                        const fallback = localStorage.getItem(key);
+                        if (fallback) {
+                            memoryCache.set(key, fallback);
+                            resolve(fallback);
+                            return;
+                        }
+                    }
+                    catch {
+                        /* intentionally ignored */
+                    }
+                    resolve(null);
+                }
+            };
+            req.onerror = () => {
+                try {
+                    resolve(localStorage.getItem(key));
+                }
+                catch {
+                    resolve(null);
+                }
+            };
+        });
+    }
+    catch {
+        try {
+            return localStorage.getItem(key);
+        }
+        catch {
+            return null;
+        }
+    }
 }
 export const getWallpaper = getWallpaperItem;
 /** Returns true when the value was persisted in IndexedDB. */
 export async function setWallpaperItem(key, value) {
-  memoryCache.set(key, value);
-  if (typeof window === "undefined") return false;
-  try {
-    const db = await openDB();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.put(value, key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-    return true;
-  } catch {
+    memoryCache.set(key, value);
+    if (typeof window === "undefined")
+        return false;
     try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* intentionally ignored */
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.put(value, key);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+        return true;
     }
-    return false;
-  }
+    catch {
+        try {
+            localStorage.setItem(key, value);
+        }
+        catch {
+            /* intentionally ignored */
+        }
+        return false;
+    }
 }
 export const saveWallpaper = setWallpaperItem;
 export async function deleteWallpaperItem(key) {
-  memoryCache.delete(key);
-  if (typeof window === "undefined") return;
-  try {
-    const db = await openDB();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.delete(key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  } catch {
-    /* intentionally ignored */
-  }
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    /* intentionally ignored */
-  }
+    memoryCache.delete(key);
+    if (typeof window === "undefined")
+        return;
+    try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.delete(key);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+    catch {
+        /* intentionally ignored */
+    }
+    try {
+        localStorage.removeItem(key);
+    }
+    catch {
+        /* intentionally ignored */
+    }
 }
 export const deleteWallpaper = deleteWallpaperItem;
 /**
@@ -139,70 +151,86 @@ export const deleteWallpaper = deleteWallpaperItem;
  * something other than what the user saved.
  */
 function toSafeSavedItem(value) {
-  if (!isPlainObject(value)) return null;
-  const { id, url, title, timestamp, city, slotIndex } = value;
-  if (typeof url !== "string" || !isSafeImageRef(url)) return null;
-  if (typeof title !== "string") return null;
-  if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) return null;
-  const item = {
-    id: typeof id === "string" ? id : String(timestamp),
-    url: url.trim(),
-    // Titles land in `alt` text and in filenames, so cap and strip control chars.
-    title: stripControlChars(title).slice(0, 200),
-    timestamp,
-  };
-  if (typeof city === "string") {
-    const cleanCity = stripControlChars(city).slice(0, 120);
-    if (cleanCity.length > 0) item.city = cleanCity;
-  }
-  if (typeof slotIndex === "number" && Number.isInteger(slotIndex) && slotIndex >= 0) {
-    item.slotIndex = slotIndex;
-  }
-  return item;
+    if (!isPlainObject(value))
+        return null;
+    const { id, url, title, timestamp, city, slotIndex, artist, license, pageUrl } = value;
+    if (typeof url !== "string" || !isSafeImageRef(url))
+        return null;
+    if (typeof title !== "string")
+        return null;
+    if (typeof timestamp !== "number" || !Number.isFinite(timestamp))
+        return null;
+    const item = {
+        id: typeof id === "string" ? id : String(timestamp),
+        url: url.trim(),
+        // Titles land in `alt` text and in filenames, so cap and strip control chars.
+        title: stripControlChars(title).slice(0, 200),
+        timestamp,
+    };
+    if (typeof city === "string") {
+        const cleanCity = stripControlChars(city).slice(0, 120);
+        if (cleanCity.length > 0)
+            item.city = cleanCity;
+    }
+    if (typeof slotIndex === "number" && Number.isInteger(slotIndex) && slotIndex >= 0) {
+        item.slotIndex = slotIndex;
+    }
+    // Preserve attribution metadata so a saved Commons photograph keeps its credit.
+    if (artist === null || (typeof artist === "string" && artist.trim().length > 0)) {
+        item.artist = typeof artist === "string" ? stripControlChars(artist).slice(0, 200) : null;
+    }
+    if (license === null || (typeof license === "string" && license.trim().length > 0)) {
+        item.license = typeof license === "string" ? stripControlChars(license).slice(0, 200) : null;
+    }
+    if (typeof pageUrl === "string" && pageUrl.trim().length > 0) {
+        item.pageUrl = stripControlChars(pageUrl).slice(0, 400);
+    }
+    return item;
 }
 export async function getSavedArtworks() {
-  try {
-    const raw = await getWallpaperItem("weather:custom-art-saved");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.map(toSafeSavedItem).filter((x) => x !== null);
-      }
+    try {
+        const raw = await getWallpaperItem("weather:custom-art-saved");
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                return parsed.map(toSafeSavedItem).filter((x) => x !== null);
+            }
+        }
     }
-  } catch (err) {
-    logWarn("wallpaperStorage:getSavedArtworks", "IndexedDB artwork read failed", {
-      error: err,
-    });
-  }
-  try {
-    const local =
-      localStorage.getItem("weather:custom-art-saved") ||
-      localStorage.getItem("weather:saved_wallpapers");
-    if (local) {
-      const parsed = JSON.parse(local);
-      if (Array.isArray(parsed)) {
-        return parsed.map(toSafeSavedItem).filter((x) => x !== null);
-      }
+    catch (err) {
+        logWarn("wallpaperStorage:getSavedArtworks", "IndexedDB artwork read failed", {
+            error: err,
+        });
     }
-  } catch (err) {
-    logWarn("wallpaperStorage:getSavedArtworks", "localStorage artwork read failed", {
-      error: err,
-    });
-  }
-  return [];
+    try {
+        const local = localStorage.getItem("weather:custom-art-saved") ||
+            localStorage.getItem("weather:saved_wallpapers");
+        if (local) {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed)) {
+                return parsed.map(toSafeSavedItem).filter((x) => x !== null);
+            }
+        }
+    }
+    catch (err) {
+        logWarn("wallpaperStorage:getSavedArtworks", "localStorage artwork read failed", {
+            error: err,
+        });
+    }
+    return [];
 }
 export const loadSavedArtworks = getSavedArtworks;
 export async function saveSavedArtworks(items) {
-  const json = JSON.stringify(items);
-  const storedInIndexedDB = await setWallpaperItem("weather:custom-art-saved", json);
-  // IndexedDB holds the saved artwork, so localStorage keeps at most one small
-  // mirror for the synchronous getSavedArtworks fallback. Writing it under two
-  // names duplicated the entire saved-artwork list in the quota-limited store.
-  mirrorLocally("weather:custom-art-saved", json, storedInIndexedDB);
+    const json = JSON.stringify(items);
+    const storedInIndexedDB = await setWallpaperItem("weather:custom-art-saved", json);
+    // IndexedDB holds the saved artwork, so localStorage keeps at most one small
+    // mirror for the synchronous getSavedArtworks fallback. Writing it under two
+    // names duplicated the entire saved-artwork list in the quota-limited store.
+    mirrorLocally("weather:custom-art-saved", json, storedInIndexedDB);
 }
 export async function clearAllArtworksFromDB() {
-  memoryCache.delete("weather:custom-art-saved");
-  await deleteWallpaperItem("weather:custom-art-saved");
+    memoryCache.delete("weather:custom-art-saved");
+    await deleteWallpaperItem("weather:custom-art-saved");
 }
 /**
  * Free the applied-wallpaper payloads from the wallpaper store.
@@ -219,50 +247,55 @@ export async function clearAllArtworksFromDB() {
  * the user created rather than a cache that can be refetched.
  */
 export async function clearWallpaperStore() {
-  if (typeof window === "undefined" || !window.indexedDB) {
-    memoryCache.clear();
-    return;
-  }
-  const KEEP = "weather:custom-art-saved";
-  try {
-    const db = await openDB();
-    if (!db.objectStoreNames.contains(STORE_NAME)) {
-      db.close();
-      return;
+    if (typeof window === "undefined" || !window.indexedDB) {
+        memoryCache.clear();
+        return;
     }
-    const keysToDelete = [];
-    const cursorReq = db
-      .transaction(STORE_NAME, "readonly")
-      .objectStore(STORE_NAME)
-      .openKeyCursor();
-    await new Promise((resolve) => {
-      cursorReq.onsuccess = () => {
-        const cursor = cursorReq.result;
-        if (cursor) {
-          if (cursor.key !== KEEP) keysToDelete.push(String(cursor.key));
-          cursor.continue();
-        } else {
-          resolve();
+    const KEEP = "weather:custom-art-saved";
+    try {
+        const db = await openDB();
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.close();
+            return;
         }
-      };
-      cursorReq.onerror = () => resolve();
-    });
-    if (keysToDelete.length > 0) {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      const store = tx.objectStore(STORE_NAME);
-      for (const key of keysToDelete) store.delete(key);
-      await new Promise((resolve) => {
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      });
+        const keysToDelete = [];
+        const cursorReq = db
+            .transaction(STORE_NAME, "readonly")
+            .objectStore(STORE_NAME)
+            .openKeyCursor();
+        await new Promise((resolve) => {
+            cursorReq.onsuccess = () => {
+                const cursor = cursorReq.result;
+                if (cursor) {
+                    if (cursor.key !== KEEP)
+                        keysToDelete.push(String(cursor.key));
+                    cursor.continue();
+                }
+                else {
+                    resolve();
+                }
+            };
+            cursorReq.onerror = () => resolve();
+        });
+        if (keysToDelete.length > 0) {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            for (const key of keysToDelete)
+                store.delete(key);
+            await new Promise((resolve) => {
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+            });
+        }
+        db.close();
     }
-    db.close();
-  } catch {
-    /* intentionally ignored */
-  }
-  for (const key of Array.from(memoryCache.keys())) {
-    if (key !== KEEP) memoryCache.delete(key);
-  }
+    catch {
+        /* intentionally ignored */
+    }
+    for (const key of Array.from(memoryCache.keys())) {
+        if (key !== KEEP)
+            memoryCache.delete(key);
+    }
 }
 /**
  * localStorage mirror limit, in characters.
@@ -278,163 +311,169 @@ export async function clearWallpaperStore() {
  */
 const LOCAL_MIRROR_LIMIT_CHARS = 32 * 1024;
 function mirrorLocally(key, value, storedInIndexedDB) {
-  if (typeof window === "undefined") return;
-  try {
-    if (value.length <= LOCAL_MIRROR_LIMIT_CHARS) {
-      localStorage.setItem(key, value);
-      return;
-    }
-    if (storedInIndexedDB) {
-      // Drop any older mirror for this key. Leaving a stale copy behind would
-      // both waste quota and let a synchronous reader return a superseded
-      // wallpaper.
-      localStorage.removeItem(key);
-      return;
-    }
-    // IndexedDB was unavailable, so localStorage is the only available copy.
-    // Keep it even though it is oversized rather than lose the wallpaper.
+    if (typeof window === "undefined")
+        return;
     try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* intentionally ignored */
+        if (value.length <= LOCAL_MIRROR_LIMIT_CHARS) {
+            localStorage.setItem(key, value);
+            return;
+        }
+        if (storedInIndexedDB) {
+            // Drop any older mirror for this key. Leaving a stale copy behind would
+            // both waste quota and let a synchronous reader return a superseded
+            // wallpaper.
+            localStorage.removeItem(key);
+            return;
+        }
+        // IndexedDB was unavailable, so localStorage is the only available copy.
+        // Keep it even though it is oversized rather than lose the wallpaper.
+        try {
+            localStorage.setItem(key, value);
+        }
+        catch {
+            /* intentionally ignored */
+        }
     }
-  } catch {
-    /* intentionally ignored */
-  }
+    catch {
+        /* intentionally ignored */
+    }
 }
 export async function applyCustomWallpaper(targetOrCity, currentCityName, imageUrl) {
-  let targetUrl = targetOrCity;
-  let city = currentCityName || "";
-  let currentCity = currentCityName || "";
-  if (imageUrl) {
-    city = targetOrCity;
-    currentCity = currentCityName || targetOrCity;
-    targetUrl = imageUrl;
-  }
-  const cityKey = city ? `weather:custom-bg:${city.toLowerCase().trim()}` : null;
-  const currentCityKey = currentCity
-    ? `weather:custom-bg:${currentCity.toLowerCase().trim()}`
-    : null;
-  // IndexedDB is the source of truth for the payload.
-  const writes = [
-    {
-      key: "weather:custom-bg:current",
-      value: targetUrl,
-      promise: setWallpaperItem("weather:custom-bg:current", targetUrl),
-    },
-    {
-      key: "weather:custom_bg",
-      value: targetUrl,
-      promise: setWallpaperItem("weather:custom_bg", targetUrl),
-    },
-    {
-      key: "weather:custom-hero-art",
-      value: targetUrl,
-      promise: setWallpaperItem("weather:custom-hero-art", targetUrl),
-    },
-  ];
-  if (cityKey)
-    writes.push({ key: cityKey, value: targetUrl, promise: setWallpaperItem(cityKey, targetUrl) });
-  if (currentCityKey && currentCityKey !== cityKey) {
-    writes.push({
-      key: currentCityKey,
-      value: targetUrl,
-      promise: setWallpaperItem(currentCityKey, targetUrl),
-    });
-  }
-  const storedFlags = await Promise.all(writes.map((w) => w.promise));
-  if (typeof window !== "undefined") {
-    // Mirror only the keys IndexedDB actually holds, and only when the payload is
-    // small enough to be worth the quota. When setWallpaperItem() already fell
-    // back to localStorage, the copy exists and mirroring it again is pointless.
-    writes.forEach((w, index) => {
-      if (storedFlags[index]) mirrorLocally(w.key, w.value, true);
-    });
-    window.dispatchEvent(
-      new CustomEvent("weather:custom-bg-change", {
-        detail: { city, currentCity, url: targetUrl },
-      }),
-    );
-  }
+    let targetUrl = targetOrCity;
+    let city = currentCityName || "";
+    let currentCity = currentCityName || "";
+    if (imageUrl) {
+        city = targetOrCity;
+        currentCity = currentCityName || targetOrCity;
+        targetUrl = imageUrl;
+    }
+    const cityKey = city ? `weather:custom-bg:${city.toLowerCase().trim()}` : null;
+    const currentCityKey = currentCity
+        ? `weather:custom-bg:${currentCity.toLowerCase().trim()}`
+        : null;
+    // IndexedDB is the source of truth for the payload.
+    const writes = [
+        {
+            key: "weather:custom-bg:current",
+            value: targetUrl,
+            promise: setWallpaperItem("weather:custom-bg:current", targetUrl),
+        },
+        {
+            key: "weather:custom_bg",
+            value: targetUrl,
+            promise: setWallpaperItem("weather:custom_bg", targetUrl),
+        },
+        {
+            key: "weather:custom-hero-art",
+            value: targetUrl,
+            promise: setWallpaperItem("weather:custom-hero-art", targetUrl),
+        },
+    ];
+    if (cityKey)
+        writes.push({ key: cityKey, value: targetUrl, promise: setWallpaperItem(cityKey, targetUrl) });
+    if (currentCityKey && currentCityKey !== cityKey) {
+        writes.push({
+            key: currentCityKey,
+            value: targetUrl,
+            promise: setWallpaperItem(currentCityKey, targetUrl),
+        });
+    }
+    const storedFlags = await Promise.all(writes.map((w) => w.promise));
+    if (typeof window !== "undefined") {
+        // Mirror only the keys IndexedDB actually holds, and only when the payload is
+        // small enough to be worth the quota. When setWallpaperItem() already fell
+        // back to localStorage, the copy exists and mirroring it again is pointless.
+        writes.forEach((w, index) => {
+            if (storedFlags[index])
+                mirrorLocally(w.key, w.value, true);
+        });
+        window.dispatchEvent(new CustomEvent("weather:custom-bg-change", {
+            detail: { city, currentCity, url: targetUrl },
+        }));
+    }
 }
 function fileNameFromUrl(url, prefix = "weather-pal") {
-  try {
-    const clean = url.split("?")[0] || "";
-    const last = clean.split("/").pop() || "";
-    const base = last.replace(/\.[a-zA-Z0-9]+$/, "") || "wallpaper";
-    return `${prefix}-${base}`;
-  } catch {
-    return `${prefix}-wallpaper`;
-  }
+    try {
+        const clean = url.split("?")[0] || "";
+        const last = clean.split("/").pop() || "";
+        const base = last.replace(/\.[a-zA-Z0-9]+$/, "") || "wallpaper";
+        return `${prefix}-${base}`;
+    }
+    catch {
+        return `${prefix}-wallpaper`;
+    }
 }
 export async function downloadArtwork(imageUrl, fileName) {
-  const name = fileName || fileNameFromUrl(imageUrl, "weather-pal");
-  return await saveWallpaperToDownloads(imageUrl, name);
+    const name = fileName || fileNameFromUrl(imageUrl, "weather-pal");
+    return await saveWallpaperToDownloads(imageUrl, name);
 }
 export async function shareArtwork(imageUrl, _title) {
-  const name = fileNameFromUrl(imageUrl, "weather-pal");
-  return await saveWallpaperToDownloads(imageUrl, name);
+    const name = fileNameFromUrl(imageUrl, "weather-pal");
+    return await saveWallpaperToDownloads(imageUrl, name);
 }
 export async function saveArtwork(imageUrl) {
-  return await downloadArtwork(imageUrl);
+    return await downloadArtwork(imageUrl);
 }
 export async function saveArtImageToDevice(imageUrl, fileName, _title = "Weather Wallpaper") {
-  try {
-    const res = await downloadArtwork(imageUrl, fileName);
-    const methodMap = {
-      saved: "download",
-      shared: "share",
-      opened: "tab",
-      error: "failed",
-    };
-    return {
-      success: res.status !== "error",
-      method: methodMap[res.status] || "download",
-    };
-  } catch {
-    return { success: false, method: "failed" };
-  }
+    try {
+        const res = await downloadArtwork(imageUrl, fileName);
+        const methodMap = {
+            saved: "download",
+            shared: "share",
+            opened: "tab",
+            error: "failed",
+        };
+        return {
+            success: res.status !== "error",
+            method: methodMap[res.status] || "download",
+        };
+    }
+    catch {
+        return { success: false, method: "failed" };
+    }
 }
 export const downloadWallpaper = downloadArtwork;
 export const shareWallpaper = shareArtwork;
 export async function migrateLegacyLocalStorage() {
-  if (typeof window === "undefined") return;
-  try {
-    const legacySlots = localStorage.getItem("weather:custom-art-saved");
-    if (legacySlots) {
-      await setWallpaperItem("weather:custom-art-saved", legacySlots);
-      localStorage.removeItem("weather:custom-art-saved");
+    if (typeof window === "undefined")
+        return;
+    try {
+        const legacySlots = localStorage.getItem("weather:custom-art-saved");
+        if (legacySlots) {
+            await setWallpaperItem("weather:custom-art-saved", legacySlots);
+            localStorage.removeItem("weather:custom-art-saved");
+        }
+        const keysToMigrate = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && (k.startsWith("weather:custom-bg:") || k.startsWith("weather:custom-art:"))) {
+                keysToMigrate.push(k);
+            }
+        }
+        for (const key of keysToMigrate) {
+            const val = localStorage.getItem(key);
+            if (val) {
+                await setWallpaperItem(key, val);
+                localStorage.removeItem(key);
+            }
+        }
     }
-    const keysToMigrate = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith("weather:custom-bg:") || k.startsWith("weather:custom-art:"))) {
-        keysToMigrate.push(k);
-      }
+    catch {
+        /* intentionally ignored */
     }
-    for (const key of keysToMigrate) {
-      const val = localStorage.getItem(key);
-      if (val) {
-        await setWallpaperItem(key, val);
-        localStorage.removeItem(key);
-      }
-    }
-  } catch {
-    /* intentionally ignored */
-  }
 }
 export default {
-  saveWallpaper,
-  getWallpaper,
-  deleteWallpaper,
-  getWallpaperItem,
-  setWallpaperItem,
-  deleteWallpaperItem,
-  getSavedArtworks,
-  loadSavedArtworks,
-  saveSavedArtworks,
-  applyCustomWallpaper,
-  downloadWallpaper,
-  saveArtImageToDevice,
-  migrateLegacyLocalStorage,
+    saveWallpaper,
+    getWallpaper,
+    deleteWallpaper,
+    getWallpaperItem,
+    setWallpaperItem,
+    deleteWallpaperItem,
+    getSavedArtworks,
+    loadSavedArtworks,
+    saveSavedArtworks,
+    applyCustomWallpaper,
+    downloadWallpaper,
+    saveArtImageToDevice,
+    migrateLegacyLocalStorage,
 };

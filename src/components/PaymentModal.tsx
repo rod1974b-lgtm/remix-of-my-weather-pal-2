@@ -190,12 +190,21 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
       },
       (err) => {
         setGpayLoading(false);
+        // purchaseViaGooglePay reports two machine codes it cannot translate
+        // itself ("gpay_not_configured" / "gpay_cancelled"). Both must show a
+        // human sentence in the app language; a raw code must never reach the
+        // screen, so anything unrecognized gets the generic GPay failure text.
+        const msg = err?.message;
         setErrorMessage(
-          err?.message ||
-            t(
-              "pay_modal_error_google_play",
-              "Payment could not be completed. You can also support via Buy Me a Coffee or PayPal below.",
-            ),
+          msg === "gpay_not_configured"
+            ? t(
+                "pay_gpay_not_configured",
+                "Google Pay is not set up for this store yet. You can support via Buy Me a Coffee or PayPal below.",
+              )
+            : t(
+                "pay_modal_error_google_play",
+                "Payment could not be completed. You can also support via Buy Me a Coffee or PayPal below.",
+              ),
         );
       },
     );

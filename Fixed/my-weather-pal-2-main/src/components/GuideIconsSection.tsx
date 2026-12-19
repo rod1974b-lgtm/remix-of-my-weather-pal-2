@@ -79,6 +79,7 @@ export function GuideIconsSection({
                 width={40}
                 height={40}
                 className="w-10 h-10 object-contain shrink-0 mt-0.5"
+                fallbackGlyph={item.emoji}
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center justify-between gap-1">

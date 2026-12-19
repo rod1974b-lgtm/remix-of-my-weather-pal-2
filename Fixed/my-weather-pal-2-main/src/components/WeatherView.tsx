@@ -31,6 +31,18 @@ export interface TickerAlertItem {
   tagKey?: string;
   details?: string;
   area?: string;
+  /**
+   * Authority headline in a specific language. The TMD server function localises
+   * each warning into every shipped language (plus the original Thai + English).
+   * `headlines` is the full per-locale map, `headlineEn`/`headlineTh` the two
+   * most-used. Without these the ticker item only carried the English
+   * `headline`, so `resolveAlertHeadline()` had no per-locale value to pick and
+   * always fell back to English — that is why a Thai reader saw an English
+   * advisory.
+   */
+  headlineEn?: string;
+  headlineTh?: string;
+  headlines?: Record<string, string>;
 }
 
 interface WeatherViewProps {
@@ -225,7 +237,7 @@ export function WeatherView({
 
       {/* 9. Interactive Rain Radar */}
       <ErrorBoundary section="Weather Radar">
-        <WeatherRadar lat={place.lat} lon={place.lon} cityName={place.name} />
+        <WeatherRadar lat={place.lat} lon={place.lon} cityName={place.name} theme={theme} />
       </ErrorBoundary>
 
       {/* 10. Astronomy Tracker. C2: AstronomyTracker has rendered a "📖 Trajectory
@@ -233,12 +245,16 @@ export function WeatherView({
           onOpenGuide prop was passed — and nothing ever passed one, so the guide
           link was invisible. It now opens the Sun & Moon topic. */}
       <ErrorBoundary section="Astronomy Tracker">
-        <AstronomyTracker weather={weather} onOpenGuide={() => handleOpenGuide("astronomy")} />
+        <AstronomyTracker
+          weather={weather}
+          onOpenGuide={() => handleOpenGuide("astronomy")}
+          theme={theme}
+        />
       </ErrorBoundary>
 
       {/* 11. Outdoor Activity Planner */}
       <ErrorBoundary section="Outdoor Activity Planner">
-        {weather && <OutdoorActivityPlanner weather={weather} unit={unit} />}
+        {weather && <OutdoorActivityPlanner weather={weather} unit={unit} theme={theme} />}
       </ErrorBoundary>
 
       {/* Modals */}

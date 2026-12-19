@@ -974,20 +974,73 @@ export async function purchaseViaGooglePay(
       googlePayGatewayMerchantId &&
       googlePayGatewayMerchantId !== "your_gateway_merchant_id_here";
 
-    if (isGooglePayConfigured && typeof window !== "undefined" && "PaymentRequest" in window) {
-      // Real Google Pay implementation would go here
-      // For now, fall back to Buy Me a Coffee as PaymentRequest API is deprecated
-      // TODO: Implement actual Google Pay API integration when needed
-      console.log("Google Pay configured but using fallback. Merchant:", googlePayMerchantId);
+    if (!isGooglePayConfigured || typeof window === "undefined" || !("PaymentRequest" in window)) {
+      // 2026-12-18: the GPay button used to SILENTLY open Buy Me a Coffee when
+      // the VITE_GOOGLE_PAY_* env vars were still placeholders — a button
+      // labelled "Google Pay" that opened a different provider. It now reports
+      // the problem instead; the modal shows a translated message pointing at
+      // the explicit Buy Me a Coffee / PayPal buttons below.
+      clearPendingDonationTier();
+      onError(new Error("gpay_not_configured"));
+      return;
     }
 
-    // Fallback to Buy Me a Coffee (current working implementation)
-    const bmacUrl = getBuyMeACoffeeUrl(tierId);
-    const popup = window.open(bmacUrl, "_blank", "noopener,noreferrer");
-    if (!popup || popup.closed || typeof popup.closed === "undefined") {
-      window.location.href = bmacUrl;
+    try {
+      // Real Google Pay payment flow using the browser's PaymentRequest API.
+      // The method name is the one the Google Pay Web spec defines:
+      // https://google.com/pay  (the previous string had a typo and could never
+      // match a payment method).
+      const paymentRequest = new PaymentRequest(
+        [
+          {
+            supportedMethods: "https://google.com/pay",
+            data: {
+              apiVersion: 2,
+              apiVersionMinor: 0,
+              merchantId: googlePayMerchantId,
+              allowedPaymentMethods: [
+                {
+                  type: "CARD",
+                  parameters: {
+                    allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"],
+                    allowedCardNetworks: ["AMEX", "DISCOVER", "MASTERCARD", "VISA"],
+                  },
+                  tokenizationSpecification: {
+                    type: "PAYMENT_GATEWAY",
+                    parameters: {
+                      gateway: googlePayGateway,
+                      gatewayMerchantId: googlePayGatewayMerchantId,
+                    },
+                  },
+                },
+              ],
+              merchantInfo: { merchantId: googlePayMerchantId },
+              transactionInfo: {
+                totalPrice: cfg.amount.toFixed(2),
+                totalPriceStatus: "FINAL",
+                currencyCode: "USD",
+              },
+            },
+          },
+        ],
+        {
+          total: {
+            label: `My Weather Pal - ${cfg.name}`,
+            amount: { value: cfg.amount.toFixed(2), currency: "USD" },
+          },
+        },
+      );
+
+      const response = await paymentRequest.show();
+      await response.complete("success");
+      // Success path handled by caller's onSuccess via unlockTierDirectly from
+      // PaymentModal after the explicit confirmation tick.
+      onSuccess();
+    } catch (err) {
+      // User cancelled the sheet or the browser refused the request.
+      clearPendingDonationTier();
+      onError(toError(err, "gpay_cancelled"));
     }
-    onSuccess();
   } catch (err) {
     clearPendingDonationTier();
     onError(err instanceof Error ? err : new Error(String(err)));

@@ -1,0 +1,17 @@
+{
+  "_comment": "Compiles the 2026-12-18 Settings fixtures (frozen HEAD copies used as negative controls) to ESM. Mirrors group-c/tsconfig.groupc.json. Run from verification/settings-2026-12-18/: node ../../node_modules/typescript/bin/tsc -p tsconfig.settings.json",
+  "include": ["fixtures/**/*.ts", "fixtures/**/*.tsx"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "outDir": "build",
+    "rootDir": "fixtures",
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmitOnError": false,
+    "esModuleInterop": true
+  }
+}

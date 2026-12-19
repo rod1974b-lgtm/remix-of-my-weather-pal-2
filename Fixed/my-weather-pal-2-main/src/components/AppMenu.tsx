@@ -17,6 +17,8 @@ import {
 import { PaymentModal } from "./PaymentModal";
 import { clearIndexedDBExceptEssential } from "@/lib/storage";
 import { clearWallpaperStore } from "@/lib/wallpaperStorage";
+import { isMascotVisible, setMascotVisible } from "@/lib/mascots";
+import { useProStatus } from "@/lib/proStatus";
 import {
   ALLOWED_CARD_STYLES,
   CARD_STYLE_KEY,
@@ -65,7 +67,7 @@ function resolveTierIdFromEventDetail(detail: unknown): string | null {
 }
 
 export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [showTiers, setShowTiers] = useState(false);
   const [paymentTierId, setPaymentTierId] = useState<string | null>(null);
@@ -88,6 +90,30 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
   const [fontSize, setFontSize] = useState<string>(() =>
     readFontSize(FONT_SIZE_KEY, "AppMenu:fontSize"),
   );
+
+  // 2026-12-18: two supporter settings that had no home in this menu.
+  //
+  // The companion show/hide switch existed only at the bottom of the mascot picker
+  // modal (WeatherMascot.tsx), i.e. behind the mascot badge on the forecast - so a
+  // user who wanted the pal gone had to open the very thing they wanted to hide.
+  // Both switches now read and write through isMascotVisible()/setMascotVisible(),
+  // the same pair the modal uses, so there is one stored value ("weather:
+  // mascot_visible") and the modal's own pill follows this one automatically via
+  // the "weather:mascot-visibility-changed" event.
+  const [mascotVisible, setMascotVisibleState] = useState<boolean>(() => isMascotVisible());
+
+  // The ad-free period was granted (30 days Medium, 365 days Large, none Party Pack)
+  // and enforced by expiry, but never shown. useProStatus recomputes on
+  // "weather:pro-unlocked" and on the cross-tab "storage" event.
+  const proStatus = useProStatus();
+
+  const handleCompanionToggle = () => {
+    const next = !mascotVisible;
+    setMascotVisible(next);
+    // The read-back, not the local guess: if localStorage refused the write, the
+    // switch must not sit in a position the mascot does not agree with.
+    setMascotVisibleState(isMascotVisible());
+  };
 
   const [storageUsage, setStorageUsage] = useState<{
     used: number;
@@ -126,6 +152,18 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
       window.removeEventListener("weather:open-payment-modal", handleOpenPaymentEvent);
     };
   }, []);
+
+  // Re-read the supporter status while the menu is OPEN only. The countdown is
+  // minutes-granular; refreshing it on a 60s tick for a closed menu would be churn,
+  // and useProStatus already refreshes on "weather:pro-unlocked" and on the
+  // cross-tab "storage" event.
+  const refreshProStatus = proStatus.refresh;
+  useEffect(() => {
+    if (!open) return;
+    refreshProStatus();
+    const tick = setInterval(refreshProStatus, 60_000);
+    return () => clearInterval(tick);
+  }, [open, refreshProStatus]);
 
   useEffect(() => {
     if (!open) return;
@@ -186,6 +224,25 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
     if (published === null) return;
     setCardStyle(published);
   };
+
+  // The date half of the ad-free line. Every word in it is a translated key; only
+  // the digits and the calendar come from the stored expiry, formatted with the
+  // reader's own locale (i18n.language), never a hand-written English date.
+  const adfreeUntilLabel = (() => {
+    const r = proStatus.adFreeRemaining;
+    if (!r) return null;
+    try {
+      return new Intl.DateTimeFormat(i18n.language, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date(r.untilMs));
+    } catch {
+      // Intl rejects an unusual language tag. The raw timestamp is worse than an
+      // ISO date, so fall back to that rather than throwing inside a render.
+      return new Date(r.untilMs).toISOString().slice(0, 10);
+    }
+  })();
 
   const handleFontChange = (val: string) => {
     if (!(FONT_SIZE_VALUES as readonly string[]).includes(val)) return;
@@ -423,6 +480,68 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
                   </option>
                 ))}
               </select>
+            </div>
+
+            {/* Weather Companion on/off */}
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                {t("companion_settings_title", "Weather Companion")}
+              </label>
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-semibold ${
+                    mascotVisible
+                      ? "bg-amber-500 text-white"
+                      : "bg-muted text-muted-foreground border border-border"
+                  }`}
+                >
+                  {mascotVisible ? t("enabled", "Enabled") : t("hidden", "Hidden")}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCompanionToggle}
+                  className="py-2 px-3 text-xs font-medium rounded-lg bg-muted hover:bg-muted/80 text-foreground transition cursor-pointer"
+                >
+                  {mascotVisible
+                    ? t("companion_hide", "Hide companion on weather screen")
+                    : t("companion_show", "Show companion on weather screen")}
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
+                {t(
+                  "companion_hint",
+                  "Your mascot pal appears beside the forecast; change who it is with the 🐾 badge.",
+                )}
+              </p>
+            </div>
+
+            {/* Ad-Free Status (supporter period countdown) */}
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                {t("adfree_status_title", "Ad-Free Status")}
+              </label>
+              <p className="text-[11px] text-foreground leading-snug">
+                {proStatus.adFreeRemaining
+                  ? t("adfree_active_until", "Ad-free until {{date}}", { date: adfreeUntilLabel })
+                  : proStatus.adFree
+                    ? // Ad-free with no expiry recorded. readProPackage() only reports
+                      // adFree true without an expiry for the lifetime grant (Party Pack
+                      // clears PRO_UNTIL on purpose), so this branch is that case.
+                      t("adfree_forever", "Ad-free forever 🎉")
+                    : t(
+                        "adfree_not_active",
+                        "Ads are active. Unlock a Root Beer tier to go ad-free.",
+                      )}
+              </p>
+              {proStatus.adFreeRemaining && (
+                <p className="text-[11px] text-muted-foreground mt-1 font-medium tabular-nums">
+                  {t("adfree_time_left", "{{days}}d {{hours}}h {{minutes}}m remaining", {
+                    days: proStatus.adFreeRemaining.days,
+                    hours: proStatus.adFreeRemaining.hours,
+                    minutes: proStatus.adFreeRemaining.minutes,
+                  })}
+                </p>
+              )}
             </div>
 
             {/* Text Size */}

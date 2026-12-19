@@ -3,6 +3,19 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "Werbe frei bis {{date}}",
+  adfree_forever: "Für immer werbefrei 🎉",
+  adfree_not_active:
+    "Anzeigen sind aktiv. Schalte eine Root-Beer-Stufe frei, um werbefrei zu werden.",
+  adfree_status_title: "Werbefrei-Status",
+  adfree_time_left: "Noch {{days}} T {{hours}} Std {{minutes}} Min",
+  companion_hide: "Begleiter auf dem Wetterbildschirm ausblenden",
+  companion_hint:
+    "Dein Maskottchen erscheint neben der Vorhersage; wechsle es mit dem 🐾-Abzeichen.",
+  companion_settings_title: "Wetterbegleiter",
+  companion_show: "Begleiter auf dem Wetterbildschirm anzeigen",
+  pay_gpay_not_configured:
+    "Google Pay ist für diesen Shop noch nicht eingerichtet. Du kannst das Projekt unten über Buy Me a Coffee oder PayPal unterstützen.",
   app_title: "My Weather Pal",
   app_tagline: "Privat • Präzise • Kuratierte Kunst",
   search: "Stadt suchen...",
@@ -601,4 +614,15 @@ export default {
   watercolor_artwork: "Aquarell-Kunstwerk",
   weather_guide: "Wetter-Führer",
   weather_unavailable: "Wetterdaten sind derzeit nicht verfügbar.",
+  no_results: "Keine Städte gefunden. Andere Schreibweise versuchen.",
+  search_failed: "Suche fehlgeschlagen. Internetverbindung prüfen.",
+  slots_tier_hint: "Slots 4–{{max}} werden mit Unterstützer-Stufen freigeschaltet",
+  privacy_s5_payments:
+    "Optionale Spenden von Unterstützern. Die Zahlungsabwicklung erfolgt vollständig durch diese Anbieter gemäß ihren eigenen Datenschutzerklärungen. Wir erheben oder speichern keine Kreditkartendaten.",
+  privacy_s5_item1:
+    "Keine. Es werden keine personenbezogenen Daten zu Werbe- oder Tracking-Zwecken an Dritte weitergegeben.",
+  privacy_s5_item2:
+    "Ungefähre oder genaue Standortdaten werden nur vorübergehend und ausschließlich zum Abruf der Wetterdaten genutzt, nie einer Person zugeordnet und nie außerhalb des Geräts gespeichert.",
+  privacy_s5_item3: "Alle Netzwerkverbindungen laufen über verschlüsselte HTTPS-Verbindungen.",
+  radar_minus_2h: "−2 Std.",
 } as const;

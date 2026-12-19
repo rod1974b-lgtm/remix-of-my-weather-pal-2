@@ -14,6 +14,7 @@ import {
   type Place,
   type WeatherUnit,
   describe,
+  skyKey,
 } from "@/lib/weather";
 import { WeatherView, type TickerAlertItem } from "@/components/WeatherView";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -25,7 +26,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { WeatherMascot } from "@/components/WeatherMascot";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
 import { isSafeImageRef, readImageRef } from "@/lib/storageSchema";
-import { normalizeSkyPref, readSkyPref } from "@/lib/skyTheme";
+import { normalizeSkyPref, readSkyPref, skyValueFromWeatherKey } from "@/lib/skyTheme";
 import { logError } from "@/lib/errorHandling";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import { processPaymentReturnParams } from "@/lib/monetization";
@@ -381,59 +382,53 @@ function WeatherHomePage() {
     setTickerAlerts(items);
   };
 
-  // Dynamic sky theme background gradient supporting all 12 options
+  // Dynamic sky theme background gradient supporting all 12 options.
+  //
+  // 2026-12-17: two behaviour fixes the user could not get working:
+  //  (a) "auto" now follows the LIVE WEATHER condition instead of local
+  //      time-of-day, matching the menu label "Automatic (Follows Weather)".
+  //      skyValueFromWeatherKey() was written for exactly this (lib/skyTheme.ts)
+  //      but had no production caller — now it does.
+  //  (b) an EXPLICIT sky selection always paints: the fixed-position wallpaper
+  //      layer is only rendered while skyPref is "auto" (see below), so picking
+  //      "Rainy Night" while a wallpaper is applied now actually shows the
+  //      rain-night gradient instead of being covered by the wallpaper.
+  const SKY_GRADIENTS: Record<string, string> = {
+    "clear-day": "linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%)",
+    "clear-night": "linear-gradient(180deg, #090d16 0%, #1e1b4b 60%, #312e81 100%)",
+    "cloudy-day": "linear-gradient(180deg, #94a3b8 0%, #64748b 55%, #475569 100%)",
+    "cloudy-night": "linear-gradient(180deg, #1e293b 0%, #0f172a 60%, #020617 100%)",
+    "rain-day": "linear-gradient(180deg, #475569 0%, #334155 50%, #1e293b 100%)",
+    "rain-night": "linear-gradient(180deg, #0f172a 0%, #1e1b4b 60%, #090d16 100%)",
+    thunderstorm: "linear-gradient(180deg, #18181b 0%, #27272a 45%, #3f3f46 100%)",
+    "snow-day": "linear-gradient(180deg, #bae6fd 0%, #e0f2fe 60%, #93c5fd 100%)",
+    "snow-night": "linear-gradient(180deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%)",
+    "mist-day": "linear-gradient(180deg, #cbd5e1 0%, #94a3b8 60%, #64748b 100%)",
+    "mist-night": "linear-gradient(180deg, #1e293b 0%, #334155 60%, #1e293b 100%)",
+  };
+
   const getSkyBackgroundStyle = () => {
+    // 1. An explicit sky selection always wins — even over an applied wallpaper.
     if (skyPref && skyPref !== "auto") {
-      switch (skyPref) {
-        case "clear-day":
-          return { background: "linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%)" };
-        case "clear-night":
-          return { background: "linear-gradient(180deg, #090d16 0%, #1e1b4b 60%, #312e81 100%)" };
-        case "cloudy-day":
-          return { background: "linear-gradient(180deg, #94a3b8 0%, #64748b 55%, #475569 100%)" };
-        case "cloudy-night":
-          return { background: "linear-gradient(180deg, #1e293b 0%, #0f172a 60%, #020617 100%)" };
-        case "rain-day":
-          return { background: "linear-gradient(180deg, #475569 0%, #334155 50%, #1e293b 100%)" };
-        case "rain-night":
-          return { background: "linear-gradient(180deg, #0f172a 0%, #1e1b4b 60%, #090d16 100%)" };
-        case "thunderstorm":
-          return { background: "linear-gradient(180deg, #18181b 0%, #27272a 45%, #3f3f46 100%)" };
-        case "snow-day":
-          return { background: "linear-gradient(180deg, #bae6fd 0%, #e0f2fe 60%, #93c5fd 100%)" };
-        case "snow-night":
-          return { background: "linear-gradient(180deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%)" };
-        case "mist-day":
-          return { background: "linear-gradient(180deg, #cbd5e1 0%, #94a3b8 60%, #64748b 100%)" };
-        case "mist-night":
-          return { background: "linear-gradient(180deg, #1e293b 0%, #334155 60%, #1e293b 100%)" };
-        default:
-          break;
-      }
+      const gradient = SKY_GRADIENTS[skyPref];
+      if (gradient) return { background: gradient };
     }
 
-    // P3 fix: no wallpaper here any more. A custom background used to be painted
-    // on this container with `background-attachment: fixed`, which iOS Safari
-    // does not support on normal elements (it silently degrades to `scroll`, and
-    // on older iOS it forced the layer to be repainted during scroll, which made
-    // this long page stutter). The wallpaper now lives in its own fixed-position
-    // layer rendered below, which every engine — iOS included — keeps pinned to
-    // the viewport. All this branch has to supply is a base colour that shows
-    // while the layer loads and a legible floor if the image fails.
+    // 2. "auto" with a custom wallpaper: keep the P3 transparent base colour —
+    //    the fixed wallpaper layer paints the background (it is only rendered
+    //    while skyPref is "auto", so an explicit sky selection can never be
+    //    hidden under it).
     if (customBgUrl) {
       return { backgroundColor: "transparent" };
     }
 
-    const hour = new Date().getHours();
-    const isNight = hour < 6 || hour >= 19;
-    if (isNight) {
-      return {
-        background: "linear-gradient(180deg, #0f172a 0%, #1e1b4b 55%, #0284c7 100%)",
-      };
-    }
-    return {
-      background: "linear-gradient(180deg, #0284c7 0%, #38bdf8 65%, #bae6fd 100%)",
-    };
+    // 3. "auto" without a wallpaper: follow the live weather condition rather
+    //    than local time-of-day, so "Rain" right now gives the rain-day sky.
+    const autoSky = weather
+      ? skyValueFromWeatherKey(skyKey(weather.current.code, weather.current.is_day ?? 1))
+      : "clear-day";
+    const gradient = SKY_GRADIENTS[autoSky];
+    return { background: gradient ?? SKY_GRADIENTS["clear-day"] };
   };
 
   // Handle returning from web supporter payments
@@ -494,8 +489,12 @@ function WeatherHomePage() {
           `fixed` on an element positions it against the viewport, so it stays
           put while the page scrolls without needing background-attachment, which
           iOS Safari ignores (and which forced repaints on older iOS). The same
-          scrim gradient is kept here so text contrast is unchanged. */}
-      {customBgUrl ? (
+          scrim gradient is kept here so text contrast is unchanged.
+          2026-12-17: only rendered while the sky theme is "auto". An explicit
+          sky selection must win over the wallpaper, otherwise every sky
+          option is invisible to users who applied a wallpaper — the reason
+          "the sky theme doesn't change". */}
+      {customBgUrl && (skyPref === "auto" || !skyPref) ? (
         <div
           aria-hidden="true"
           className="app-wallpaper"

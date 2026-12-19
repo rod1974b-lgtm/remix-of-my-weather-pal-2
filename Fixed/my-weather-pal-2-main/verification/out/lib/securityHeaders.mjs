@@ -45,7 +45,9 @@ export const FONT_HOSTS = [];
 /**
  * Image hosts.
  *   images.unsplash.com      - curated artwork lists in lib/aiWatercolorGenerator.ts
- *   upload.wikimedia.org     - landmark artwork in the same file
+ *   upload.wikimedia.org     - landmark artwork in the same file, AND every real
+ *                              landmark photo: lib/realLandmarks.ts renders both
+ *                              the full file and the 800px thumbnail from this host
  *   en.wikipedia.org         - geosearch page thumbnails (scanWikipediaLandmarks)
  *   cdn.rainviewer.com       - radar tiles, lib/rainViewer.ts getRadarTileUrl
  *   *.tile.openstreetmap.org - base map, lib/rainViewer.ts getBaseMapTileUrl
@@ -56,12 +58,13 @@ export const FONT_HOSTS = [];
  * an <img>. Hosts are now named, so a new artwork source is a deliberate edit.
  */
 export const IMG_HOSTS = [
-  "https://images.unsplash.com",
-  "https://upload.wikimedia.org",
-  "https://en.wikipedia.org",
-  "https://cdn.rainviewer.com",
-  "https://tile.openstreetmap.org",
-  "https://*.tile.openstreetmap.org",
+    "https://images.unsplash.com",
+    "https://upload.wikimedia.org",
+    "https://thumb.wikimedia.org",
+    "https://en.wikipedia.org",
+    "https://cdn.rainviewer.com",
+    "https://tile.openstreetmap.org",
+    "https://*.tile.openstreetmap.org",
 ];
 /**
  * fetch()/server-fetch hosts.
@@ -70,6 +73,11 @@ export const IMG_HOSTS = [
  *   api.rainviewer.com                                   - lib/rainViewer.ts
  *   data.tmd.go.th                                       - lib/tmdAlerts.functions.ts
  *   en.wikipedia.org                                     - lib/aiWatercolorGenerator.ts
+ *   commons.wikimedia.org                                - lib/realLandmarks.ts
+ *     The MediaWiki API call that searches for real landmark photographs
+ *     (generator=search on the File namespace, plus list=geosearch). The images
+ *     those calls return are hosted on upload.wikimedia.org, already listed above
+ *     for img-src and for saveWallpaper.ts - only the API host is new here.
  *   ai.gateway.lovable.dev                               - lib/aiWatercolor.functions.ts
  *     (server-side today: it runs inside a createServerFn handler, so the page's
  *      CSP does not gate it. Listed anyway so that moving the image call
@@ -84,21 +92,22 @@ export const IMG_HOSTS = [
  *     even though frame-src still allowed the frame.
  */
 export const CONNECT_HOSTS = [
-  "https://images.unsplash.com",
-  "https://upload.wikimedia.org",
-  "https://api.open-meteo.com",
-  "https://geocoding-api.open-meteo.com",
-  "https://air-quality-api.open-meteo.com",
-  "https://photon.komoot.io",
-  "https://api.bigdatacloud.net",
-  "https://api.rainviewer.com",
-  "https://data.tmd.go.th",
-  "https://en.wikipedia.org",
-  "https://ai.gateway.lovable.dev",
-  "https://pay.google.com",
-  "https://www.paypal.com",
-  "https://www.sandbox.paypal.com",
-  "https://buymeacoffee.com",
+    "https://images.unsplash.com",
+    "https://upload.wikimedia.org",
+    "https://api.open-meteo.com",
+    "https://geocoding-api.open-meteo.com",
+    "https://air-quality-api.open-meteo.com",
+    "https://photon.komoot.io",
+    "https://api.bigdatacloud.net",
+    "https://api.rainviewer.com",
+    "https://data.tmd.go.th",
+    "https://en.wikipedia.org",
+    "https://commons.wikimedia.org",
+    "https://ai.gateway.lovable.dev",
+    "https://pay.google.com",
+    "https://www.paypal.com",
+    "https://www.sandbox.paypal.com",
+    "https://buymeacoffee.com",
 ];
 /**
  * Embedded-frame hosts: the donation flows. PaymentModal / lib/monetization.ts
@@ -106,18 +115,18 @@ export const CONNECT_HOSTS = [
  * checkout frame does not need a policy rewrite.
  */
 export const FRAME_HOSTS = [
-  "https://pay.google.com",
-  "https://www.paypal.com",
-  "https://www.sandbox.paypal.com",
-  "https://buymeacoffee.com",
+    "https://pay.google.com",
+    "https://www.paypal.com",
+    "https://www.sandbox.paypal.com",
+    "https://buymeacoffee.com",
 ];
 /** The only RainViewer tile host accepted by lib/rainViewer.ts. */
 export const RAINVIEWER_TILE_ORIGIN = "https://cdn.rainviewer.com";
 /** Storage keys allowed to reach <img src> / url(...) - see lib/storageSchema.ts. */
 export const ALLOWED_ARTWORK_KEYS = [
-  "weather:custom_bg",
-  "weather:custom-hero-art",
-  "weather:custom-bg:current",
+    "weather:custom_bg",
+    "weather:custom-hero-art",
+    "weather:custom-bg:current",
 ];
 // =============================================================================
 // Policy assembly
@@ -127,15 +136,18 @@ export const ALLOWED_ARTWORK_KEYS = [
  * connect-src and font-src all follow the same env var that lib/cdn.ts uses.
  */
 function cdnOrigin() {
-  if (!isCDNEnabled()) return null;
-  const baseUrl = getCDNBaseUrl();
-  if (!baseUrl) return null;
-  try {
-    return new URL(baseUrl).origin;
-  } catch {
-    // A malformed VITE_CDN_BASE_URL must not produce a broken directive.
-    return null;
-  }
+    if (!isCDNEnabled())
+        return null;
+    const baseUrl = getCDNBaseUrl();
+    if (!baseUrl)
+        return null;
+    try {
+        return new URL(baseUrl).origin;
+    }
+    catch {
+        // A malformed VITE_CDN_BASE_URL must not produce a broken directive.
+        return null;
+    }
 }
 /**
  * Build the policy string.
@@ -145,39 +157,39 @@ function cdnOrigin() {
  * gets an attacker-controlled URL into an <img>.
  */
 export function buildCsp(options = {}) {
-  const { includeMetaIgnored = true } = options;
-  const cdn = cdnOrigin();
-  const imgHosts = cdn ? [...IMG_HOSTS, cdn] : IMG_HOSTS;
-  const connectHosts = cdn ? [...CONNECT_HOSTS, cdn] : CONNECT_HOSTS;
-  const directives = [
-    "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${SCRIPT_HOSTS.length ? " " + SCRIPT_HOSTS.join(" ") : ""}`,
-    `style-src 'self' 'unsafe-inline'${STYLE_HOSTS.length ? " " + STYLE_HOSTS.join(" ") : ""}`,
-    // data: is needed for AI-generated artwork and canvas output held as data URLs.
-    "font-src 'self' data:" + (FONT_HOSTS.length ? " " + FONT_HOSTS.join(" ") : ""),
-    // data:/blob: are needed for user-uploaded photo previews and canvas output.
-    `img-src 'self' data: blob: ${imgHosts.join(" ")}`,
-    `connect-src 'self' ${connectHosts.join(" ")}`,
-    `frame-src 'self' ${FRAME_HOSTS.join(" ")}`,
-    "worker-src 'self' blob:",
-    "manifest-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    // Bundled artwork and Wikipedia thumbnails are absolute https URLs; upgrading
-    // any http:// subresource (the Wikipedia API does return a few http://
-    // thumbnail URLs) avoids silently blocked images.
-    "upgrade-insecure-requests",
-  ];
-  if (includeMetaIgnored) {
-    // Ignored in <meta>, enforced as a header.
-    directives.push("frame-ancestors 'none'");
-  }
-  return directives.join("; ");
+    const { includeMetaIgnored = true } = options;
+    const cdn = cdnOrigin();
+    const imgHosts = cdn ? [...IMG_HOSTS, cdn] : IMG_HOSTS;
+    const connectHosts = cdn ? [...CONNECT_HOSTS, cdn] : CONNECT_HOSTS;
+    const directives = [
+        "default-src 'self'",
+        `script-src 'self' 'unsafe-inline'${SCRIPT_HOSTS.length ? " " + SCRIPT_HOSTS.join(" ") : ""}`,
+        `style-src 'self' 'unsafe-inline'${STYLE_HOSTS.length ? " " + STYLE_HOSTS.join(" ") : ""}`,
+        // data: is needed for AI-generated artwork and canvas output held as data URLs.
+        "font-src 'self' data:" + (FONT_HOSTS.length ? " " + FONT_HOSTS.join(" ") : ""),
+        // data:/blob: are needed for user-uploaded photo previews and canvas output.
+        `img-src 'self' data: blob: ${imgHosts.join(" ")}`,
+        `connect-src 'self' ${connectHosts.join(" ")}`,
+        `frame-src 'self' ${FRAME_HOSTS.join(" ")}`,
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        // Bundled artwork and Wikipedia thumbnails are absolute https URLs; upgrading
+        // any http:// subresource (the Wikipedia API does return a few http://
+        // thumbnail URLs) avoids silently blocked images.
+        "upgrade-insecure-requests",
+    ];
+    if (includeMetaIgnored) {
+        // Ignored in <meta>, enforced as a header.
+        directives.push("frame-ancestors 'none'");
+    }
+    return directives.join("; ");
 }
 /** Meta-compatible variant: omits directives browsers ignore in <meta>. */
 export function buildCspMeta() {
-  return buildCsp({ includeMetaIgnored: false });
+    return buildCsp({ includeMetaIgnored: false });
 }
 /**
  * Headers applied to every server response in src/start.ts.
@@ -187,13 +199,12 @@ export function buildCspMeta() {
  *   project, so denying them costs nothing and closes the door.
  */
 export function buildSecurityHeaders() {
-  return {
-    "content-security-policy": buildCsp({ includeMetaIgnored: true }),
-    "x-content-type-options": "nosniff",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "permissions-policy":
-      "geolocation=(self), camera=(), microphone=(), accelerometer=(), gyroscope=(), usb=()",
-  };
+    return {
+        "content-security-policy": buildCsp({ includeMetaIgnored: true }),
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "geolocation=(self), camera=(), microphone=(), accelerometer=(), gyroscope=(), usb=()",
+    };
 }
 /**
  * Apply the headers to a server response.
@@ -207,26 +218,27 @@ export function buildSecurityHeaders() {
  * immutable header guard cannot make this middleware throw inside a request.
  */
 export function applySecurityHeaders(response) {
-  const isHtml = (response.headers.get("content-type") ?? "").includes("text/html");
-  const headers = buildSecurityHeaders();
-  const wanted = Object.entries(headers).filter(
-    ([name]) => isHtml || name !== "content-security-policy",
-  );
-  try {
-    for (const [name, value] of wanted) {
-      if (!response.headers.has(name)) response.headers.set(name, value);
+    const isHtml = (response.headers.get("content-type") ?? "").includes("text/html");
+    const headers = buildSecurityHeaders();
+    const wanted = Object.entries(headers).filter(([name]) => isHtml || name !== "content-security-policy");
+    try {
+        for (const [name, value] of wanted) {
+            if (!response.headers.has(name))
+                response.headers.set(name, value);
+        }
+        return response;
     }
-    return response;
-  } catch {
-    // Immutable Headers guard: rebuild without consuming the body.
-    const merged = new Headers(response.headers);
-    for (const [name, value] of wanted) {
-      if (!merged.has(name)) merged.set(name, value);
+    catch {
+        // Immutable Headers guard: rebuild without consuming the body.
+        const merged = new Headers(response.headers);
+        for (const [name, value] of wanted) {
+            if (!merged.has(name))
+                merged.set(name, value);
+        }
+        return new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: merged,
+        });
     }
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: merged,
-    });
-  }
 }

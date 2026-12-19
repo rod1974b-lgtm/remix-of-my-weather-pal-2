@@ -3,6 +3,17 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "Sin anuncios hasta el {{date}}",
+  adfree_forever: "Sin anuncios para siempre 🎉",
+  adfree_not_active: "Los anuncios están activos. Desbloquea un nivel Root Beer para eliminarlos.",
+  adfree_status_title: "Estado sin anuncios",
+  adfree_time_left: "Quedan {{days}} d {{hours}} h {{minutes}} min",
+  companion_hide: "Ocultar la compañera en la pantalla del tiempo",
+  companion_hint: "Tu mascota aparece junto a la previsión; cámbiala con la insignia 🐾.",
+  companion_settings_title: "Compañera del tiempo",
+  companion_show: "Mostrar la compañera en la pantalla del tiempo",
+  pay_gpay_not_configured:
+    "Google Pay aún no está configurado para esta tienda. Puedes apoyar mediante Buy Me a Coffee o PayPal más abajo.",
   app_title: "My Weather Pal",
   app_tagline: "Privado • Preciso • Arte Curado",
   search: "Buscar una ciudad...",
@@ -602,4 +613,16 @@ export default {
   watercolor_artwork: "Obra en Acuarela",
   weather_guide: "Guía del Clima",
   weather_unavailable: "Los datos meteorológicos no están disponibles actualmente.",
+  no_results: "No se encontraron ciudades. Prueba otro nombre.",
+  search_failed: "La búsqueda falló. Comprueba tu conexión.",
+  slots_tier_hint: "Las ranuras 4–{{max}} se desbloquean con los niveles de apoyo",
+  privacy_s5_payments:
+    "Donaciones opcionales de apoyadores. El procesamiento de pagos lo realizan por completo estos proveedores según sus propias políticas de privacidad. No recopilamos ni almacenamos datos de tarjetas.",
+  privacy_s5_item1:
+    "Ninguna. No se comparten datos personales con terceros con fines publicitarios o de rastreo.",
+  privacy_s5_item2:
+    "La ubicación aproximada o precisa se usa de forma transitoria únicamente para obtener el clima, nunca se vincula a tu identidad y nunca se guarda fuera del dispositivo.",
+  privacy_s5_item3:
+    "Todas las comunicaciones de red se realizan mediante conexiones HTTPS cifradas.",
+  radar_minus_2h: "−2 h",
 } as const;

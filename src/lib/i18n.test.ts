@@ -33,8 +33,12 @@
  *   with the project's own tsc and executed against the real locale data (i18next 26.7.2).
  *   Exact counts are used rather than "greater than zero" so that drift is visible. If a
  *   locale file legitimately changes a number, update the constant in the same commit and
- *   say why. Counts: 11 namespaces, 14 languages, 1,033 keys (see EXPECTED_KEY_COUNTS),
- *   3 keys whose stored value is the key itself, 14 non-string values (postcard.styles).
+ *   say why. Counts as of 2026-12-17: 11 namespaces, 14 languages, 1,173 keys per
+ *   language (see EXPECTED_KEY_COUNTS), 3 keys whose stored value is the key itself,
+ *   14 non-string values (postcard.styles). The 1,033 that stood here was the
+ *   2026-12-11 snapshot and had not been raised when 140 more keys were added on
+ *   2026-12-13 and 29 on 2026-12-15 — the constants below were current, this
+ *   sentence was not.
  */
 import { describe, expect, it } from "vitest";
 import i18n, {
@@ -89,7 +93,7 @@ const EXPECTED_LANG_CODES: string[] = [
 
 /** Keys per namespace. Identical in every language (parity is asserted below). */
 const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
-  common: 341,
+  common: 359,
   weather: 77,
   gallery: 160,
   guide: 211,
@@ -106,7 +110,27 @@ const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
 // 2026-12-13 (lib/i18nExtraPart5.ts) and the 90 Group-E2 keys added 2026-12-13
 // (lib/i18nExtraPart6.ts), each in all 14 languages.
 // E2 remainder (2026-12-15): 29 tier/redeem keys × 14 languages added to i18nExtraPart6.
-const EXPECTED_TOTAL_KEYS = 1_165;
+// 2026-12-17 (commit 8337a5f): +9 in `common` — no_results, search_failed,
+// slots_tier_hint, radar_minus_2h, privacy_s5_payments, privacy_s5_item1/2/3 and
+// activity_level_ideal. Total 1,174.
+// 2026-12-17 (same day, after translation): activity_level_ideal REMOVED. It had no
+// consumer — the only reference anywhere is commented out in ActivityBadge.tsx:48,
+// and that comment explains why the aria-label was withdrawn (an aria-label replaces
+// the visible text for a screen reader, so the English label would have overwritten a
+// correct Thai reading). A key nobody renders still counts here and still needs 13
+// translations, so it is deleted rather than translated. common 349, total 1,173.
+// 2026-12-18 (Settings round, uncommitted at the time): +10 in `common`, all ten
+// from Fixed/tools-additions-2026-12-18/i18n_additions_2026_12_18.json -
+// adfree_active_until, adfree_forever, adfree_not_active, adfree_status_title,
+// adfree_time_left, companion_hint, companion_hide, companion_settings_title,
+// companion_show, pay_gpay_not_configured. None added to any other namespace.
+// Re-measured 2026-12-19 by bundling src/lib/i18n.ts with esbuild and walking
+// resources[]: 1,183 keys in all 14 languages, `common` 359, every other namespace
+// unchanged, and the English-valued-key counts back to their pre-8337a5f baseline
+// (de 116, pt 106, fr 105, es 104, vi 95, ja 94, ru 93, id 100, hi 92, ar 92,
+// ko 90, zh 89, th 14) — all still under MAX_UNTRANSLATED_KEYS = 130. The ten new
+// keys are translated in all 14 languages, which is why none of them shows up there.
+const EXPECTED_TOTAL_KEYS = 1_183;
 
 /**
  * The only English keys whose stored value equals the key name, i.e. keys added

@@ -1,299 +1,116 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+// src/components/OutfitRecommendation.tsx
+//
+// C1 (2026-12-12): "What to Wear Today" now has three activity contexts —
+// Casual, Business, Outdoor — on top of the weather condition it already read.
+//
+// WHY THIS WAS NOT THERE BEFORE
+//   The card had one recommendation per weather condition, so a 33 °C day told the
+//   office worker the same thing it told the runner: "Cotton T-Shirt, Shorts,
+//   Summer Dress". The translations for the other two contexts already existed —
+//   `wear_cat_business`, `wear_biz_cold`, `outfit_outdoor_mild`, `tab_business`
+//   and so on, all 14 languages, shipped in src/lib/i18n.ts — but nothing ever
+//   asked for them. Verified by executing the compiled i18n module: 40 of those
+//   keys had no consumer anywhere in src/.
+//
+// HOW THE ROWS ARE CHOSEN
+//   Row = (weather condition) × (context). Casual rows are exactly what the card
+//   showed before, so the default selection changes nothing for anyone. Business
+//   and Outdoor rows read the `wear_biz_*` / `outfit_biz_*` / `wear_sport_*` /
+//   `outfit_outdoor_*` keys that are already translated in all 14 languages, and
+//   every chip is one of the 53 `outfit_chip_*` keys already in the dictionaries
+//   (measured: 53 keys, present in 14/14 languages). No new strings, so this
+//   cannot add untranslated English to a Thai or Arabic screen.
+//
+//   "Sport" is the tab id because the checklist asked for Sport; the visible label
+//   is `tab_outdoor` ("Outdoor" / "กลางแจ้ง" / "Aire libre"), which is the label
+//   the dictionaries actually carry for that context.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-/**
- * Wind speeds at or above this are treated as windy, whatever the sky is doing.
- * km/h, matching the threshold the alert watcher uses for its own wind warning
- * (AlertHazardDetection: 45 km/h / 28 mph), but lower, because clothing responds
- * to a breeze that would not be worth an alert.
- */
-const WINDY_KMH = 40;
-function getWeatherCondition(weatherCode, isRaining, tempC, windKmh) {
-  if (weatherCode >= 95) return "storm";
-  // Snow conditions
-  if (weatherCode >= 71 && weatherCode <= 77) {
-    return weatherCode >= 75 ? "heavy_snow" : "snow";
-  }
-  // Fog
-  if (weatherCode === 45 || weatherCode === 48) return "fog";
-  // Rain conditions
-  if (isRaining) {
-    if (weatherCode >= 61 && weatherCode <= 67) return "heavy_rain";
-    if (weatherCode >= 80 && weatherCode <= 82) return "heavy_rain";
-    if (weatherCode >= 51 && weatherCode <= 57) return "drizzle";
-    return "rain";
-  }
-  // Cloud cover (WMO 2 partly cloudy, 3 overcast) is not a wind signal, so it no
-  // longer returns "wind". This branch used to sit above every temperature check
-  // and treat cloudy as a proxy for windy, which let the weakest signal in the
-  // list beat the strongest one: a 38 °C overcast afternoon rendered the wind
-  // outfit (windbreaker, beanie, fitted pants) instead of sun protection.
-  //
-  // "wind" is still reachable - from windKmh, which is the actual measurement.
-  // Note the root tree (the one Lovable builds) has no cloud→wind branch at all,
-  // so this closes drift introduced in the Fixed tree rather than changing what
-  // users currently see.
-  if (windKmh >= WINDY_KMH) return "wind";
-  // Temperature-based conditions
-  if (tempC >= 35) return "hot";
-  if (tempC >= 27) return "warm";
-  if (tempC >= 20) return "mild";
-  if (tempC >= 12) return "cool";
-  if (tempC >= 5) return "cold";
-  if (tempC >= 0) return "cold";
-  return "freezing";
-}
-function computeOutfitRecommendation(tempC, weatherCode, isRaining, windKmh, t) {
-  const condition = getWeatherCondition(weatherCode, isRaining, tempC, windKmh);
-  switch (condition) {
-    case "storm":
-      return {
-        category: "storm",
-        summaryKey: "outfit_summary_storm",
-        summaryFallback:
-          "Severe thunderstorm! Seek shelter immediately. Waterproof gear essential, avoid open areas.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_raincoat", fallback: "Rain Shell" },
-          { icon: "🥾", labelKey: "outfit_chip_boots", fallback: "Waterproof Boots" },
-          { icon: "⚡", labelKey: "outfit_chip_caution", fallback: "Stay Indoors" },
-          { icon: "🏠", labelKey: "outfit_chip_shelter", fallback: "Find Shelter" },
-        ],
-      };
-    case "heavy_rain":
-      return {
-        category: "heavy_rain",
-        summaryKey: "outfit_summary_heavy_rain",
-        summaryFallback:
-          "Heavy downpour expected. Full waterproof gear, waterproof footwear, and covered paths recommended.",
-        chips: [
-          { icon: "☂️", labelKey: "outfit_chip_umbrella", fallback: "Large Umbrella" },
-          { icon: "🧥", labelKey: "outfit_chip_heavy_raincoat", fallback: "Heavy Rain Jacket" },
-          { icon: "👢", labelKey: "outfit_chip_waterproof_boots", fallback: "Waterproof Boots" },
-          { icon: "🎒", labelKey: "outfit_chip_dry_bag", fallback: "Dry Bag" },
-        ],
-      };
-    case "rain":
-      return {
-        category: "rain",
-        summaryKey: "outfit_summary_rain",
-        summaryFallback:
-          "Steady rain conditions. Carry a compact umbrella and wear water-resistant outerwear.",
-        chips: [
-          { icon: "☂️", labelKey: "outfit_chip_umbrella", fallback: "Compact Umbrella" },
-          { icon: "🧥", labelKey: "outfit_chip_light_raincoat", fallback: "Light Rain Jacket" },
-          { icon: "👟", labelKey: "outfit_chip_quick_dry_shoes", fallback: "Quick-Dry Shoes" },
-          { icon: "🧦", labelKey: "outfit_chip_wool_socks", fallback: "Wool Socks" },
-        ],
-      };
-    case "drizzle":
-      return {
-        category: "drizzle",
-        summaryKey: "outfit_summary_drizzle",
-        summaryFallback:
-          "Light drizzle. A water-resistant layer and hood will keep you comfortable.",
-        chips: [
-          { icon: "🧢", labelKey: "outfit_chip_cap", fallback: "Baseball Cap" },
-          { icon: "🧥", labelKey: "outfit_chip_windbreaker", fallback: "Windbreaker" },
-          { icon: "👟", labelKey: "outfit_chip_sneakers", fallback: "Sneakers" },
-        ],
-      };
-    case "heavy_snow":
-      return {
-        category: "heavy_snow",
-        summaryKey: "outfit_summary_heavy_snow",
-        summaryFallback:
-          "Heavy snowfall! Insulated waterproof boots, thermal layers, and winter accessories essential.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_parka", fallback: "Insulated Parka" },
-          { icon: "👢", labelKey: "outfit_chip_snow_boots", fallback: "Snow Boots" },
-          { icon: "🧣", labelKey: "outfit_chip_scarf", fallback: "Warm Scarf" },
-          { icon: "🧤", labelKey: "outfit_chip_gloves", fallback: "Insulated Gloves" },
-          { icon: "🧦", labelKey: "outfit_chip_thermal_socks", fallback: "Thermal Socks" },
-        ],
-      };
-    case "snow":
-      return {
-        category: "snow",
-        summaryKey: "outfit_summary_snow",
-        summaryFallback:
-          "Snowy conditions. Waterproof boots, warm layers, and traction for slippery surfaces.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_winter_coat", fallback: "Winter Coat" },
-          { icon: "👢", labelKey: "outfit_chip_waterproof_boots", fallback: "Waterproof Boots" },
-          { icon: "🧣", labelKey: "outfit_chip_scarf", fallback: "Scarf" },
-          { icon: "🧤", labelKey: "outfit_chip_gloves", fallback: "Gloves" },
-          { icon: "🧦", labelKey: "outfit_chip_warm_socks", fallback: "Warm Socks" },
-        ],
-      };
-    case "fog":
-      return {
-        category: "fog",
-        summaryKey: "outfit_summary_fog",
-        summaryFallback:
-          "Foggy with reduced visibility. Light layers with reflective elements and good footwear.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_light_jacket", fallback: "Light Jacket" },
-          { icon: "👖", labelKey: "outfit_chip_jeans", fallback: "Jeans" },
-          { icon: "👟", labelKey: "outfit_chip_walking_shoes", fallback: "Walking Shoes" },
-          { icon: "🦺", labelKey: "outfit_chip_reflective", fallback: "Reflective Vest" },
-        ],
-      };
-    case "wind":
-      return {
-        category: "wind",
-        summaryKey: "outfit_summary_wind",
-        summaryFallback:
-          "Windy conditions. Wind-resistant outer layer, secure hats, and avoid loose fabrics.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_windbreaker", fallback: "Windbreaker" },
-          { icon: "🧢", labelKey: "outfit_chip_beanie", fallback: "Snug Beanie" },
-          { icon: "👖", labelKey: "outfit_chip_pants", fallback: "Fitted Pants" },
-          { icon: "🕶️", labelKey: "outfit_chip_sunglasses", fallback: "Sunglasses" },
-        ],
-      };
-    case "hot":
-      return {
-        category: "hot",
-        summaryKey: "outfit_summary_hot",
-        summaryFallback:
-          "Extreme heat warning! Minimal breathable clothing, maximum sun protection, and constant hydration.",
-        chips: [
-          { icon: "🧢", labelKey: "outfit_chip_wide_hat", fallback: "Wide-Brim Hat" },
-          { icon: "🕶️", labelKey: "outfit_chip_uv_sunglasses", fallback: "UV400 Sunglasses" },
-          { icon: "👕", labelKey: "outfit_chip_linen_shirt", fallback: "Linen Shirt" },
-          { icon: "🩳", labelKey: "outfit_chip_shorts", fallback: "Light Shorts" },
-          { icon: "🧴", labelKey: "outfit_chip_spf50", fallback: "SPF 50+" },
-          { icon: "💧", labelKey: "outfit_chip_water_bottle", fallback: "Water Bottle" },
-        ],
-      };
-    case "warm":
-      return {
-        category: "warm",
-        summaryKey: "outfit_summary_warm",
-        summaryFallback:
-          "Warm and pleasant. Light fabrics, sun protection, and comfortable footwear for all-day wear.",
-        chips: [
-          { icon: "👕", labelKey: "outfit_chip_tshirt", fallback: "Cotton T-Shirt" },
-          { icon: "🩳", labelKey: "outfit_chip_shorts", fallback: "Shorts" },
-          { icon: "👗", labelKey: "outfit_chip_summer_dress", fallback: "Summer Dress" },
-          { icon: "🕶️", labelKey: "outfit_chip_sunglasses", fallback: "Sunglasses" },
-          { icon: "🧴", labelKey: "outfit_chip_sunscreen", fallback: "SPF 30+" },
-          { icon: "👟", labelKey: "outfit_chip_breathable_shoes", fallback: "Breathable Shoes" },
-        ],
-      };
-    case "mild":
-      return {
-        category: "mild",
-        summaryKey: "outfit_summary_mild",
-        summaryFallback:
-          "Mild temperatures. Versatile layers work best - easy to add or remove as needed.",
-        chips: [
-          { icon: "👕", labelKey: "outfit_chip_long_sleeve", fallback: "Long Sleeve Tee" },
-          { icon: "🧥", labelKey: "outfit_chip_light_cardigan", fallback: "Light Cardigan" },
-          { icon: "👖", labelKey: "outfit_chip_chinos", fallback: "Chinos" },
-          { icon: "👟", labelKey: "outfit_chip_sneakers", fallback: "Sneakers" },
-          { icon: "🧣", labelKey: "outfit_chip_light_scarf", fallback: "Light Scarf" },
-        ],
-      };
-    case "cool":
-      return {
-        category: "cool",
-        summaryKey: "outfit_summary_cool",
-        summaryFallback:
-          "Cool weather. Medium-weight layers, closed shoes, and a warm mid-layer recommended.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_sweater", fallback: "Sweater" },
-          { icon: "🧥", labelKey: "outfit_chip_fleece", fallback: "Fleece Jacket" },
-          { icon: "👖", labelKey: "outfit_chip_jeans", fallback: "Jeans" },
-          { icon: "👢", labelKey: "outfit_chip_boots", fallback: "Ankle Boots" },
-          { icon: "🧣", labelKey: "outfit_chip_scarf", fallback: "Scarf" },
-        ],
-      };
-    case "cold":
-      return {
-        category: "cold",
-        summaryKey: "outfit_summary_cold",
-        summaryFallback:
-          "Cold conditions. Insulated jacket, thermal base layers, and warm accessories essential.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_insulated_jacket", fallback: "Insulated Jacket" },
-          { icon: "🧥", labelKey: "outfit_chip_thermal_base", fallback: "Thermal Base Layer" },
-          { icon: "👖", labelKey: "outfit_chip_thermal_pants", fallback: "Thermal Pants" },
-          { icon: "🧣", labelKey: "outfit_chip_scarf", fallback: "Warm Scarf" },
-          { icon: "🧤", labelKey: "outfit_chip_gloves", fallback: "Insulated Gloves" },
-          { icon: "🧦", labelKey: "outfit_chip_wool_socks", fallback: "Wool Socks" },
-          { icon: "👢", labelKey: "outfit_chip_winter_boots", fallback: "Winter Boots" },
-        ],
-      };
-    case "freezing":
-      return {
-        category: "freezing",
-        summaryKey: "outfit_summary_freezing",
-        summaryFallback:
-          "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
-        chips: [
-          { icon: "🧥", labelKey: "outfit_chip_parka", fallback: "Heavy Parka" },
-          { icon: "🧥", labelKey: "outfit_chip_down_layer", fallback: "Down Mid-Layer" },
-          { icon: "🧥", labelKey: "outfit_chip_thermal_base", fallback: "Thermal Base Layer" },
-          { icon: "👖", labelKey: "outfit_chip_thermal_pants", fallback: "Thermal Leggings" },
-          { icon: "🧣", labelKey: "outfit_chip_thick_scarf", fallback: "Thick Scarf" },
-          { icon: "🧤", labelKey: "outfit_chip_mittens", fallback: "Mittens" },
-          { icon: "🧦", labelKey: "outfit_chip_thermal_socks", fallback: "Thermal Socks" },
-          { icon: "👢", labelKey: "outfit_chip_insulated_boots", fallback: "Insulated Boots" },
-          { icon: "🎿", labelKey: "outfit_chip_face_mask", fallback: "Face Mask/Balaclava" },
-        ],
-      };
-  }
-}
-export function OutfitRecommendation({ tempC, weatherCode, isRaining, windKmh }) {
-  const { t } = useTranslation();
-  const outfit = computeOutfitRecommendation(tempC, weatherCode, isRaining, windKmh, t);
-  return _jsxs("div", {
-    className: "rounded-3xl p-4 bg-black/35 border border-white/15 backdrop-blur-md shadow-xl",
-    children: [
-      _jsxs("div", {
-        className: "flex items-center justify-between mb-2",
-        children: [
-          _jsxs("div", {
-            className: "flex items-center gap-2",
-            children: [
-              _jsx("span", { className: "text-lg", children: "\uD83D\uDC54" }),
-              _jsx("span", {
-                className: "text-xs font-semibold text-white/80 uppercase tracking-wider",
-                children: t("what_to_wear", "What to Wear"),
-              }),
-            ],
-          }),
-          _jsx("span", {
-            className: "text-[11px] text-amber-300 font-medium",
-            children: t(outfit.category, outfit.category.toUpperCase()),
-          }),
-        ],
-      }),
-      _jsx("p", {
-        className: "text-xs text-white/85 mb-3 leading-relaxed",
-        children: t(outfit.summaryKey, outfit.summaryFallback),
-      }),
-      _jsx("div", {
-        className: "flex flex-wrap gap-2",
-        children: outfit.chips.map((chip) =>
-          _jsxs(
-            "div",
-            {
-              className:
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs text-white backdrop-blur-md",
-              children: [
-                _jsx("span", { children: chip.icon }),
-                _jsx("span", {
-                  className: "font-medium",
-                  children: t(chip.labelKey, chip.fallback),
-                }),
-              ],
-            },
-            chip.labelKey,
-          ),
-        ),
-      }),
-    ],
-  });
+import { cn } from "../lib/utils.mjs";
+import { DEFAULT_OUTFIT_STYLE, OUTFIT_STYLES, publishOutfitStyle, readStoredOutfitStyle, subscribeToOutfitStyle, } from "../lib/outfitStyleState.mjs";
+// Condition logic, the chip vocabulary and the outfit table moved to
+// src/lib/outfitData.ts on 2026-12-18 (react-refresh: a component file
+// should export components only). Import them from there.
+import { computeOutfitRecommendation } from "../lib/outfitData.mjs";
+/** Tab labels: the three keys the dictionaries already ship for these contexts. */
+const STYLE_TAB_META = {
+    casual: {
+        labelKey: "tab_casual",
+        labelFallback: "Casual",
+        categoryKey: "wear_cat_casual",
+        categoryFallback: "Daily Casual",
+    },
+    business: {
+        labelKey: "tab_business",
+        labelFallback: "Business",
+        categoryKey: "wear_cat_business",
+        categoryFallback: "Work & Formal",
+    },
+    sport: {
+        labelKey: "tab_outdoor",
+        labelFallback: "Outdoor",
+        categoryKey: "wear_cat_sports",
+        categoryFallback: "Sports & Outdoor",
+    },
+};
+export function OutfitRecommendation({ tempC, weatherCode, isRaining, windKmh, theme, outfitStyle, onOutfitStyleChange, }) {
+    const { t } = useTranslation();
+    // Controlled when the caller passes a value, otherwise self-managed and persisted.
+    const [ownStyle, setOwnStyle] = useState(() => {
+        try {
+            return readStoredOutfitStyle("OutfitRecommendation");
+        }
+        catch {
+            return DEFAULT_OUTFIT_STYLE;
+        }
+    });
+    const selected = outfitStyle ?? ownStyle;
+    // Keep in step with changes made from outside this component.
+    useEffect(() => subscribeToOutfitStyle(setOwnStyle), []);
+    const outfit = useMemo(() => computeOutfitRecommendation(weatherCode, isRaining, tempC, windKmh), [weatherCode, isRaining, tempC, windKmh]);
+    const row = outfit.rows[selected] ?? outfit.rows[DEFAULT_OUTFIT_STYLE];
+    const meta = STYLE_TAB_META[selected];
+    const tabRefs = useRef({});
+    const selectStyle = (style) => {
+        if (onOutfitStyleChange)
+            onOutfitStyleChange(style);
+        else {
+            setOwnStyle(style);
+            publishOutfitStyle(style, "OutfitRecommendation");
+        }
+    };
+    // Roving tabindex: one tab stop for the group, arrows move the selection.
+    const handleTabKeyDown = (e, index) => {
+        const order = OUTFIT_STYLES;
+        let next = null;
+        if (e.key === "ArrowRight")
+            next = (index + 1) % order.length;
+        else if (e.key === "ArrowLeft")
+            next = (index - 1 + order.length) % order.length;
+        else if (e.key === "Home")
+            next = 0;
+        else if (e.key === "End")
+            next = order.length - 1;
+        if (next === null)
+            return;
+        e.preventDefault();
+        // noUncheckedIndexedAccess: indexing a readonly tuple yields T | undefined even
+        // though next is always in range, so narrow explicitly rather than sprinkle !.
+        const style = order[next];
+        if (!style)
+            return;
+        selectStyle(style);
+        tabRefs.current[style]?.focus();
+    };
+    return (_jsxs("div", { className: cn("p-4", theme.card), children: [_jsxs("div", { className: "flex items-center justify-between mb-2", children: [_jsxs("div", { className: "flex items-center gap-2", children: [_jsx("span", { className: "text-lg", "aria-hidden": "true", children: "\uD83D\uDC54" }), _jsx("span", { className: cn("text-xs font-semibold uppercase tracking-wider", theme.label), children: t("what_to_wear", "What to Wear") })] }), _jsx("span", { className: cn("text-[11px] font-medium", theme.accent), children: t(meta.categoryKey, meta.categoryFallback) })] }), _jsx("div", { role: "tablist", "aria-label": t("outfit_style_tabs_label", "Outfit context"), className: cn("mb-3 flex gap-1.5 rounded-2xl p-1", theme.surface), children: OUTFIT_STYLES.map((style, i) => {
+                    const tabMeta = STYLE_TAB_META[style];
+                    const isActive = style === selected;
+                    return (_jsx("button", { ref: (el) => {
+                            tabRefs.current[style] = el;
+                        }, type: "button", role: "tab", id: `outfit-tab-${style}`, "aria-selected": isActive, "aria-controls": `outfit-panel-${style}`, tabIndex: isActive ? 0 : -1, onClick: () => selectStyle(style), onKeyDown: (e) => handleTabKeyDown(e, i), className: cn("flex-1 rounded-xl px-2.5 py-2 text-[11px] font-bold transition cursor-pointer", isActive
+                            ? cn(theme.chip, "shadow-sm")
+                            : cn(theme.surface, theme.muted, theme.rowHover, "border border-transparent")), children: t(tabMeta.labelKey, tabMeta.labelFallback) }, style));
+                }) }), _jsxs("div", { role: "tabpanel", id: `outfit-panel-${selected}`, "aria-labelledby": `outfit-tab-${selected}`, "aria-live": "polite", children: [_jsx("p", { className: cn("text-xs mb-3 leading-relaxed", theme.muted), children: t(row.summaryKey, row.summaryFallback) }), _jsx("div", { className: "flex flex-wrap gap-2", children: row.chips.map((chip) => (_jsxs("div", { className: cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs backdrop-blur-md", theme.chip), children: [_jsx("span", { "aria-hidden": "true", children: chip.icon }), _jsx("span", { className: "font-medium", children: t(chip.labelKey, chip.fallback) })] }, `${selected}-${chip.labelKey}`))) })] })] }));
 }
 export default OutfitRecommendation;

@@ -3,6 +3,17 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "{{date}}까지 광고 없음",
+  adfree_forever: "영원히 광고 없음 🎉",
+  adfree_not_active: "광고가 표시되고 있습니다. Root Beer 등급을 열면 광고가 사라집니다.",
+  adfree_status_title: "광고 제외 상태",
+  adfree_time_left: "{{days}}일 {{hours}}시간 {{minutes}}분 남음",
+  companion_hide: "날씨 화면에서 동반자 숨기기",
+  companion_hint: "마스코트는 예보 옆에 표시됩니다. 🐾 배지로 바꿀 수 있어요.",
+  companion_settings_title: "날씨 동반자",
+  companion_show: "날씨 화면에서 동반자 표시",
+  pay_gpay_not_configured:
+    "이 스토어에는 Google Pay가 아직 설정되지 않았습니다. 아래 Buy Me a Coffee 또는 PayPal로 후원할 수 있습니다.",
   app_title: "My Weather Pal",
   app_tagline: "수채화 풍경과 함께하는 실시간 일기예보",
   search: "도시 검색...",
@@ -579,4 +590,14 @@ export default {
   watercolor_artwork: "수채화 작품",
   weather_guide: "날씨 가이드",
   weather_unavailable: "현재 날씨 데이터를 사용할 수 없습니다.",
+  no_results: "도시를 찾지 못했습니다. 다른 이름으로 시도해 보세요.",
+  search_failed: "검색에 실패했습니다. 연결 상태를 확인하세요.",
+  slots_tier_hint: "슬롯 4–{{max}}은 후원자 티어로 잠금 해제됩니다",
+  privacy_s5_payments:
+    "선택적 후원자 기부입니다. 결제 처리는 이들 제공업체가 각자의 개인정보 처리방침에 따라 전적으로 수행합니다. 신용카드 정보를 수집하거나 저장하지 않습니다.",
+  privacy_s5_item1: "없습니다. 광고 또는 추적을 목적으로 개인 데이터를 제3자와 공유하지 않습니다.",
+  privacy_s5_item2:
+    "대략적 또는 정확한 위치는 날씨 데이터를 가져오기 위한 목적으로만 일시적으로 사용되며, 사용자 신원과 연결되거나 기기 외부에 저장되지 않습니다.",
+  privacy_s5_item3: "모든 네트워크 통신은 암호화된 HTTPS 연결로 이루어집니다.",
+  radar_minus_2h: "−2시간",
 } as const;

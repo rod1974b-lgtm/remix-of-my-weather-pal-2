@@ -14,6 +14,7 @@
 // - Reverse geocoding gets a fallback (Open-Meteo has no reverse endpoint, so
 //   BigDataCloud's client-side endpoint is used).
 import { isAppError, logWarn, safeFetch, safeJsonParse } from "./errorHandling.mjs";
+import { API_DEFAULTS } from "./constants.mjs";
 // Photon's public instance is unauthenticated and rate limits aggressively.
 const MIN_REQUEST_INTERVAL_MS = 300;
 const RESULT_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -28,14 +29,14 @@ const reverseResultCache = new Map();
 const providerCooldownUntil = new Map();
 let lastRequestAt = 0;
 function now() {
-  return typeof performance !== "undefined" ? performance.now() : Date.now();
+    return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 /**
  * Rate-limit failures are recognised from the HTTP status that safeFetch()
  * attaches, rather than from a message string.
  */
 function isRateLimited(err) {
-  return isAppError(err) && err.status === 429;
+    return isAppError(err) && err.status === 429;
 }
 /**
  * Park the provider until the cooldown expires.
@@ -43,29 +44,49 @@ function isRateLimited(err) {
  * Falls back to a minute, and never parks longer than MAX_COOLDOWN_MS.
  */
 function startCooldown(provider, retryAfter) {
-  let waitMs = DEFAULT_COOLDOWN_MS;
-  if (retryAfter !== undefined && Number.isFinite(retryAfter) && retryAfter >= 0) {
-    waitMs = retryAfter * 1000;
-  }
-  waitMs = Math.min(waitMs, MAX_COOLDOWN_MS);
-  providerCooldownUntil.set(provider, now() + waitMs);
-  return waitMs;
+    let waitMs = DEFAULT_COOLDOWN_MS;
+    if (retryAfter !== undefined && Number.isFinite(retryAfter) && retryAfter >= 0) {
+        waitMs = retryAfter * 1000;
+    }
+    waitMs = Math.min(waitMs, MAX_COOLDOWN_MS);
+    providerCooldownUntil.set(provider, now() + waitMs);
+    return waitMs;
 }
 function isCoolingDown(provider) {
-  const until = providerCooldownUntil.get(provider);
-  if (until === undefined) return false;
-  if (until <= now()) {
-    providerCooldownUntil.delete(provider);
-    return false;
-  }
-  return true;
+    const until = providerCooldownUntil.get(provider);
+    if (until === undefined)
+        return false;
+    if (until <= now()) {
+        providerCooldownUntil.delete(provider);
+        return false;
+    }
+    return true;
 }
 /** Providers currently reachable, in preference order. */
 function availableProviders(candidates) {
-  const open = candidates.filter((p) => !isCoolingDown(p));
-  // If every provider is cooling, allow the first one anyway rather than
-  // returning nothing - a single probe is better than no search results.
-  return open.length > 0 ? open : candidates.slice(0, 1);
+    const open = candidates.filter((p) => !isCoolingDown(p));
+    if (open.length > 0)
+        return open;
+    // Every provider is cooling. Pick the ONE with the SHORTEST remaining
+    // cooldown instead of always choosing the first candidate (which was
+    // photon, the aggressively rate-limited instance). This avoids parking
+    // on photon for up to 10 minutes (MAX_COOLDOWN_MS) while Open-Meteo
+    // could have been available much sooner.
+    if (candidates.length === 0)
+        return [];
+    // TypeScript knows candidates is non-empty here, but still types [0] as
+    // Provider | undefined. Use a local const to narrow it.
+    const first = candidates[0];
+    let best = first;
+    let shortest = getProviderCooldown(best);
+    for (const p of candidates) {
+        const wait = getProviderCooldown(p);
+        if (wait < shortest) {
+            shortest = wait;
+            best = p;
+        }
+    }
+    return [best];
 }
 /** Tail of the reservation queue: each request waits for the one before it. */
 let queueTail = Promise.resolve();
@@ -80,171 +101,181 @@ let queueTail = Promise.resolve();
  * cannot stall the queue.
  */
 async function throttle() {
-  const previous = queueTail;
-  let release = () => {};
-  queueTail = new Promise((resolve) => {
-    release = resolve;
-  });
-  try {
-    await previous;
-    const elapsed = now() - lastRequestAt;
-    if (elapsed < MIN_REQUEST_INTERVAL_MS) {
-      await new Promise((resolve) => setTimeout(resolve, MIN_REQUEST_INTERVAL_MS - elapsed));
+    const previous = queueTail;
+    let release = () => { };
+    queueTail = new Promise((resolve) => {
+        release = resolve;
+    });
+    try {
+        await previous;
+        const elapsed = now() - lastRequestAt;
+        if (elapsed < MIN_REQUEST_INTERVAL_MS) {
+            await new Promise((resolve) => setTimeout(resolve, MIN_REQUEST_INTERVAL_MS - elapsed));
+        }
+        lastRequestAt = now();
     }
-    lastRequestAt = now();
-  } finally {
-    release();
-  }
+    finally {
+        release();
+    }
 }
 function cachedResults(key) {
-  const hit = resultCache.get(key);
-  if (!hit) return null;
-  if (now() - hit.at > RESULT_CACHE_TTL_MS) {
-    resultCache.delete(key);
-    return null;
-  }
-  return hit.results;
+    const hit = resultCache.get(key);
+    if (!hit)
+        return null;
+    if (now() - hit.at > RESULT_CACHE_TTL_MS) {
+        resultCache.delete(key);
+        return null;
+    }
+    return hit.results;
 }
 function transformPhotonResults(json, query) {
-  return (json.features || []).map((f) => {
-    const props = f.properties || {};
-    const name = props.name || props.city || query;
-    const country = props.country || props.state || "";
-    return {
-      name,
-      lat: f.geometry.coordinates[1],
-      lon: f.geometry.coordinates[0],
-      country,
-    };
-  });
+    return (json.features || []).map((f) => {
+        const props = f.properties || {};
+        const name = props.name || props.city || query;
+        const country = props.country || props.state || "";
+        return {
+            name,
+            lat: f.geometry.coordinates[1],
+            lon: f.geometry.coordinates[0],
+            country,
+        };
+    });
 }
 function transformOpenMeteoResults(json) {
-  return (json.results || []).map((r) => ({
-    name: r.name,
-    lat: r.latitude,
-    lon: r.longitude,
-    country: r.country_code,
-  }));
+    return (json.results || []).map((r) => ({
+        name: r.name,
+        lat: r.latitude,
+        lon: r.longitude,
+        country: r.country_code,
+    }));
 }
 /**
  * Place suggestions via Photon/Komoot. Throws on HTTP error so the caller can
  * fall through to the next provider.
  */
 async function searchPhoton(query) {
-  const cacheKey = `photon:${query}`;
-  const inflight = inFlightRequestCache.get(cacheKey);
-  if (inflight) return inflight;
-  const promise = (async () => {
-    await throttle();
-    const [err, res] = await safeFetch(
-      `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=en`,
-      { context: "geocoding:searchPhoton" },
-    );
-    if (err || !res) {
-      if (err && isRateLimited(err)) {
-        const waited = startCooldown("photon", err.retryAfter);
-        logWarn("geocoding:searchPhoton", "Photon rate limited; falling back", {
-          cooldownMs: waited,
-        });
-      }
-      throw err ?? new Error("Search failed");
-    }
-    const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:searchPhoton");
-    if (parseErr || !json) throw parseErr ?? new Error("Parse failed");
-    return transformPhotonResults(json, query);
-  })().finally(() => {
-    inFlightRequestCache.delete(cacheKey);
-  });
-  inFlightRequestCache.set(cacheKey, promise);
-  return promise;
+    const cacheKey = `photon:${query}`;
+    const inflight = inFlightRequestCache.get(cacheKey);
+    if (inflight)
+        return inflight;
+    const promise = (async () => {
+        await throttle();
+        const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
+        const [err, res] = await safeFetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=en`, { context: "geocoding:searchPhoton", signal });
+        if (err || !res) {
+            if (err && isRateLimited(err)) {
+                const waited = startCooldown("photon", err.retryAfter);
+                logWarn("geocoding:searchPhoton", "Photon rate limited; falling back", {
+                    cooldownMs: waited,
+                });
+            }
+            throw err ?? new Error("Search failed");
+        }
+        const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:searchPhoton");
+        if (parseErr || !json)
+            throw parseErr ?? new Error("Parse failed");
+        return transformPhotonResults(json, query);
+    })().finally(() => {
+        inFlightRequestCache.delete(cacheKey);
+    });
+    inFlightRequestCache.set(cacheKey, promise);
+    return promise;
 }
 /** Place suggestions via Open-Meteo Geocoding API (fallback). */
 async function searchOpenMeteo(query) {
-  const cacheKey = `openmeteo:${query}`;
-  const inflight = inFlightRequestCache.get(cacheKey);
-  if (inflight) return inflight;
-  const promise = (async () => {
-    await throttle();
-    const [err, res] = await safeFetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`,
-      { context: "geocoding:searchOpenMeteo" },
-    );
-    if (err || !res) {
-      if (err && isRateLimited(err)) {
-        const waited = startCooldown("open-meteo", err.retryAfter);
-        logWarn("geocoding:searchOpenMeteo", "Open-Meteo rate limited", {
-          cooldownMs: waited,
-        });
-      }
-      throw err ?? new Error("Search failed");
-    }
-    const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:searchOpenMeteo");
-    if (parseErr || !json) throw parseErr ?? new Error("Parse failed");
-    return transformOpenMeteoResults(json);
-  })().finally(() => {
-    inFlightRequestCache.delete(cacheKey);
-  });
-  inFlightRequestCache.set(cacheKey, promise);
-  return promise;
+    const cacheKey = `openmeteo:${query}`;
+    const inflight = inFlightRequestCache.get(cacheKey);
+    if (inflight)
+        return inflight;
+    const promise = (async () => {
+        await throttle();
+        const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
+        const [err, res] = await safeFetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`, { context: "geocoding:searchOpenMeteo", signal });
+        if (err || !res) {
+            if (err && isRateLimited(err)) {
+                const waited = startCooldown("open-meteo", err.retryAfter);
+                logWarn("geocoding:searchOpenMeteo", "Open-Meteo rate limited", {
+                    cooldownMs: waited,
+                });
+            }
+            throw err ?? new Error("Search failed");
+        }
+        const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:searchOpenMeteo");
+        if (parseErr || !json)
+            throw parseErr ?? new Error("Parse failed");
+        return transformOpenMeteoResults(json);
+    })().finally(() => {
+        inFlightRequestCache.delete(cacheKey);
+    });
+    inFlightRequestCache.set(cacheKey, promise);
+    return promise;
 }
 /** Reverse geocode via Photon/Komoot. */
 async function reversePhoton(lat, lon) {
-  const cacheKey = `photon:reverse:${lat.toFixed(6)},${lon.toFixed(6)}`;
-  const inflight = inFlightReverseCache.get(cacheKey);
-  if (inflight) return inflight;
-  const promise = (async () => {
-    await throttle();
-    const [err, res] = await safeFetch(`https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}`, {
-      context: "geocoding:reversePhoton",
+    const cacheKey = `photon:reverse:${lat.toFixed(6)},${lon.toFixed(6)}`;
+    const inflight = inFlightReverseCache.get(cacheKey);
+    if (inflight)
+        return inflight;
+    const promise = (async () => {
+        await throttle();
+        const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
+        const [err, res] = await safeFetch(`https://photon.komoot.io/reverse?lon=${lon}&lat=${lat}`, {
+            context: "geocoding:reversePhoton",
+            signal,
+        });
+        if (err || !res) {
+            if (err && isRateLimited(err))
+                startCooldown("photon", err.retryAfter);
+            throw err ?? new Error("Reverse geocode failed");
+        }
+        const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:reversePhoton");
+        if (parseErr || !json)
+            throw parseErr ?? new Error("Parse failed");
+        const first = json.features?.[0]?.properties;
+        if (!first)
+            return null;
+        return {
+            name: first.city || first.name || "My Location",
+            lat,
+            lon,
+            country: first.country || "",
+        };
+    })().finally(() => {
+        inFlightReverseCache.delete(cacheKey);
     });
-    if (err || !res) {
-      if (err && isRateLimited(err)) startCooldown("photon", err.retryAfter);
-      throw err ?? new Error("Reverse geocode failed");
-    }
-    const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:reversePhoton");
-    if (parseErr || !json) throw parseErr ?? new Error("Parse failed");
-    const first = json.features?.[0]?.properties;
-    if (!first) return null;
-    return {
-      name: first.city || first.name || "My Location",
-      lat,
-      lon,
-      country: first.country || "",
-    };
-  })().finally(() => {
-    inFlightReverseCache.delete(cacheKey);
-  });
-  inFlightReverseCache.set(cacheKey, promise);
-  return promise;
+    inFlightReverseCache.set(cacheKey, promise);
+    return promise;
 }
 /**
  * Reverse geocode fallback. Open-Meteo publishes no reverse endpoint, so this
  * uses BigDataCloud's client-side endpoint, which needs no API key.
  */
 async function reverseBigDataCloud(lat, lon) {
-  const cacheKey = `bigdatacloud:reverse:${lat.toFixed(4)},${lon.toFixed(4)}`;
-  const inflight = inFlightReverseCache.get(cacheKey);
-  if (inflight) return inflight;
-  const promise = (async () => {
-    await throttle();
-    const [err, res] = await safeFetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
-      { context: "geocoding:reverseBigDataCloud" },
-    );
-    if (err || !res) {
-      if (err && isRateLimited(err)) startCooldown("bigdatacloud", err.retryAfter);
-      throw err ?? new Error("Reverse geocode failed");
-    }
-    const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:reverseBigDataCloud");
-    if (parseErr || !json) throw parseErr ?? new Error("Parse failed");
-    const name = json.locality || json.principalSubdivision;
-    if (!name) return null;
-    return { name, lat, lon, country: json.countryCode || "" };
-  })().finally(() => {
-    inFlightReverseCache.delete(cacheKey);
-  });
-  inFlightReverseCache.set(cacheKey, promise);
-  return promise;
+    const cacheKey = `bigdatacloud:reverse:${lat.toFixed(4)},${lon.toFixed(4)}`;
+    const inflight = inFlightReverseCache.get(cacheKey);
+    if (inflight)
+        return inflight;
+    const promise = (async () => {
+        await throttle();
+        const signal = AbortSignal.timeout(API_DEFAULTS.REQUEST_TIMEOUT_MS);
+        const [err, res] = await safeFetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`, { context: "geocoding:reverseBigDataCloud", signal });
+        if (err || !res) {
+            if (err && isRateLimited(err))
+                startCooldown("bigdatacloud", err.retryAfter);
+            throw err ?? new Error("Reverse geocode failed");
+        }
+        const [parseErr, json] = await safeJsonParse(await res.text(), "geocoding:reverseBigDataCloud");
+        if (parseErr || !json)
+            throw parseErr ?? new Error("Parse failed");
+        const name = json.locality || json.principalSubdivision;
+        if (!name)
+            return null;
+        return { name, lat, lon, country: json.countryCode || "" };
+    })().finally(() => {
+        inFlightReverseCache.delete(cacheKey);
+    });
+    inFlightReverseCache.set(cacheKey, promise);
+    return promise;
 }
 /**
  * Search for places with Photon primary and Open-Meteo fallback. A provider that
@@ -253,26 +284,28 @@ async function reverseBigDataCloud(lat, lon) {
  * the saturated one.
  */
 export async function searchPlaces(query) {
-  const trimmed = query.trim();
-  if (!trimmed || trimmed.length < 2) return [];
-  const cacheKey = `search:${trimmed.toLowerCase()}`;
-  const cached = cachedResults(cacheKey);
-  if (cached) return cached;
-  for (const provider of availableProviders(["photon", "open-meteo"])) {
-    try {
-      const results =
-        provider === "photon" ? await searchPhoton(trimmed) : await searchOpenMeteo(trimmed);
-      if (results.length > 0) {
-        resultCache.set(cacheKey, { at: now(), results });
-        return results;
-      }
-    } catch (err) {
-      if (!isRateLimited(err)) {
-        logWarn("geocoding:searchPlaces", `${provider} geocoding failed`, { error: err });
-      }
+    const trimmed = query.trim();
+    if (!trimmed || trimmed.length < 2)
+        return [];
+    const cacheKey = `search:${trimmed.toLowerCase()}`;
+    const cached = cachedResults(cacheKey);
+    if (cached)
+        return cached;
+    for (const provider of availableProviders(["photon", "open-meteo"])) {
+        try {
+            const results = provider === "photon" ? await searchPhoton(trimmed) : await searchOpenMeteo(trimmed);
+            if (results.length > 0) {
+                resultCache.set(cacheKey, { at: now(), results });
+                return results;
+            }
+        }
+        catch (err) {
+            if (!isRateLimited(err)) {
+                logWarn("geocoding:searchPlaces", `${provider} geocoding failed`, { error: err });
+            }
+        }
     }
-  }
-  return [];
+    return [];
 }
 /**
  * Reverse geocode coordinates. Photon primary, BigDataCloud fallback.
@@ -280,49 +313,51 @@ export async function searchPlaces(query) {
  * so the caller always receives a usable Place.
  */
 export async function reverseGeocode(lat, lon) {
-  const cacheKey = `reverse:${lat.toFixed(4)},${lon.toFixed(4)}`;
-  const hit = reverseResultCache.get(cacheKey);
-  if (hit && now() - hit.at <= RESULT_CACHE_TTL_MS) {
-    if (hit.result) return hit.result;
-  }
-  for (const provider of availableProviders(["photon", "bigdatacloud"])) {
-    try {
-      const result =
-        provider === "photon" ? await reversePhoton(lat, lon) : await reverseBigDataCloud(lat, lon);
-      if (result) {
-        reverseResultCache.set(cacheKey, { at: now(), result });
-        return result;
-      }
-    } catch (err) {
-      if (!isRateLimited(err)) {
-        logWarn("geocoding:reverseGeocode", `${provider} reverse geocoding failed`, {
-          error: err,
-        });
-      }
+    const cacheKey = `reverse:${lat.toFixed(4)},${lon.toFixed(4)}`;
+    const hit = reverseResultCache.get(cacheKey);
+    if (hit && now() - hit.at <= RESULT_CACHE_TTL_MS) {
+        if (hit.result)
+            return hit.result;
     }
-  }
-  return { name: "My Location", lat, lon, country: "" };
+    for (const provider of availableProviders(["photon", "bigdatacloud"])) {
+        try {
+            const result = provider === "photon" ? await reversePhoton(lat, lon) : await reverseBigDataCloud(lat, lon);
+            if (result) {
+                reverseResultCache.set(cacheKey, { at: now(), result });
+                return result;
+            }
+        }
+        catch (err) {
+            if (!isRateLimited(err)) {
+                logWarn("geocoding:reverseGeocode", `${provider} reverse geocoding failed`, {
+                    error: err,
+                });
+            }
+        }
+    }
+    return { name: "My Location", lat, lon, country: "" };
 }
 /** How long a provider is currently parked, in ms (0 when reachable). */
 export function getProviderCooldown(provider) {
-  const until = providerCooldownUntil.get(provider);
-  if (until === undefined) return 0;
-  const remaining = until - now();
-  return remaining > 0 ? remaining : 0;
+    const until = providerCooldownUntil.get(provider);
+    if (until === undefined)
+        return 0;
+    const remaining = until - now();
+    return remaining > 0 ? remaining : 0;
 }
 /**
  * Clear request caches. Cooldowns are deliberately left in place - clearing them
  * is how a rate-limited provider gets hammered again.
  */
 export function clearGeocodeCache() {
-  inFlightRequestCache.clear();
-  inFlightReverseCache.clear();
-  resultCache.clear();
-  reverseResultCache.clear();
+    inFlightRequestCache.clear();
+    inFlightReverseCache.clear();
+    resultCache.clear();
+    reverseResultCache.clear();
 }
 export default {
-  searchPlaces,
-  reverseGeocode,
-  clearGeocodeCache,
-  getProviderCooldown,
+    searchPlaces,
+    reverseGeocode,
+    clearGeocodeCache,
+    getProviderCooldown,
 };

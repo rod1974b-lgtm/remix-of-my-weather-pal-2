@@ -7,30 +7,33 @@ const CACHE_TTL_MS = 3 * 60 * 1000; // 3-minute cache for fresh radar frames
  * Fetches the latest global radar frame list from RainViewer.
  */
 export async function getRainViewerMetadata() {
-  const now = Date.now();
-  if (cachedMetadata && now - cachedMetadata.fetchedAt < CACHE_TTL_MS) {
-    return cachedMetadata.data;
-  }
-  try {
-    const res = await fetch("https://api.rainviewer.com/public/weather-maps.json", {
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) throw new Error(`RainViewer HTTP ${res.status}`);
-    // The response body is the only thing that decides where radar tile <img>
-    // tags point: getRadarTileUrl interpolates `host` and `path` verbatim. Trusting
-    // an unvalidated JSON body here means a compromised (or MITM'd, or misconfigured
-    // proxy) response could send every radar tile request to an arbitrary origin.
-    // Validate the body before it is cached or used to build URLs.
-    const data = validateRainViewerPayload(await res.json());
-    if (!data) throw new Error("RainViewer metadata failed validation");
-    cachedMetadata = { data, fetchedAt: now };
-    return data;
-  } catch (err) {
-    logWarn("rainViewer:getRainViewerMetadata", "Failed to fetch RainViewer radar metadata", {
-      error: err,
-    });
-    return cachedMetadata ? cachedMetadata.data : null;
-  }
+    const now = Date.now();
+    if (cachedMetadata && now - cachedMetadata.fetchedAt < CACHE_TTL_MS) {
+        return cachedMetadata.data;
+    }
+    try {
+        const res = await fetch("https://api.rainviewer.com/public/weather-maps.json", {
+            headers: { Accept: "application/json" },
+        });
+        if (!res.ok)
+            throw new Error(`RainViewer HTTP ${res.status}`);
+        // The response body is the only thing that decides where radar tile <img>
+        // tags point: getRadarTileUrl interpolates `host` and `path` verbatim. Trusting
+        // an unvalidated JSON body here means a compromised (or MITM'd, or misconfigured
+        // proxy) response could send every radar tile request to an arbitrary origin.
+        // Validate the body before it is cached or used to build URLs.
+        const data = validateRainViewerPayload(await res.json());
+        if (!data)
+            throw new Error("RainViewer metadata failed validation");
+        cachedMetadata = { data, fetchedAt: now };
+        return data;
+    }
+    catch (err) {
+        logWarn("rainViewer:getRainViewerMetadata", "Failed to fetch RainViewer radar metadata", {
+            error: err,
+        });
+        return cachedMetadata ? cachedMetadata.data : null;
+    }
 }
 /** The RainViewer tile host, from lib/securityHeaders.ts - one list, two users. */
 const TILE_ORIGIN = RAINVIEWER_TILE_ORIGIN;
@@ -44,52 +47,58 @@ const TILE_ORIGIN = RAINVIEWER_TILE_ORIGIN;
  * is an error.
  */
 export function validateRainViewerPayload(input) {
-  if (input === null || typeof input !== "object" || Array.isArray(input)) return null;
-  const raw = input;
-  const host = raw["host"];
-  if (typeof host !== "string" || !isSafeRadarHost(host)) {
-    logWarn("rainViewer:validateRainViewerPayload", "Rejected RainViewer metadata host", {
-      host: typeof host === "string" ? host.slice(0, 80) : typeof host,
-    });
-    return null;
-  }
-  const radar = raw["radar"];
-  if (radar === null || typeof radar !== "object" || Array.isArray(radar)) return null;
-  const radarRec = radar;
-  const past = parseFrames(radarRec["past"]);
-  const nowcast = parseFrames(radarRec["nowcast"]);
-  if (past.length === 0 && nowcast.length === 0) return null;
-  const satellite = radarRec["satellite"];
-  const infraredRaw =
-    satellite !== null && typeof satellite === "object" && !Array.isArray(satellite)
-      ? satellite["infrared"]
-      : undefined;
-  const version = raw["version"];
-  const generated = raw["generated"];
-  const data = {
-    version: typeof version === "string" ? version : "",
-    generated: typeof generated === "number" && Number.isFinite(generated) ? generated : 0,
-    host: host.trim(),
-    radar: { past, nowcast },
-  };
-  if (infraredRaw !== undefined) {
-    data.satellite = { infrared: parseFrames(infraredRaw) };
-  }
-  return data;
+    if (input === null || typeof input !== "object" || Array.isArray(input))
+        return null;
+    const raw = input;
+    const host = raw["host"];
+    if (typeof host !== "string" || !isSafeRadarHost(host)) {
+        logWarn("rainViewer:validateRainViewerPayload", "Rejected RainViewer metadata host", {
+            host: typeof host === "string" ? host.slice(0, 80) : typeof host,
+        });
+        return null;
+    }
+    const radar = raw["radar"];
+    if (radar === null || typeof radar !== "object" || Array.isArray(radar))
+        return null;
+    const radarRec = radar;
+    const past = parseFrames(radarRec["past"]);
+    const nowcast = parseFrames(radarRec["nowcast"]);
+    if (past.length === 0 && nowcast.length === 0)
+        return null;
+    const satellite = radarRec["satellite"];
+    const infraredRaw = satellite !== null && typeof satellite === "object" && !Array.isArray(satellite)
+        ? satellite["infrared"]
+        : undefined;
+    const version = raw["version"];
+    const generated = raw["generated"];
+    const data = {
+        version: typeof version === "string" ? version : "",
+        generated: typeof generated === "number" && Number.isFinite(generated) ? generated : 0,
+        host: host.trim(),
+        radar: { past, nowcast },
+    };
+    if (infraredRaw !== undefined) {
+        data.satellite = { infrared: parseFrames(infraredRaw) };
+    }
+    return data;
 }
 function parseFrames(input) {
-  if (!Array.isArray(input)) return [];
-  const out = [];
-  for (const item of input) {
-    if (item === null || typeof item !== "object" || Array.isArray(item)) continue;
-    const rec = item;
-    const time = rec["time"];
-    const path = rec["path"];
-    if (typeof time !== "number" || !Number.isFinite(time)) continue;
-    if (typeof path !== "string" || !isSafeRadarPath(path)) continue;
-    out.push({ time, path: path.trim() });
-  }
-  return out;
+    if (!Array.isArray(input))
+        return [];
+    const out = [];
+    for (const item of input) {
+        if (item === null || typeof item !== "object" || Array.isArray(item))
+            continue;
+        const rec = item;
+        const time = rec["time"];
+        const path = rec["path"];
+        if (typeof time !== "number" || !Number.isFinite(time))
+            continue;
+        if (typeof path !== "string" || !isSafeRadarPath(path))
+            continue;
+        out.push({ time, path: path.trim() });
+    }
+    return out;
 }
 /**
  * Only the documented RainViewer tile origin is accepted. An exact-origin check is
@@ -97,72 +106,79 @@ function parseFrames(input) {
  * https://cdn.rainviewer.com.evil.test/.
  */
 export function isSafeRadarHost(host) {
-  if (typeof host !== "string") return false;
-  try {
-    return new URL(host.trim()).origin === TILE_ORIGIN;
-  } catch {
-    return false;
-  }
+    if (typeof host !== "string")
+        return false;
+    try {
+        return new URL(host.trim()).origin === TILE_ORIGIN;
+    }
+    catch {
+        return false;
+    }
 }
 /** Frame paths look like "/tiles/2026-12-06/12/1000/radar.png". */
 function isSafeRadarPath(path) {
-  if (typeof path !== "string") return false;
-  const trimmed = path.trim();
-  if (!trimmed.startsWith("/")) return false;
-  if (trimmed.includes("..") || trimmed.includes("\\")) return false;
-  return /^\/tiles\/[\w/:-]+\.png$/.test(trimmed);
+    if (typeof path !== "string")
+        return false;
+    const trimmed = path.trim();
+    if (!trimmed.startsWith("/"))
+        return false;
+    if (trimmed.includes("..") || trimmed.includes("\\"))
+        return false;
+    return /^\/tiles\/[\w/:-]+\.png$/.test(trimmed);
 }
 /**
  * Convert longitude to Slippy Map tile X coordinate (Web Mercator)
  */
 export function lon2tile(lon, zoom) {
-  return ((lon + 180) / 360) * Math.pow(2, zoom);
+    return ((lon + 180) / 360) * Math.pow(2, zoom);
 }
 /**
  * Convert latitude to Slippy Map tile Y coordinate (Web Mercator)
  */
 export function lat2tile(lat, zoom) {
-  const rad = (lat * Math.PI) / 180;
-  return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * Math.pow(2, zoom);
+    const rad = (lat * Math.PI) / 180;
+    return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * Math.pow(2, zoom);
 }
 /**
  * Build RainViewer radar tile URL
  * colorScheme: 2 = Universal Blue, 4 = The Weather Channel, 6 = TITAN
  */
 export function getRadarTileUrl(host, path, z, x, y, colorScheme = 2, smooth = 1, snow = 1) {
-  // Second gate, not redundancy: getRadarTileUrl is exported and is called with
-  // whatever the caller has, including a value that did not come through
-  // getRainViewerMetadata. An empty string means "render nothing" (React emits
-  // src=""), which is the safe outcome.
-  if (!isSafeRadarHost(host) || !isSafeRadarPath(path)) return "";
-  const zInt = Math.trunc(z);
-  const xInt = Math.trunc(x);
-  const yInt = Math.trunc(y);
-  if (![zInt, xInt, yInt].every(Number.isFinite)) return "";
-  return `${host.trim()}${path.trim()}/256/${zInt}/${xInt}/${yInt}/${colorScheme}/${smooth}_${snow}.png`;
+    // Second gate, not redundancy: getRadarTileUrl is exported and is called with
+    // whatever the caller has, including a value that did not come through
+    // getRainViewerMetadata. An empty string means "render nothing" (React emits
+    // src=""), which is the safe outcome.
+    if (!isSafeRadarHost(host) || !isSafeRadarPath(path))
+        return "";
+    const zInt = Math.trunc(z);
+    const xInt = Math.trunc(x);
+    const yInt = Math.trunc(y);
+    if (![zInt, xInt, yInt].every(Number.isFinite))
+        return "";
+    return `${host.trim()}${path.trim()}/256/${zInt}/${xInt}/${yInt}/${colorScheme}/${smooth}_${snow}.png`;
 }
 /**
  * High-contrast OpenStreetMap basemap tile URL
  * 100% free and open public tile servers with zero API key required.
  */
 export function getBaseMapTileUrl(z, x, y) {
-  const subdomains = ["a", "b", "c"];
-  const sub = subdomains[Math.abs(x + y) % subdomains.length];
-  return `https://${sub}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
+    const subdomains = ["a", "b", "c"];
+    const sub = subdomains[Math.abs(x + y) % subdomains.length];
+    return `https://${sub}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
 }
 /**
  * Format relative frame timestamp for radar scrubber
  */
 export function formatFrameTime(timestamp, lang) {
-  const diffSec = Math.round((Date.now() - timestamp * 1000) / 1000);
-  const diffMins = Math.round(diffSec / 60);
-  if (diffMins <= 2) {
-    return lang === "th" ? "ขณะนี้ (สด)" : "Live (Now)";
-  }
-  if (diffMins > 0) {
-    return lang === "th" ? `${diffMins} นาทีที่แล้ว` : `${diffMins}m ago`;
-  }
-  return lang === "th" ? `อีก ${Math.abs(diffMins)} นาที` : `in ${Math.abs(diffMins)}m`;
+    const diffSec = Math.round((Date.now() - timestamp * 1000) / 1000);
+    const diffMins = Math.round(diffSec / 60);
+    if (diffMins <= 2) {
+        return lang === "th" ? "ขณะนี้ (สด)" : "Live (Now)";
+    }
+    if (diffMins > 0) {
+        return lang === "th" ? `${diffMins} นาทีที่แล้ว` : `${diffMins}m ago`;
+    }
+    return lang === "th" ? `อีก ${Math.abs(diffMins)} นาที` : `in ${Math.abs(diffMins)}m`;
 }
 /**
  * Radar UI strings are NOT kept here.

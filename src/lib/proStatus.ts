@@ -7,6 +7,15 @@ import {
   parseUntilValue,
 } from "./monetization";
 
+export interface AdFreeRemaining {
+  /** Whole units left in the ad-free period. Only ever computed from a live expiry. */
+  days: number;
+  hours: number;
+  minutes: number;
+  /** Absolute end of the period, for a locale-formatted date line. */
+  untilMs: number;
+}
+
 export interface ProPackageStatus {
   isUnlocked: boolean;
   tier: string;
@@ -18,6 +27,40 @@ export interface ProPackageStatus {
   plan: string;
   until: string | null;
   isLifetime: boolean;
+  /**
+   * How much of the ad-free period is left, or null.
+   *
+   * 2026-12-18: the period was always granted (30 days for Medium, 365 for Large,
+   * nothing for Party Pack) and always enforced - `weather:pro_until` is written on
+   * unlock and read by isAdFreeActive() - but no screen ever showed it. A supporter
+   * could not tell whether their ad-free window had 29 days left or had already run
+   * out; the only visible trace was the tier name on the pay screen.
+   *
+   * null means either "no paid ad-free period is running" or "this grant has no
+   * expiry" (Party Pack / lifetime - both grant paths deliberately clear
+   * PRO_UNTIL). `adFreeLifetime` distinguishes those two cases.
+   */
+  adFreeRemaining: AdFreeRemaining | null;
+  adFreeLifetime: boolean;
+}
+
+/**
+ * Days / hours / minutes left until an absolute timestamp.
+ *
+ * Clamped at zero: an expiry that has already passed renders "0d 0h 0m" rather than
+ * a negative countdown. readProPackage() only calls this when the expiry is still in
+ * the future, so the clamp is a guard for callers (and for a clock that ticks past
+ * the expiry between the check and the render).
+ */
+export function computeAdFreeRemaining(untilMs: number, nowMs: number): AdFreeRemaining {
+  const left = Math.max(0, untilMs - nowMs);
+  const minutes = Math.floor(left / 60_000);
+  return {
+    days: Math.floor(minutes / 1_440),
+    hours: Math.floor((minutes % 1_440) / 60),
+    minutes: minutes % 60,
+    untilMs,
+  };
 }
 
 export function readProPackage(): ProPackageStatus {
@@ -33,6 +76,8 @@ export function readProPackage(): ProPackageStatus {
       plan: "",
       until: null,
       isLifetime: false,
+      adFreeRemaining: null,
+      adFreeLifetime: false,
     };
   }
 
@@ -121,6 +166,14 @@ export function readProPackage(): ProPackageStatus {
           : "Ad-free period ended"
       : proAdFreeRaw || (adFree ? (isParty ? "FOREVER" : "Active") : "Standard ads");
 
+    // The countdown. `expiryActive` already means "an expiry exists and is in the
+    // future", so this never reports time left for a grant that has none - the two
+    // remaining cases (lifetime Party Pack, and no paid ad-free at all) are the two
+    // ways adFreeRemaining stays null.
+    const adFreeRemaining =
+      adFree && expiryActive ? computeAdFreeRemaining(untilMs as number, Date.now()) : null;
+    const adFreeLifetime = adFree && !hasExpiry;
+
     return {
       isUnlocked,
       tier: tierName,
@@ -132,6 +185,8 @@ export function readProPackage(): ProPackageStatus {
       plan: localStorage.getItem("weather:pro_plan") || "",
       until: proUntil,
       isLifetime: isParty,
+      adFreeRemaining,
+      adFreeLifetime,
     };
   } catch {
     return {
@@ -145,6 +200,8 @@ export function readProPackage(): ProPackageStatus {
       plan: "",
       until: null,
       isLifetime: false,
+      adFreeRemaining: null,
+      adFreeLifetime: false,
     };
   }
 }

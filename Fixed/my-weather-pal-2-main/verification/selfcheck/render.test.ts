@@ -29,8 +29,8 @@ const ls = {
   setItem: (k: string, v: string) => store.set(k, String(v)),
   removeItem: (k: string) => store.delete(k),
 };
-g.localStorage = ls;
-g.window = {
+(globalThis as any).localStorage = ls;
+(globalThis as any).window = {
   localStorage: ls,
   addEventListener() {},
   removeEventListener() {},
@@ -41,13 +41,13 @@ Object.defineProperty(globalThis, "navigator", {
   configurable: true,
   writable: true,
 });
-g.window.navigator = g.navigator;
-g.document = {
+(globalThis as any).window.navigator = (globalThis as any).navigator;
+(globalThis as any).document = {
   documentElement: { lang: "en", dir: "ltr" },
   addEventListener() {},
   removeEventListener() {},
 };
-g.window.document = g.document;
+(globalThis as any).window.document = (globalThis as any).document;
 
 // SSR never runs effects, so the network must not be hit.
 globalThis.fetch = async () => {

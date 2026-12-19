@@ -11,11 +11,15 @@ import type {
   ComputedWeatherData,
   OutdoorActivityPlannerProps,
 } from "./OutdoorActivityTypes";
+import { makeCardTheme, type CardTheme } from "@/lib/cardUtils";
+import { cn } from "@/lib/utils";
 
 export const OutdoorActivityPlanner: React.FC<OutdoorActivityPlannerProps> = ({
   weather,
   unit,
+  theme,
 }) => {
+  const activeTheme = theme ?? makeCardTheme();
   const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<"all" | "fitness" | "household" | "leisure">("all");
@@ -107,13 +111,19 @@ export const OutdoorActivityPlanner: React.FC<OutdoorActivityPlannerProps> = ({
         const filtered = filteredActivities(activities);
 
         return (
-          <section className="p-4 rounded-2xl bg-card border border-border/70 shadow-xs text-card-foreground space-y-4">
+          <section
+            className={cn("p-4 rounded-2xl shadow-xs space-y-4", activeTheme.card)}
+            aria-labelledby="activity-planner-title"
+          >
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-border/50 pb-3">
               <div className="flex items-center gap-2">
                 <span className="text-xl">🏃</span>
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h3
+                    id="activity-planner-title"
+                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  >
                     {t("title")}
                   </h3>
                   <p className="text-[11px] text-muted-foreground/80 mt-0.5">{t("subtitle")}</p>

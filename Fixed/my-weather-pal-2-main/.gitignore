@@ -57,10 +57,29 @@ tools-fix-*/
 tools-fix-*.zip
 Fixed/tools-*.zip
 
+# Compiled harness output — NOT inputs. verification/build.sh does `rm -rf out`
+# and recompiles src + tests to ESM on every run (verification/build.sh:9), so
+# nothing here is authored and nothing here is a fixture. 180 files / 2.4 MB were
+# tracked at HEAD as of 2026-12-17, which meant every commit pushed stale compiled
+# JavaScript to GitHub and into Lovable. The harnesses read ./out/**.mjs, but they
+# build it first (verification/run-all.sh, radar-axe.check.mjs:34).
+# No leading slash on purpose: it matches at any depth, so a future top-level
+# verification/out is covered too. The .check.mjs / .sh / tsconfig.* files beside
+# it stay tracked — only the compiled directory is ignored.
+verification/out/
+
 # Scratch files left behind by probe scripts
 Fixed/my-weather-pal-2-main/cd
 Fixed/my-weather-pal-2-main/.axeprobe*.mjs
 .axeprobe*.mjs
+
+# Temporary/one-off scripts. tmp_apply_prettier.py was tracked at HEAD and is the
+# direct cause of the 2026-12-16 i18n corruption (its break_object_entry() regex
+# swallowed the trailing comma into the value group, then appended a second comma:
+# 419 corrupted lines, 1,921 tsc errors in root's working tree). It has been
+# deleted; this rule stops a new throwaway script of the same kind from landing in
+# a commit by accident.
+tmp_*.py
 
 # stray zero-byte/duplicate files (see quarantine)
 Vite env.d

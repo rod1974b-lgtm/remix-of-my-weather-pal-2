@@ -1,0 +1,176 @@
+import { useState, useEffect, useCallback } from "react";
+import {
+  TIER_PAYMENT_CONFIG,
+  getGrantedSlotCount,
+  getGrantedTierId,
+  getTierById,
+  parseUntilValue,
+} from "./monetization";
+
+export interface ProPackageStatus {
+  isUnlocked: boolean;
+  tier: string;
+  tierId: string;
+  slots: number | "Unlimited";
+  effectiveSlots: number;
+  adFree: boolean;
+  adFreeDesc: string;
+  plan: string;
+  until: string | null;
+  isLifetime: boolean;
+}
+
+export function readProPackage(): ProPackageStatus {
+  if (typeof window === "undefined") {
+    return {
+      isUnlocked: false,
+      tier: "Free",
+      tierId: "",
+      slots: 1,
+      effectiveSlots: 1,
+      adFree: false,
+      adFreeDesc: "",
+      plan: "",
+      until: null,
+      isLifetime: false,
+    };
+  }
+
+  try {
+    const proAdFreeRaw = localStorage.getItem("weather:pro_adfree");
+    const proUntil = localStorage.getItem("weather:pro_until");
+    const adFreeRaw = localStorage.getItem("weather:adfree");
+    const proLifetime = localStorage.getItem("weather:pro_lifetime") === "true";
+
+    // P2 fix: `weather:pro_until` is written in two formats by two different
+    // code paths - epoch milliseconds by unlockTierDirectly(), an ISO calendar
+    // date by claimPromoCode(). parseUntilValue() accepts both, and the parsed
+    // value is used consistently below instead of a partial `new Date(...)` read.
+    const untilMs = parseUntilValue(proUntil);
+    const hasExpiry = untilMs !== null;
+    const expiryActive = hasExpiry && (untilMs as number) > Date.now();
+
+    // Ad-free starts from the stored flag and is then DECIDED by the expiry when
+    // one exists. It used to be: flag true -> ad-free forever, because the tier
+    // rules below re-set adFree = true regardless of the date.
+    let adFree = expiryActive || (adFreeRaw === "true" && !hasExpiry);
+    if (adFreeRaw === "true" && hasExpiry && !expiryActive) {
+      // The period has run out but the flag is still set: revoke it in storage so
+      // monetization.isAdFreeActive() and this reader cannot disagree.
+      try {
+        localStorage.setItem("weather:adfree", "false");
+        localStorage.setItem("weather:pro_adfree", "false");
+      } catch {
+        /* intentionally ignored */
+      }
+      adFree = false;
+    }
+
+    // SLOTS: derived from the tier ladder, never read from storage and never matched
+    // against the tier NAME. `slotsForTierId()` resolves the stored tier id (falling
+    // back to the stored tier name, then to the per-tier unlock flags) against
+    // TIER_PAYMENT_CONFIG, so the answer is always the ladder the pay screen sells:
+    //   Small 3 · Medium 6 · Large 10 · Party Pack unlimited
+    //
+    // What used to happen here, and why it is gone:
+    //   const isLarge = lowerTier.includes("large") || proTierId.includes("large");
+    //   ... if (isLarge) slots = 10;
+    // `weather:pro_slots` was written by claimPromoCode() from the code record, then
+    // ignored by these substring tests - store-then-ignore, two sources of truth.
+    // Worse, the substring test granted entitlement from an unvalidated string: a
+    // hand-edited `weather:pro_tier_id = "x_large"` produced 10 slots and isUnlocked
+    // true with no purchase and no receipt. Proven against the compiled modules
+    // 2026-12-14 (this tree, before the change: slots=10, isUnlocked=true).
+    // NOTE: the descriptive tier comment above now resolves through getTierById below.
+    const ladderSlots = getGrantedSlotCount();
+    const slots: number | "Unlimited" = ladderSlots === null ? 1 : ladderSlots;
+    const grantedTierId = getGrantedTierId();
+
+    const isParty = grantedTierId === "party_pack_root_beer_tier" || proLifetime;
+
+    // P2 fix: these tier rules used to set `adFree = true` unconditionally, which
+    // silently overrode the expiry computed above — a 30-day Medium stayed ad-free
+    // forever purely because its tier name contained "medium". Now only the ad-free
+    // PERIOD is decided here, and Small stays ad-supported because the ladder says so.
+    //
+    // Party Pack / lifetime grants have no expiry by design: both grant paths clear
+    // PRO_UNTIL for them, so `!hasExpiry` is what "forever" means here.
+    if (grantedTierId === "small_root_beer_tier") {
+      adFree = false; // Ads stay on for Small
+    } else if (grantedTierId !== null) {
+      adFree = adFree || !hasExpiry;
+    }
+
+    // Entitlement requires a REAL tier. A leftover ad-free flag, or a tier string
+    // that resolves to nothing, is not a package.
+    const isUnlocked = grantedTierId !== null && (slots === "Unlimited" || Number(slots) > 1);
+
+    const effectiveSlots = slots === "Unlimited" ? 999 : Number(slots);
+
+    // Descriptive fields come from the resolved tier too, so a stored string can never
+    // be shown as the name of a package this device does not hold. adFreeDesc used to
+    // echo `weather:pro_adfree` verbatim; the unified grant path writes that key as
+    // "true"/"false", which would have rendered the word "true" on screen.
+    const tierName = grantedTierId ? (getTierById(grantedTierId)?.name ?? "Supporter") : "Free";
+    const configDesc = grantedTierId ? TIER_PAYMENT_CONFIG[grantedTierId]?.adFreeDesc : undefined;
+    const adFreeDesc = configDesc
+      ? adFree
+        ? configDesc
+        : grantedTierId === "small_root_beer_tier"
+          ? "Ads remain active"
+          : "Ad-free period ended"
+      : proAdFreeRaw || (adFree ? (isParty ? "FOREVER" : "Active") : "Standard ads");
+
+    return {
+      isUnlocked,
+      tier: tierName,
+      tierId: grantedTierId ?? "",
+      slots,
+      effectiveSlots,
+      adFree,
+      adFreeDesc,
+      plan: localStorage.getItem("weather:pro_plan") || "",
+      until: proUntil,
+      isLifetime: isParty,
+    };
+  } catch {
+    return {
+      isUnlocked: false,
+      tier: "Free",
+      tierId: "",
+      slots: 1,
+      effectiveSlots: 1,
+      adFree: false,
+      adFreeDesc: "",
+      plan: "",
+      until: null,
+      isLifetime: false,
+    };
+  }
+}
+
+export function useProStatus() {
+  const [status, setStatus] = useState<ProPackageStatus>(readProPackage);
+
+  const refresh = useCallback(() => {
+    setStatus(readProPackage());
+  }, []);
+
+  useEffect(() => {
+    refresh();
+
+    const handleUnlock = () => {
+      refresh();
+    };
+
+    window.addEventListener("weather:pro-unlocked", handleUnlock);
+    window.addEventListener("storage", handleUnlock);
+
+    return () => {
+      window.removeEventListener("weather:pro-unlocked", handleUnlock);
+      window.removeEventListener("storage", handleUnlock);
+    };
+  }, [refresh]);
+
+  return { ...status, refresh };
+}

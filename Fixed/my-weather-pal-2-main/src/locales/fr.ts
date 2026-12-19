@@ -3,6 +3,18 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "Sans publicité jusqu'au {{date}}",
+  adfree_forever: "Sans publicité pour toujours 🎉",
+  adfree_not_active:
+    "Les publicités sont actives. Débloquez une formule Root Beer pour les supprimer.",
+  adfree_status_title: "Statut sans publicité",
+  adfree_time_left: "Reste {{days}} j {{hours}} h {{minutes}} min",
+  companion_hide: "Masquer le compagnon sur l'écran météo",
+  companion_hint: "Votre mascotte apparaît à côté des prévisions ; changez-la avec le badge 🐾.",
+  companion_settings_title: "Compagnon météo",
+  companion_show: "Afficher le compagnon sur l'écran météo",
+  pay_gpay_not_configured:
+    "Google Pay n'est pas encore configuré pour cette boutique. Vous pouvez soutenir via Buy Me a Coffee ou PayPal ci-dessous.",
   app_title: "My Weather Pal",
   app_tagline: "Privé • Précis • Art sélectionné",
   search: "Rechercher une ville...",
@@ -606,4 +618,16 @@ export default {
   watercolor_artwork: "Œuvre en Aquarelle",
   weather_guide: "Guide Météo",
   weather_unavailable: "Les données météorologiques ne sont pas disponibles actuellement.",
+  no_results: "Aucune ville trouvée. Essayez un autre nom.",
+  search_failed: "Échec de la recherche. Vérifiez votre connexion.",
+  slots_tier_hint: "Les emplacements 4–{{max}} se débloquent avec les niveaux de soutien",
+  privacy_s5_payments:
+    "Dons facultatifs des soutiens. Le traitement des paiements est entièrement assuré par ces prestataires selon leurs propres politiques de confidentialité. Nous ne collectons ni ne conservons de données de carte bancaire.",
+  privacy_s5_item1:
+    "Aucune. Aucune donnée personnelle n'est partagée avec des tiers à des fins publicitaires ou de suivi.",
+  privacy_s5_item2:
+    "La localisation approximative ou précise est utilisée de manière transitoire uniquement pour la récupération météo, jamais associée à une identité et jamais stockée hors de l'appareil.",
+  privacy_s5_item3:
+    "Toutes les communications réseau s'effectuent via des connexions HTTPS chiffrées.",
+  radar_minus_2h: "−2 h",
 } as const;

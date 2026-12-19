@@ -3,13 +3,21 @@ import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Weather } from "@/lib/weather";
 import { getMoonPhaseInfo, getSunArcInfo, getAstronomyTexts } from "@/lib/astronomy";
+import { makeCardTheme, type CardTheme } from "@/lib/cardUtils";
+import { cn } from "@/lib/utils";
 
 export interface AstronomyTrackerProps {
   weather?: Weather | null;
   onOpenGuide?: () => void;
+  /** Card theme from the AppMenu Card Appearance setting. */
+  theme?: CardTheme;
 }
 
-export const AstronomyTracker: React.FC<AstronomyTrackerProps> = ({ weather, onOpenGuide }) => {
+export const AstronomyTracker: React.FC<AstronomyTrackerProps> = ({
+  weather,
+  onOpenGuide,
+  theme = makeCardTheme(),
+}) => {
   const { i18n, t } = useTranslation();
   const lang = i18n.language || "en";
   const texts = useMemo(() => getAstronomyTexts(lang), [lang]);
@@ -49,12 +57,18 @@ export const AstronomyTracker: React.FC<AstronomyTrackerProps> = ({ weather, onO
   const phaseName = texts.phases[moonInfo.key] || moonInfo.key;
 
   return (
-    <section className="p-4 rounded-2xl bg-card border border-border/70 shadow-xs text-card-foreground space-y-4">
+    <section
+      className={cn("p-4 rounded-2xl shadow-xs space-y-4", theme.card)}
+      aria-labelledby="astronomy-title"
+    >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border/50 pb-2.5">
         <div className="flex items-center gap-2">
           <span className="text-lg">✨</span>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h3
+            id="astronomy-title"
+            className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+          >
             {texts.celestial_tracker}
           </h3>
         </div>

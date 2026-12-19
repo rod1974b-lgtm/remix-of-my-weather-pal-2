@@ -10,7 +10,8 @@ export default tseslint.config(
   // built by Lovable and not part of the deployed app, so it must not be linted by
   // `eslint .` (it contributed 17,244 of root's 17,268 problems, making CI's lint
   // step unpassable no matter what was done to src/).
-  { ignores: ["dist", ".output", ".vinxi", "Fixed"] },
+  // backups-* are archived working copies, not source.
+  { ignores: ["dist", ".output", ".vinxi", "Fixed", "backups-*"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

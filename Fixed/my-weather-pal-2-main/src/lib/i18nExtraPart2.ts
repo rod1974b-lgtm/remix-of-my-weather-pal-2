@@ -257,12 +257,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "スロット4〜{{max}}はサポータープランで解放されます",
+    privacy_s5_payments: "任意のサポート寄付です。決済処理はこれらのプロバイダー各社のプライバシーポリシーに基づいて完全に行われます。クレジットカード情報を収集・保存することはありません。",
+    privacy_s5_item1: "ありません。広告やトラッキングを目的として個人データを第三者と共有することはありません。",
+    privacy_s5_item2: "概略または正確な位置情報は、天気情報を取得する目的でのみ一時的に使用され、ユーザーの身元と関連付けられることも、端末外に保存されることもありません。",
+    privacy_s5_item3: "すべての通信は暗号化されたHTTPS接続で行われます。",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -271,7 +270,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2時間",
 
   },
   zh: {
@@ -514,12 +513,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "第 4–{{max}} 个插槽需支持者方案解锁",
+    privacy_s5_payments: "可选的支持者捐款。支付处理完全由这些服务商依其各自的隐私政策执行。我们不会收集或存储信用卡信息。",
+    privacy_s5_item1: "没有。我们不会与第三方共享任何用于广告或追踪的个人数据。",
+    privacy_s5_item2: "近似或精确的位置信息仅临时用于获取天气数据，不会与任何个人身份绑定，也不会存储在设备之外。",
+    privacy_s5_item3: "所有网络通信均通过加密的 HTTPS 连接进行。",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -528,7 +526,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2小时",
 
   },
   hi: {
@@ -776,12 +774,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "स्लॉट 4–{{max}} समर्थक स्तरों से अनलॉक होते हैं",
+    privacy_s5_payments: "वैकल्पिक समर्थक दान। भुगतान प्रसंस्करण पूरी तरह इन प्रदाताओं द्वारा उनकी अपनी गोपनीयता नीतियों के तहत किया जाता है। हम क्रेडिट कार्ड की जानकारी एकत्र या संग्रहीत नहीं करते।",
+    privacy_s5_item1: "कोई नहीं। विज्ञापन या ट्रैकिंग के उद्देश्य से कोई व्यक्तिगत डेटा तीसरे पक्षों के साथ साझा नहीं किया जाता।",
+    privacy_s5_item2: "सन्निकट या सटीक स्थान का उपयोग केवल क्षणिक रूप से और केवल मौसम डेटा प्राप्त करने के लिए किया जाता है, किसी पहचान से जोड़ा नहीं जाता, और डिवाइस से बाहर संग्रहीत नहीं किया जाता।",
+    privacy_s5_item3: "सभी नेटवर्क संचार एन्क्रिप्टेड HTTPS कनेक्शनों के माध्यम से होता है।",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -790,7 +787,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2 घंटे",
 
   },
   ru: {
@@ -1040,12 +1037,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "Слоты 4–{{max}} открываются с уровнями поддержки",
+    privacy_s5_payments: "Добровольные пожертвования от поддержки. Обработку платежей полностью выполняют эти провайдеры согласно их собственным политикам конфиденциальности. Мы не собираем и не храним данные банковских карт.",
+    privacy_s5_item1: "Никакие. Персональные данные не передаются третьим лицам для рекламы или отслеживания.",
+    privacy_s5_item2: "Приблизительное или точное местоположение используется временно и только для получения погодных данных, никогда не связывается с личностью пользователя и никогда не хранится вне устройства.",
+    privacy_s5_item3: "Все сетевые соединения выполняются по зашифрованному протоколу HTTPS.",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -1054,7 +1050,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2 ч",
 
   },
   ar: {
@@ -1298,12 +1294,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "الخانات 4–{{max}} تُفتح عبر مستويات الدعم",
+    privacy_s5_payments: "تبرعات اختيارية من الداعمين. تتم معالجة المدفوعات بالكامل بواسطة هؤلاء المزودين وفق سياسات الخصوصية الخاصة بهم. نحن لا نجمع أو نخزن تفاصيل بطاقات الائتمان.",
+    privacy_s5_item1: "لا شيء. لا تُشارك أي بيانات شخصية مع أطراف ثالثة لأغراض الإعلانات أو التتبع.",
+    privacy_s5_item2: "يُستخدم الموقع التقريبي أو الدقيق مؤقتًا ولغرض جلب بيانات الطقس فقط، ولا يُربط بهوية المستخدم أبدًا، ولا يُخزن خارج الجهاز أبدًا.",
+    privacy_s5_item3: "تحدث جميع الاتصالات الشبكية عبر اتصالات HTTPS مشفرة.",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -1312,7 +1307,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2 ساعة",
 
   },
   ko: {
@@ -1560,12 +1555,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "슬롯 4–{{max}}은 후원자 티어로 잠금 해제됩니다",
+    privacy_s5_payments: "선택적 후원자 기부입니다. 결제 처리는 이들 제공업체가 각자의 개인정보 처리방침에 따라 전적으로 수행합니다. 신용카드 정보를 수집하거나 저장하지 않습니다.",
+    privacy_s5_item1: "없습니다. 광고 또는 추적을 목적으로 개인 데이터를 제3자와 공유하지 않습니다.",
+    privacy_s5_item2: "대략적 또는 정확한 위치는 날씨 데이터를 가져오기 위한 목적으로만 일시적으로 사용되며, 사용자 신원과 연결되거나 기기 외부에 저장되지 않습니다.",
+    privacy_s5_item3: "모든 네트워크 통신은 암호화된 HTTPS 연결로 이루어집니다.",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -1574,7 +1568,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2시간",
 
   },
   id: {
@@ -1829,12 +1823,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "Slot 4–{{max}} terbuka melalui Tingkat Pendukung",
+    privacy_s5_payments: "Donasi pendukung opsional. Pemrosesan pembayaran sepenuhnya dilakukan oleh penyedia ini sesuai kebijakan privasi mereka sendiri. Kami tidak mengumpulkan atau menyimpan detail kartu kredit.",
+    privacy_s5_item1: "Tidak ada. Tidak ada data pribadi yang dibagikan ke pihak ketiga untuk iklan atau pelacakan.",
+    privacy_s5_item2: "Lokasi perkiraan atau akurat digunakan sementara hanya untuk mengambil data cuaca, tidak pernah dikaitkan dengan identitas pengguna, dan tidak pernah disimpan di luar perangkat.",
+    privacy_s5_item3: "Semua komunikasi jaringan berlangsung melalui koneksi HTTPS terenkripsi.",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -1843,7 +1836,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2 jam",
 
   },
 
@@ -2099,12 +2092,11 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     outfit_summary_freezing: "Freezing temperatures! Maximum insulation, covered skin, and frostbite prevention critical.",
 
     // Audit §4 undefined keys (added 2026-12-17; needs translation)
-    activity_level_ideal: "Ideal conditions for this activity",
-    slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
-    privacy_s5_payments: "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
-    privacy_s5_item1: "None. No personal data is shared with third parties for advertising or tracking.",
-    privacy_s5_item2: "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
-    privacy_s5_item3: "All network communications occur over encrypted HTTPS connections.",
+    slots_tier_hint: "Ô 4–{{max}} mở khóa theo các gói ủng hộ",
+    privacy_s5_payments: "Khoản ủng hộ tự chọn. Việc xử lý thanh toán do các nhà cung cấp này thực hiện hoàn toàn theo chính sách quyền riêng tư của họ. Chúng tôi không thu thập hay lưu giữ thông tin thẻ tín dụng.",
+    privacy_s5_item1: "Không có. Không có dữ liệu cá nhân nào được chia sẻ với bên thứ ba cho mục đích quảng cáo hoặc theo dõi.",
+    privacy_s5_item2: "Vị trí gần đúng hoặc chính xác chỉ được dùng tạm thời nhằm lấy dữ liệu thời tiết, không bao giờ gắn với danh tính người dùng và không bao giờ được lưu bên ngoài thiết bị.",
+    privacy_s5_item3: "Mọi giao tiếp mạng đều diễn ra qua kết nối HTTPS được mã hóa.",
 
     // Guide action + radar keys (added 2026-12-17; needs translation)
     guide_action_uv: "Open the guide: UV Index scale and protection",
@@ -2113,7 +2105,7 @@ export const extraResourcesPart2: Record<string, Record<string, string>> = {
     guide_action_wind: "Open the guide: wind speed and the Beaufort scale",
     guide_action_pressure: "Open the guide: barometric pressure and weather trends",
     guide_action_humidity: "Open the guide: humidity and dew point",
-    radar_minus_2h: "−2h",
+    radar_minus_2h: "−2 giờ",
 
   },
 };

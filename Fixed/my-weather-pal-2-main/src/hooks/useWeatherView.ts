@@ -131,6 +131,12 @@ export function useWeatherView({
           source: a.source,
           tagKey: a.tagKey ?? "alert_advisory",
           area: a.category,
+          // Carry the per-language headline data so resolveOfficialAlertCopy →
+          // resolveAlertHeadline can serve the reader's own language instead of
+          // always falling back to the English `headline`.
+          ...(a.headlineEn !== undefined ? { headlineEn: a.headlineEn } : {}),
+          ...(a.headlineTh !== undefined ? { headlineTh: a.headlineTh } : {}),
+          ...(a.headlines !== undefined ? { headlines: a.headlines } : {}),
         }));
         onAlertsDiscovered(tickerItems);
       }
@@ -149,16 +155,19 @@ export function useWeatherView({
   // Weather computed values
   const { t } = useTranslation();
 
-  const w: Weather = weather!;
+  // `Weather | null`, not `weather!`. On a cold start (and on a failed fetch) this
+  // hook runs with weather === null; the assertion is only a type-level lie, but it
+  // tells every reader below that `curr` is guaranteed when it is not.
+  const w: Weather | null = weather;
   const curr = w?.current;
   const isRaining = curr ? [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(curr.code) : false;
   // curr.wind arrives in the ACTIVE unit - weather.ts requests wind_speed_unit=mph for
   // imperial and kmh otherwise - so it is normalised to km/h exactly once, here.
-  // Anything downstream that compares wind against a fixed threshold needs km/h, or the
-  // same number silently means a different speed for imperial users. That is the same
-  // defect class as the millimetre rain threshold in AlertHazardDetection.
-  const windKmhRaw = curr?.wind ?? 0;
-  const windKmh = unit === "imperial" ? windKmhRaw * 1.60934 : windKmhRaw;
+  // Guarded with optional chaining so initial null-weather loads never crash.
+  // Anything downstream that compares wind against a fixed threshold needs km/h,
+  // or the same number silently means a different speed for imperial users — the
+  // same defect class as the millimetre rain threshold in AlertHazardDetection.
+  const windKmh = unit === "imperial" ? (curr?.wind ?? 0) * 1.60934 : (curr?.wind ?? 0);
   const conditionLabel = curr ? describe(curr.code, t).label : "";
   const currTemp = curr?.temp ?? 0;
   const tempC = unit === "imperial" ? ((currTemp - 32) * 5) / 9 : currTemp;

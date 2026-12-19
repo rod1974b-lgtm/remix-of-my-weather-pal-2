@@ -9,43 +9,41 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 //
 // Falls back to the original path once if the chosen format 404s, guarded so an
 // erroring fallback cannot loop.
+//
+// 2026-12-17: optional `fallbackGlyph` — if even the bare original cannot load
+// (e.g. an older PWA image cache still lacks the file after a re-encode),
+// render the glyph in place of the broken-image box the browser would draw.
+// Without this a missing asset renders an empty framed rectangle, which is
+// what the user saw on the guide's condition icons. The glyph degrades
+// gracefully: pass an emoji and it stays meaningful, pass nothing and you get
+// the same behaviour as before.
 import { useState } from "react";
 import { getPictureSources, resolveAssetUrl } from "../lib/cdn.mjs";
-export function LocalImage({ src, alt, className, width, height, lazy = true, sizes }) {
-  const original = resolveAssetUrl(src);
-  const sources = getPictureSources(src);
-  const [fallbackToOriginal, setFallbackToOriginal] = useState(false);
-  const img = _jsx("img", {
-    src: original,
-    alt: alt,
-    className: className,
-    width: width,
-    height: height,
-    sizes: sizes,
-    loading: lazy ? "lazy" : "eager",
-    decoding: "async",
-  });
-  // Once a format source fails, render the bare original with NO <source>
-  // children. Keeping them would let the browser reselect the format that just
-  // 404ed, so clearing them is what actually recovers the image.
-  if (fallbackToOriginal) return img;
-  return _jsxs("picture", {
-    children: [
-      sources.map((source, index) =>
-        _jsx("source", { srcSet: source.srcSet, type: source.type }, index),
-      ),
-      _jsx("img", {
-        src: original,
-        alt: alt,
-        className: className,
-        width: width,
-        height: height,
-        sizes: sizes,
-        loading: lazy ? "lazy" : "eager",
-        decoding: "async",
-        onError: () => setFallbackToOriginal(true),
-      }),
-    ],
-  });
+export function LocalImage({ src, alt, className, width, height, lazy = true, sizes, fallbackGlyph, }) {
+    const original = resolveAssetUrl(src);
+    const sources = getPictureSources(src);
+    const [fallbackToOriginal, setFallbackToOriginal] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    // Total failure: the original did not load either. With a glyph, swap the
+    // broken box for it. Without one, keep the bare <img> (old behaviour) so
+    // callers that don't pass a glyph see no change.
+    if (loadFailed && fallbackGlyph) {
+        return (_jsx("span", { role: "img", "aria-label": alt, className: className, style: width && height
+                ? {
+                    width: `${width}px`,
+                    height: `${height}px`,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                }
+                : undefined, children: fallbackGlyph }));
+    }
+    // Once a format source fails, render the bare original with NO <source>
+    // children. Keeping them would let the browser reselect the format that just
+    // 404ed, so clearing them is what actually recovers the image.
+    if (fallbackToOriginal) {
+        return (_jsx("img", { src: original, alt: alt, className: className, width: width, height: height, sizes: sizes, loading: lazy ? "lazy" : "eager", decoding: "async", onError: () => setLoadFailed(true) }));
+    }
+    return (_jsxs("picture", { children: [sources.map((source, index) => (_jsx("source", { srcSet: source.srcSet, type: source.type }, index))), _jsx("img", { src: original, alt: alt, className: className, width: width, height: height, sizes: sizes, loading: lazy ? "lazy" : "eager", decoding: "async", onError: () => setFallbackToOriginal(true) })] }));
 }
 export default LocalImage;

@@ -3,6 +3,17 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "Không quảng cáo đến {{date}}",
+  adfree_forever: "Không quảng cáo mãi mãi 🎉",
+  adfree_not_active: "Quảng cáo đang hiển thị. Mở bậc Root Beer để tắt quảng cáo.",
+  adfree_status_title: "Trạng thái không quảng cáo",
+  adfree_time_left: "Còn lại {{days}} ngày {{hours}} giờ {{minutes}} phút",
+  companion_hide: "Ẩn đồng hành trên màn hình thời tiết",
+  companion_hint: "Lin vật của bạn xuất hiện cạnh bản dự báo; đổi bằng huy hiệu 🐾.",
+  companion_settings_title: "Đồng hành thời tiết",
+  companion_show: "Hiện đồng hành trên màn hình thời tiết",
+  pay_gpay_not_configured:
+    "Google Pay chưa được thiết lập cho cửa hàng này. Bạn vẫn có thể ủng hộ qua Buy Me a Coffee hoặc PayPal ở phía dưới.",
   app_title: "My Weather Pal",
   app_tagline: "Riêng tư • Chính xác • Nghệ thuật chọn lọc",
   search: "Tìm kiếm thành phố...",
@@ -598,4 +609,15 @@ export default {
   watercolor_artwork: "Tác phẩm màu nước",
   weather_guide: "Hướng dẫn thời tiết",
   weather_unavailable: "Dữ liệu thời tiết hiện không có sẵn.",
+  no_results: "Không tìm thấy thành phố. Hãy thử tên khác.",
+  search_failed: "Tìm kiếm thất bại. Hãy kiểm tra kết nối.",
+  slots_tier_hint: "Ô 4–{{max}} mở khóa theo các gói ủng hộ",
+  privacy_s5_payments:
+    "Khoản ủng hộ tự chọn. Việc xử lý thanh toán do các nhà cung cấp này thực hiện hoàn toàn theo chính sách quyền riêng tư của họ. Chúng tôi không thu thập hay lưu giữ thông tin thẻ tín dụng.",
+  privacy_s5_item1:
+    "Không có. Không có dữ liệu cá nhân nào được chia sẻ với bên thứ ba cho mục đích quảng cáo hoặc theo dõi.",
+  privacy_s5_item2:
+    "Vị trí gần đúng hoặc chính xác chỉ được dùng tạm thời nhằm lấy dữ liệu thời tiết, không bao giờ gắn với danh tính người dùng và không bao giờ được lưu bên ngoài thiết bị.",
+  privacy_s5_item3: "Mọi giao tiếp mạng đều diễn ra qua kết nối HTTPS được mã hóa.",
+  radar_minus_2h: "−2 giờ",
 } as const;

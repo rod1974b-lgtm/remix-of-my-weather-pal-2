@@ -136,7 +136,7 @@ globalThis.fetch = async (url) => {
 
 const weather = await import(`${OUT}/lib/weather.mjs`);
 const astronomy = await import(`${OUT}/lib/astronomy.mjs`);
-const outfit = await import(`${OUT}/components/OutfitRecommendation.mjs`);
+const outfit = await import(`${OUT}/lib/outfitData.mjs`);
 
 console.log(`MODE=${MODE}`);
 

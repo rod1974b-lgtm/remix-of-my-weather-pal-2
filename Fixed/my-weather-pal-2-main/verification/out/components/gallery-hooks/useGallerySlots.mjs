@@ -1,94 +1,63 @@
 // src/components/gallery-hooks/useGallerySlots.ts
 import { useState, useEffect, useCallback } from "react";
 import { readProPackage } from "../../lib/proStatus.mjs";
+import { getActiveAdSlotGrants } from "../../lib/monetization.mjs";
 import { getSavedArtworks } from "../../lib/wallpaperStorage.mjs";
 export function useGallerySlots(isOpen) {
-  // Defined first: the useState initialiser below calls it. Declaring it after
-  // that initialiser is a temporal-dead-zone ReferenceError - React runs the
-  // lazy initialiser on the first render, `getUserSlotLimits` is a `const` that
-  // has not been initialised yet, and opening the Gallery throws.
-  // (backup: Fixed/backups-2026-12-07/useGallerySlots.ts.pre-tdz-fix.BROKEN-do-not-copy.bak)
-  const getUserSlotLimits = useCallback(() => {
-    if (typeof window === "undefined") {
-      return {
-        baseSlots: 1,
-        bonusSlots: 0,
-        totalSlots: 1,
-        totalAllowed: 1,
-        adHoursLeft: 0,
-        unlockedTierName: "Free",
-        unlockedVia: "free",
-        isUnlimited: false,
-      };
-    }
-    const pkg = readProPackage();
-    if (pkg.isUnlocked && pkg.effectiveSlots) {
-      if (pkg.effectiveSlots >= 999) {
+    // Defined first: the useState initialiser below calls it.
+    const getUserSlotLimits = useCallback(() => {
+        if (typeof window === "undefined") {
+            return {
+                totalAllowed: 1,
+                unlockedVia: "free",
+                isUnlimited: false,
+                adUnlockedSlots: [],
+            };
+        }
+        const pkg = readProPackage();
+        if (pkg.isUnlocked && pkg.effectiveSlots) {
+            if (pkg.effectiveSlots >= 999) {
+                return { totalAllowed: 999, unlockedVia: "supporter", isUnlimited: true };
+            }
+            return {
+                totalAllowed: pkg.effectiveSlots,
+                unlockedVia: "supporter",
+                isUnlimited: false,
+                adUnlockedSlots: [],
+            };
+        }
+        // Free user: slots 2 and 3 (indexes 1 and 2) can each be unlocked by their own
+        // rewarded ad for 24 hours. The grants are per-slot: watching the ad for slot 2
+        // says nothing about slot 3.
+        const adUnlockedSlots = Object.keys(getActiveAdSlotGrants()).map(Number);
         return {
-          baseSlots: 999,
-          bonusSlots: 0,
-          totalSlots: 999,
-          totalAllowed: 999,
-          adHoursLeft: 0,
-          unlockedTierName: "Supporter",
-          unlockedVia: "supporter",
-          isUnlimited: true,
+            totalAllowed: 1,
+            unlockedVia: "free",
+            isUnlimited: false,
+            adUnlockedSlots,
         };
-      }
-      return {
-        baseSlots: pkg.effectiveSlots,
-        bonusSlots: 0,
-        totalSlots: pkg.effectiveSlots,
-        totalAllowed: pkg.effectiveSlots,
-        adHoursLeft: 0,
-        unlockedTierName: "Supporter",
-        unlockedVia: "supporter",
-        isUnlimited: false,
-      };
-    }
-    try {
-      const bonusTime = Number(localStorage.getItem("weather:gallery-ad-bonus-time") || 0);
-      const now = Date.now();
-      if (now - bonusTime < 24 * 60 * 60 * 1000) {
-        return {
-          baseSlots: 1,
-          bonusSlots: 1,
-          totalSlots: 2,
-          totalAllowed: 2,
-          adHoursLeft: 24,
-          unlockedTierName: "Ad Reward",
-          unlockedVia: "ad_reward",
-          isUnlimited: false,
+    }, []);
+    const [slotLimits, setSlotLimits] = useState(getUserSlotLimits);
+    const [savedArtworks, setSavedArtworks] = useState([]);
+    useEffect(() => {
+        if (!isOpen)
+            return;
+        setSlotLimits(getUserSlotLimits());
+        getSavedArtworks().then((items) => {
+            setSavedArtworks(items || []);
+        });
+        const handleUnlock = () => {
+            setSlotLimits(getUserSlotLimits());
+            getSavedArtworks().then((items) => setSavedArtworks(items || []));
         };
-      }
-    } catch {
-      /* intentionally ignored */
-    }
-    return {
-      baseSlots: 1,
-      bonusSlots: 0,
-      totalSlots: 1,
-      totalAllowed: 1,
-      adHoursLeft: 0,
-      unlockedTierName: "Free",
-      unlockedVia: "free",
-      isUnlimited: false,
-    };
-  }, []);
-  const [slotLimits, setSlotLimits] = useState(() => getUserSlotLimits());
-  const [savedArtworks, setSavedArtworks] = useState([]);
-  useEffect(() => {
-    if (!isOpen) return;
-    setSlotLimits(getUserSlotLimits());
-    getSavedArtworks().then((items) => {
-      setSavedArtworks(items || []);
-    });
-    const handleUnlock = () => {
-      setSlotLimits(getUserSlotLimits());
-      getSavedArtworks().then((items) => setSavedArtworks(items || []));
-    };
-    window.addEventListener("weather:pro-unlocked", handleUnlock);
-    return () => window.removeEventListener("weather:pro-unlocked", handleUnlock);
-  }, [isOpen, getUserSlotLimits]);
-  return { slotLimits, savedArtworks, setSavedArtworks, getUserSlotLimits, setSlotLimits };
+        // "weather:ad-slot-bonus" is dispatched by grantAdSlotBonus() when one slot's
+        // ad completes; "weather:pro-unlocked" when a tier lands.
+        window.addEventListener("weather:pro-unlocked", handleUnlock);
+        window.addEventListener("weather:ad-slot-bonus", handleUnlock);
+        return () => {
+            window.removeEventListener("weather:pro-unlocked", handleUnlock);
+            window.removeEventListener("weather:ad-slot-bonus", handleUnlock);
+        };
+    }, [isOpen, getUserSlotLimits]);
+    return { slotLimits, setSlotLimits, savedArtworks, setSavedArtworks, getUserSlotLimits };
 }

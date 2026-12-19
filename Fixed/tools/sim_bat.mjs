@@ -388,6 +388,18 @@ function runRaw(textIn) {
     return;
   }
   const inner = (fm.cmd || "")
+    // cmd.exe expands %VAR% when a line is PARSED, and that includes the command
+    // string inside `for /f ... in ('...')`. Without pct() here, a statement like
+    //   for /f "delims=" %%a in ('node "%GATE%" --value STAGED_COUNT "."') do ...
+    // was handed to bash with "%GATE%" still in it, node could not find a module
+    // named %GATE%, stdout came back empty, and the loop variable silently kept its
+    // default. Measured 2026-12-19 on a two-line fixture: RESULT=[] while the same
+    // command run by hand printed the sha. The three --value reads in PULL_PUSH.bat
+    // (STAGED_COUNT, AHEAD, BEHIND) therefore looked simulated but were not - and an
+    // empty !AHEAD! means `if "!AHEAD!"=="0"` never fires. A for /f whose command
+    // string cannot resolve its variables is the same false green this harness exists
+    // to catch. %% inside the command string becomes a literal %, as cmd does.
+    .split("\r\n").map((l) => pct(l)).join("\r\n")
     .replace(/2\^>[ \t]*nul/gi, "2>/dev/null")
     .replace(/[ \t]>[ \t]*nul\b/gi, " >/dev/null");
   const r = spawnSync("bash", ["-c", inner], { encoding: "latin1", cwd: projectDir });

@@ -23,14 +23,36 @@
  * so modified / new / deleted files are detected with no further git calls and no
  * index access.
  *
- * Exit code is always 0. This reports; it does not judge.
+ * Two modes:
+ *   default       the human report. Exit 0. This reports; it does not judge.
+ *   --count       machine mode for PULL_PUSH.bat: four COUNT= lines and an EXIT CODE
+ *                 that answers "would a commit here capture anything?"
+ *                    0 = yes, there is uncommitted work
+ *                    4 = no  (nothing modified, nothing deleted, nothing new)
+ *                 Exit 4 is a finding, not a tool failure.
+ *
+ * WHY --COUNT EXISTS (2026-12-19)
+ *   PULL_PUSH.bat decided whether to commit by asking push-preflight whether the INDEX
+ *   differed from HEAD. The index is only changed by `git add`, which that script never
+ *   runs until after the decision. So on a tree holding 252 modified, 37 deleted and 25
+ *   new files it reported "nothing is staged, so there is nothing new to commit", pushed
+ *   nothing, and still printed "PUSHED - They match". The number was true and the
+ *   question was wrong. "Is anything staged?" and "is there work to commit?" are
+ *   different questions, and only the second one matters here. The worktree-vs-HEAD
+ *   answer already existed in this file - it just was never asked.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve, relative, join } from "node:path";
 
-const root = resolve(process.argv[2] || process.cwd());
+const argv = process.argv.slice(2);
+const COUNT_MODE = argv.includes("--count");
+const VALUE_MODE = argv.includes("--value");
+// Same positional rule as push-preflight.mjs: flags are --*, and for --value the first
+// positional is the KEY and the second is the repo.
+const positional = argv.filter((a) => !a.startsWith("--"));
+const root = resolve((VALUE_MODE ? positional[1] : positional[0]) || process.cwd());
 
 function git(args, input) {
   return execFileSync("git", args, {
@@ -208,6 +230,48 @@ try {
   // listing everything, which is the previous behaviour.
 }
 const untracked = candidates.filter((f) => !ignoredSet.has(f.rel));
+
+// ---------------------------------------------------------------- machine mode
+// --value KEY prints ONE line, the value alone. This is the only form a .bat should
+// read a number from, and it is the same contract push-preflight.mjs uses: a number
+// the batch needs for a DECISION travels as an exit code, a number it needs to PRINT
+// travels as a single line, and neither depends on findstr or type working inside a
+// `for /f`, which is the shape that silently returned empty when simulated.
+const VALUE_KEYS = new Set(["COUNT_MODIFIED", "COUNT_DELETED", "COUNT_NEW", "COUNT_EOL_ONLY", "COUNT_TOTAL"]);
+if (VALUE_MODE) {
+  const key = argv[argv.indexOf("--value") + 1] || "";
+  if (!VALUE_KEYS.has(key)) {
+    console.log(`unknown value key "${key}"; one of: ${[...VALUE_KEYS].join(", ")}`);
+    process.exit(6);
+  }
+  console.log(
+    key === "COUNT_MODIFIED" ? String(modified.length)
+    : key === "COUNT_DELETED" ? String(deleted.length)
+    : key === "COUNT_NEW" ? String(untracked.length)
+    : key === "COUNT_EOL_ONLY" ? String(eolOnly.length)
+    : String(modified.length + deleted.length + untracked.length),
+  );
+  process.exit(0);
+}
+
+// --count prints the bare KEY=value block and answers, by EXIT CODE, the question
+// PULL_PUSH.bat actually needs: "would a commit here capture anything?"
+// BARE "KEY=value" on its own line, unprefixed, for the same reason as above.
+if (COUNT_MODE) {
+  console.log(`COUNT_MODIFIED=${modified.length}`);
+  console.log(`COUNT_DELETED=${deleted.length}`);
+  console.log(`COUNT_NEW=${untracked.length}`);
+  // Line-ending-only files are reported but NOT counted: committing them stores the
+  // blob git already has. Counting them would let 21 no-op files pose as work.
+  console.log(`COUNT_EOL_ONLY=${eolOnly.length}`);
+  const total = modified.length + deleted.length + untracked.length;
+  console.log(`COUNT_TOTAL=${total}`);
+  if (total === 0) {
+    console.log("COUNT_REASON nothing differs from HEAD - a commit here would create no commit");
+    process.exit(4);
+  }
+  process.exit(0);
+}
 
 function human(n) {
   if (n > 1048576) return `${(n / 1048576).toFixed(1)} MB`;

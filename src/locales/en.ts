@@ -3,6 +3,18 @@
  * Auto-generated from JSON - DO NOT EDIT MANUALLY
  */
 export default {
+  adfree_active_until: "Ad-free until {{date}}",
+  adfree_forever: "Ad-free forever 🎉",
+  adfree_not_active: "Ads are active. Unlock a Root Beer tier to go ad-free.",
+  adfree_status_title: "Ad-Free Status",
+  adfree_time_left: "{{days}}d {{hours}}h {{minutes}}m remaining",
+  companion_hide: "Hide companion on weather screen",
+  companion_hint:
+    "Your mascot pal appears beside the forecast; change who it is with the 🐾 badge.",
+  companion_settings_title: "Weather Companion",
+  companion_show: "Show companion on weather screen",
+  pay_gpay_not_configured:
+    "Google Pay is not set up for this store yet. You can support via Buy Me a Coffee or PayPal below.",
   app_title: "My Weather Pal",
   app_tagline: "Private • Accurate • Curated Art",
   search: "Search a city...",
@@ -655,7 +667,6 @@ export default {
   searching: "Searching...",
   no_results: "No cities found. Try a different name.",
   search_failed: "Search failed. Check your connection.",
-  activity_level_ideal: "Ideal conditions for this activity",
   slots_tier_hint: "Slots 4–{{max}} unlock with supporter tiers",
   privacy_s5_payments:
     "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",

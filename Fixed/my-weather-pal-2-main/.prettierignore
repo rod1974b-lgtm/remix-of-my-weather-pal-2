@@ -22,3 +22,6 @@ src/locales/th.ts
 # how long translated strings wrap. These files are pure payloads, and their
 # line breaks do not affect the app. Skipping them makes CI stable.
 src/lib/weather.test.ts
+
+# Translation payloads - version skew (2026-12-18).
+src/locales/*.ts
