@@ -13,14 +13,38 @@ import {
   getBaseMapTileUrl,
 } from "@/lib/rainViewer";
 import { describe } from "@/lib/weather";
+import type { WeatherUnit } from "@/lib/weather";
+import {
+  fetchOutlookGrid,
+  outlookCellColor,
+  outlookOverlayRects,
+  summariseOutlook,
+  type OutlookGrid,
+  type OutlookKind,
+} from "@/lib/radarOutlook";
 import { makeCardTheme, type CardTheme } from "@/lib/cardUtils";
 import { cn } from "@/lib/utils";
+
+/**
+ * Outlook window. Six hours, matching the strip the card has always had.
+ * lib/radarOutlook.ts caps what it will ask the model for at 24; the card keeps
+ * its own number here so the strip, the hour buttons and the overlay cannot drift
+ * to different window lengths.
+ */
+const OUTLOOK_HOURS = 6;
 
 export interface WeatherRadarProps {
   weather?: Weather | null;
   lat?: number;
   lon?: number;
   cityName?: string;
+  /**
+   * Unit the outlook amounts are read in. Open-Meteo answers hourly precipitation
+   * and snowfall in whatever unit the request asked for (mm/cm for metric, inches
+   * for imperial), so the card has to know which one it is displaying. See the
+   * UNITS note at the top of lib/radarOutlook.ts. Defaults to metric.
+   */
+  unit?: WeatherUnit;
   /** Card theme from the AppMenu Card Appearance setting. */
   theme?: CardTheme;
 }
@@ -30,6 +54,7 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   lat: propLat,
   lon: propLon,
   cityName: propCityName,
+  unit = "metric",
   theme = makeCardTheme(),
 }) => {
   const { t, i18n } = useTranslation();
@@ -53,6 +78,11 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
 
+  // 6-hour outlook state (added 2026-12-20)
+  const [outlookHour, setOutlookHour] = useState<number>(0);
+  const [outlookOnMap, setOutlookOnMap] = useState<boolean>(true);
+  const [outlookGrid, setOutlookGrid] = useState<OutlookGrid | null>(null);
+
   // Dragging / Pan interaction state
   const isDraggingRef = useRef(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -62,6 +92,7 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   // Reset pan offset whenever city or coordinates change
   useEffect(() => {
     setCenterOffset({ x: 0, y: 0 });
+    setOutlookHour(0);
   }, [cityLat, cityLon, cityName]);
 
   // Load RainViewer metadata
@@ -202,25 +233,54 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
 
   const pinButtonText = showPin ? dict.hidePin : dict.showPin;
 
-  // Future precipitation forecast from weather model (Next 6 Hours)
-  const futureHours = useMemo(() => {
-    if (!weather?.hourly || weather.hourly.length === 0) return [];
-    return weather.hourly.slice(0, 6);
-  }, [weather?.hourly]);
+  // ===========================================================================
+  // 6-HOUR RAIN / SNOW OUTLOOK
+  //
+  // Three separate things, deliberately not merged:
+  //   `outlook`     — the sentence and the strip. Comes from weather.hourly, the
+  //                   forecast the app already fetched for the hourly strip, so the
+  //                   card adds no request for its text.
+  //   `outlookGrid` — the map overlay only. One extra request, for 25 points around
+  //                   the city, because a single city number cannot draw a field.
+  //                   Skipped entirely when nothing is expected in the window.
+  //   `overlayRects`— pure geometry that places those cells on the same slippy-map
+  //                   maths the radar tiles use, so pan and zoom move both together.
+  // ===========================================================================
+  const outlook = useMemo(
+    () => summariseOutlook(weather?.hourly, unit, OUTLOOK_HOURS),
+    [weather?.hourly, unit],
+  );
+  const outlookHasAnything = outlook.first !== null;
 
-  // Analyze upcoming rain within next 6 hours
+  const kindWord = (kind: OutlookKind): string =>
+    kind === "snow"
+      ? dict.kindSnow
+      : kind === "mixed"
+        ? dict.kindMixed
+        : kind === "rain"
+          ? dict.kindRain
+          : dict.kindDry;
+
+  /** "Now" for the current hour, "+2h" for later ones. */
+  const hourTag = (index: number): string =>
+    index === 0 ? dict.now : dict.outlookPlusHour.replace("{h}", String(index));
+
+  // Unit words. Open-Meteo answers BOTH hourly precipitation and snowfall in the
+  // unit the request asked for (mm + cm for metric, inches + inches for imperial —
+  // verified live 2026-12-20), so imperial labels inches for each, not mm.
+  const liquidUnit = unit === "imperial" ? dict.unitInch : dict.unitMm;
+  const snowUnit = unit === "imperial" ? dict.unitInch : dict.unitCm;
+  const fmtAmount = (value: number | null, unitWord: string): string => {
+    if (value === null || !Number.isFinite(value) || value <= 0) return "";
+    // Inches are small numbers (0.04 in is real drizzle); mm are not. Two
+    // decimals for inches, one for millimetres, so neither reads as noise.
+    const shown = unit === "imperial" ? value.toFixed(2) : value.toFixed(1);
+    return `${shown}${unitWord}`;
+  };
+
   const upcomingRainInsight = useMemo(() => {
-    if (futureHours.length === 0) return null;
-
-    const rainHourIndex = futureHours.findIndex(
-      (h) =>
-        h.precipProb >= 35 ||
-        (h.code >= 51 && h.code <= 67) ||
-        (h.code >= 80 && h.code <= 82) ||
-        h.code >= 95,
-    );
-
-    if (rainHourIndex === -1) {
+    const first = outlook.first;
+    if (!first) {
       return {
         hasRain: false,
         label: dict.noRainNext6h,
@@ -228,22 +288,105 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
       };
     }
 
-    const rainHour = futureHours[rainHourIndex];
-    if (!rainHour) return null;
-
+    // `index + 1` keeps the convention this card has always used (index 1 was
+    // "in 2 hours"), which verification/radar-i18n.check.mjs asserts. It reads the
+    // hour bucket's far edge: the 18:00 bucket covers 18:00-18:59, so "in 2 hours"
+    // is the conservative bound, not an off-by-one.
     const timeStr =
-      rainHourIndex === 0 ? dict.thisHour : dict.inHours.replace("{h}", String(rainHourIndex + 1));
+      first.index === 0 ? dict.thisHour : dict.inHours.replace("{h}", String(first.index + 1));
 
-    const label = dict.rainExpected
-      .replace("{time}", timeStr)
-      .replace("{prob}", String(rainHour.precipProb));
+    const template =
+      first.kind === "snow"
+        ? dict.snowExpected
+        : first.kind === "mixed"
+          ? dict.mixedExpected
+          : dict.rainExpected;
 
-    return {
-      hasRain: true,
-      label,
-      badge: rainHour.precipProb >= 70 ? dict.highChance : dict.moderateRain,
+    const label = template.replace("{time}", timeStr).replace("{prob}", String(first.precipProb));
+
+    // Badge. highChance / moderateRain are this card's existing rain badges and
+    // stay exactly as they were for rain, so a Bangkok forecast reads the same as
+    // before. A SNOW hour must never be badged "Moderate Rain" — for snow and
+    // mixed the strong badge is the new snow wording and the softer one is the
+    // plain kind word, which is true at any probability in any language.
+    const strong = first.precipProb >= 70;
+    const badge =
+      first.kind === "snow"
+        ? strong
+          ? dict.snowChance
+          : dict.kindSnow
+        : first.kind === "mixed"
+          ? strong
+            ? dict.mixedChance
+            : dict.kindMixed
+          : strong
+            ? dict.highChance
+            : dict.moderateRain;
+
+    return { hasRain: true, label, badge, kind: first.kind };
+  }, [outlook, dict]);
+
+  const outlookTotalsLine = useMemo(() => {
+    if (!outlookHasAnything) return "";
+    return dict.outlookTotals
+      .replace("{rain}", String(outlook.rainHours))
+      .replace("{snow}", String(outlook.snowHours + outlook.mixedHours))
+      .replace("{n}", String(outlook.hours.length));
+  }, [outlook, dict, outlookHasAnything]);
+
+  // Fetch the forecast field around the city — only when the outlook has something
+  // to draw. A dry window would produce a guaranteed-empty map layer, and asking
+  // the model for 25 locations to paint nothing is a request worth skipping.
+  // lib/radarOutlook.ts caches the result for 10 minutes per place/unit/window, so
+  // tapping between the six hour buttons never refetches.
+  //
+  // Declared HERE, not next to the other effects above: its dependency array reads
+  // `outlookHasAnything`, and a useEffect whose deps reference a const declared
+  // later is a reference error during render, not something the compiler complains
+  // about in this file's current shape. That is the same TDZ failure mode that
+  // crashed the gallery (useGallerySlots) earlier in this project's history.
+  useEffect(() => {
+    if (!outlookHasAnything) {
+      setOutlookGrid(null);
+      return;
+    }
+    let mounted = true;
+    fetchOutlookGrid(cityLat, cityLon, unit, OUTLOOK_HOURS)
+      .then((grid) => {
+        if (mounted) setOutlookGrid(grid);
+      })
+      .catch(() => {
+        // AbortError, or a network failure lib/radarOutlook.ts already logged.
+        // No overlay is better than a wrong one; the text outlook is unaffected.
+        if (mounted) setOutlookGrid(null);
+      });
+    return () => {
+      mounted = false;
     };
-  }, [futureHours, dict]);
+  }, [cityLat, cityLon, unit, outlookHasAnything]);
+
+  // Place the forecast cells on the map. Same viewport maths as the tiles above,
+  // so dragging the map drags the outlook with it. Pure function, no DOM.
+  const overlayRects = useMemo(
+    () =>
+      outlookOnMap
+        ? outlookOverlayRects(outlookGrid, {
+            zoom,
+            viewLeft,
+            viewTop,
+            // The container's own size, already in this file as constants — not a
+            // ref measurement, which is why SSR can render the overlay at all.
+            viewWidth: containerW,
+            viewHeight: containerH,
+            tileSize,
+            hourIndex: outlookHour,
+          })
+        : [],
+    [outlookOnMap, outlookGrid, zoom, viewLeft, viewTop, tileSize, outlookHour],
+  );
+
+  const overlayButtonText = outlookOnMap ? dict.outlookOverlayOff : dict.outlookOverlayOn;
+  const overlayCaption = dict.outlookOverlayCaption.replace("{time}", hourTag(outlookHour));
 
   return (
     <section
@@ -276,8 +419,26 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
           </div>
         </div>
 
-        {/* Action Controls: Hide/Show Pin & Recenter */}
-        <div className="flex items-center gap-1.5">
+        {/* Action Controls: Outlook-on-map toggle, Hide/Show Pin & Recenter.
+            flex-wrap so three buttons cannot squeeze the title out of a 360px screen;
+            the labels are icon-only below the sm breakpoint for the same reason. */}
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => setOutlookOnMap((prev) => !prev)}
+            className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition cursor-pointer active:scale-95 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900 ${
+              outlookOnMap
+                ? "bg-sky-500/15 text-sky-700 border-sky-500/35 dark:text-sky-300"
+                : "bg-muted/60 hover:bg-muted text-foreground border-border/50"
+            }`}
+            title={overlayButtonText}
+            aria-label={overlayButtonText}
+            aria-pressed={outlookOnMap}
+          >
+            <span aria-hidden="true">{outlookOnMap ? "🌦" : "🌦⃠"}</span>
+            <span className="hidden sm:inline">{overlayButtonText}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowPin((prev) => !prev)}
@@ -368,6 +529,35 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
           </div>
         )}
 
+        {/* 6-HOUR OUTLOOK OVERLAY (added 2026-12-20).
+            A DIFFERENT layer from the radar above it, on purpose: the radar tiles
+            show what RainViewer already detected, this shows what the forecast
+            model expects for the selected hour, sampled at 25 points around the
+            city. Different colours (see outlookCellColor) so a forecast can never
+            be misread as an observed storm. aria-hidden because the same
+            information is spelled out in text by the strip and the totals line
+            below — a screen reader gets the words, not 25 anonymous boxes. */}
+        {outlookOnMap && overlayRects.length > 0 && (
+          <div
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+            aria-hidden="true"
+          >
+            {overlayRects.map((rect) => (
+              <div
+                key={rect.key}
+                className="absolute rounded-[3px] border border-white/25"
+                style={{
+                  left: `${rect.left}px`,
+                  top: `${rect.top}px`,
+                  width: `${rect.width}px`,
+                  height: `${rect.height}px`,
+                  background: outlookCellColor(rect.kind, rect.intensity),
+                }}
+              />
+            ))}
+          </div>
+        )}
+
         {/* City Location Pin Marker */}
         {showPin &&
           markerX >= 0 &&
@@ -421,12 +611,18 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
           </button>
         </div>
 
-        {/* Active Frame Timestamp Badge */}
-        <div className="absolute top-3 left-3 z-30 pointer-events-none">
+        {/* Active Frame Timestamp Badge + which outlook hour is painted */}
+        <div className="absolute top-3 left-3 z-30 pointer-events-none flex flex-col gap-1.5">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-background/90 backdrop-blur-md border border-border/70 shadow-sm text-xs font-bold text-foreground">
             <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" aria-hidden="true" />
             <span>{activeTimeLabel || dict.radarFrame}</span>
           </div>
+          {outlookOnMap && outlookHasAnything && (
+            <div className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-500/15 backdrop-blur-md border border-sky-500/35 shadow-sm text-[11px] font-bold text-sky-700 dark:text-sky-200">
+              <span aria-hidden="true">🌦</span>
+              <span>{overlayCaption}</span>
+            </div>
+          )}
         </div>
 
         {/* Loading Spinner */}
@@ -505,8 +701,8 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
         </div>
       </div>
 
-      {/* FUTURE RAIN TIMELINE (Next 6 Hours) */}
-      {futureHours.length > 0 && (
+      {/* 6-HOUR RAIN / SNOW OUTLOOK */}
+      {outlook.hours.length > 0 && (
         <div className="p-3 rounded-xl bg-muted/30 border border-border/50 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
@@ -517,7 +713,9 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                   upcomingRainInsight.hasRain
-                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25"
+                    ? upcomingRainInsight.kind === "snow" || upcomingRainInsight.kind === "mixed"
+                      ? "bg-violet-500/10 text-violet-600 dark:text-violet-300 border-violet-500/25"
+                      : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25"
                     : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
                 }`}
                 role="status"
@@ -532,18 +730,60 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
             <p className="text-[11px] text-muted-foreground">{upcomingRainInsight.label}</p>
           )}
 
+          {outlookTotalsLine && (
+            <p className="text-[10px] font-medium text-muted-foreground">{outlookTotalsLine}</p>
+          )}
+
+          {/* Which hour the map overlay is painting. Buttons rather than the strip
+              cells themselves: the strip is a list of six readings, this picks one
+              of them for the map. 6 x 44px + gaps fits a 360px screen. */}
+          {outlook.hours.length > 1 && (
+            <div
+              className="flex flex-wrap items-center gap-1"
+              role="group"
+              aria-label={dict.outlookHoursLabel}
+            >
+              {outlook.hours.map((h) => (
+                <button
+                  key={`outlook-btn-${h.index}-${h.time}`}
+                  type="button"
+                  onClick={() => setOutlookHour(h.index)}
+                  className={`text-[11px] font-bold px-2 py-1 rounded-lg border transition cursor-pointer active:scale-95 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900 ${
+                    outlookHour === h.index
+                      ? "bg-sky-500/20 text-sky-700 border-sky-500/40 dark:text-sky-200"
+                      : "bg-background/70 hover:bg-background text-muted-foreground border-border/60"
+                  }`}
+                  title={hourTag(h.index)}
+                  aria-label={hourTag(h.index)}
+                  aria-pressed={outlookHour === h.index}
+                >
+                  <span aria-hidden="true">
+                    {h.kind === "snow"
+                      ? "🌨"
+                      : h.kind === "mixed"
+                        ? "🌨"
+                        : h.kind === "rain"
+                          ? "🌧"
+                          : "☂️"}
+                  </span>
+                  <span>{hourTag(h.index)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* 6-Hour Horizontal Pill Strip */}
           <div
             className="grid grid-cols-6 gap-1.5 pt-1"
             role="list"
             aria-label={t("hourly_forecast")}
           >
-            {futureHours.map((hour, idx) => {
+            {outlook.hours.map((hour) => {
               const displayTime = hour.time
                 ? hour.time.includes("T")
-                  ? (hour.time.split("T")[1]?.slice(0, 5) ?? `+${idx + 1}h`)
+                  ? (hour.time.split("T")[1]?.slice(0, 5) ?? hourTag(hour.index))
                   : hour.time
-                : `+${idx + 1}h`;
+                : hourTag(hour.index);
 
               const prob = hour.precipProb ?? 0;
               const probColor =
@@ -555,22 +795,65 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
                       ? "bg-emerald-500"
                       : "bg-blue-400/40";
 
+              // describe() already maps the WMO code to the app's translated
+              // vocabulary in all 14 languages, so a snow hour carries a snow icon.
               const { icon } = describe(hour.code, t);
+
+              // Which numbers to show, following how the model actually reports:
+              // Open-Meteo's `precipitation` is the water equivalent and already
+              // includes snow (measured live 2026-12-20: a code-71 hour came back as
+              // precip 0.1 mm AND snowfall 0.07 cm). So a SNOW hour prints its snow
+              // depth alone — "0.1mm 4.5cm" in a narrow cell would read as two kinds
+              // of weather when the model named one. A MIXED hour prints both,
+              // because there the model really did report both.
+              const liquid = fmtAmount(hour.precipitation, liquidUnit);
+              const snow = fmtAmount(hour.snowfall, snowUnit);
+              const amountLine =
+                hour.kind === "snow"
+                  ? snow || liquid
+                  : hour.kind === "mixed"
+                    ? [liquid, snow].filter(Boolean).join(" + ")
+                    : hour.kind === "rain"
+                      ? liquid
+                      : "";
+
+              // Full text for assistive technology: the visual cell is too narrow
+              // to show the kind word without truncating it in several languages.
+              const cellLabel = [hourTag(hour.index), kindWord(hour.kind), `${prob}%`, amountLine]
+                .filter(Boolean)
+                .join(" · ");
+
+              const kindRing =
+                hour.kind === "snow"
+                  ? "border-violet-400/70"
+                  : hour.kind === "mixed"
+                    ? "border-violet-500/50"
+                    : hour.kind === "rain"
+                      ? "border-sky-400/60"
+                      : "border-border/60";
 
               return (
                 <div
-                  key={`future-${idx}-${hour.time}`}
-                  className="p-1.5 rounded-lg bg-background/70 border border-border/60 flex flex-col items-center justify-between text-center gap-1 shadow-2xs"
+                  key={`future-${hour.index}-${hour.time}`}
+                  className={`p-1.5 rounded-lg bg-background/70 border ${kindRing} flex flex-col items-center justify-between text-center gap-1 shadow-2xs ${
+                    outlookHour === hour.index ? "ring-1 ring-sky-500/60" : ""
+                  }`}
                   role="listitem"
+                  aria-label={cellLabel}
                 >
                   <span className="text-[10px] font-medium text-muted-foreground">
-                    {idx === 0 ? dict.now : displayTime}
+                    {hour.index === 0 ? dict.now : displayTime}
                   </span>
                   <span className="text-sm" aria-hidden="true">
                     {icon}
                   </span>
                   <span className="text-[11px] font-bold text-foreground">
                     {Math.round(hour.temp ?? 0)}°
+                  </span>
+                  {/* Amount expected this hour — the mm/cm pair is what separates a
+                      rain hour from a snow hour at a glance. */}
+                  <span className="text-[9px] font-semibold text-muted-foreground leading-tight">
+                    {amountLine || "—"}
                   </span>
                   {/* Probability Bar */}
                   <div className="w-full space-y-0.5">
@@ -589,6 +872,37 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
               );
             })}
           </div>
+
+          {/* Outlook colour key. Separate from the radar legend below for the same
+              reason the layers are separate colours: this is forecast, that is observed. */}
+          {outlookOnMap && outlookHasAnything && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[9px]">
+              <div className="flex items-center gap-1">
+                <span
+                  className="w-3 h-2 rounded-xs border border-white/20"
+                  style={{ background: outlookCellColor("rain", 0.7) }}
+                  aria-hidden="true"
+                />
+                <span className="text-muted-foreground">{dict.kindRain}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span
+                  className="w-3 h-2 rounded-xs border border-white/20"
+                  style={{ background: outlookCellColor("snow", 0.7) }}
+                  aria-hidden="true"
+                />
+                <span className="text-muted-foreground">{dict.kindSnow}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span
+                  className="w-3 h-2 rounded-xs border border-white/20"
+                  style={{ background: outlookCellColor("mixed", 0.7) }}
+                  aria-hidden="true"
+                />
+                <span className="text-muted-foreground">{dict.kindMixed}</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

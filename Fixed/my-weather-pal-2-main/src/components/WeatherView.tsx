@@ -235,9 +235,22 @@ export function WeatherView({
       {/* 8. 7-Day Forecast */}
       <DailyForecast weather={weather} onOpenDetail={handleOpenDaily} theme={theme} />
 
-      {/* 9. Interactive Rain Radar */}
+      {/* 9. Interactive Rain Radar.
+          THE 6-HOUR OUTLOOK IS WIRED HERE. WeatherRadar has carried a "Future Rain
+          Timeline (Next 6 Hours)" block since it existed, but this call site never
+          passed `weather` — only lat/lon/cityName — so `weather?.hourly` inside the
+          component was always undefined and the whole block rendered nothing, in
+          every language, on every screen. Passing the forecast (and the unit, since
+          Open-Meteo answers amounts in the requested unit) is what makes it appear. */}
       <ErrorBoundary section="Weather Radar">
-        <WeatherRadar lat={place.lat} lon={place.lon} cityName={place.name} theme={theme} />
+        <WeatherRadar
+          weather={weather}
+          lat={place.lat}
+          lon={place.lon}
+          cityName={place.name}
+          unit={unit}
+          theme={theme}
+        />
       </ErrorBoundary>
 
       {/* 10. Astronomy Tracker. C2: AstronomyTracker has rendered a "📖 Trajectory

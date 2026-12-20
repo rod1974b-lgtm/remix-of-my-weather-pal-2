@@ -63,6 +63,17 @@ export type Weather = {
     code: number;
     precipProb: number;
     pop: number;
+    /**
+     * Precipitation expected in that hour, in the SAME unit as
+     * `current.precipitation` (mm for metric, inches for imperial - the request
+     * sets precipitation_unit). Absent in forecasts cached before 2026-12-20.
+     */
+    precipitation?: number;
+    /**
+     * Snow expected in that hour, in cm (metric) or inches (imperial).
+     * Absent when the model supplied no snow figure — which is not the same as 0.
+     */
+    snowfall?: number | null;
     is_day?: number | null;
   }[];
   daily: {
@@ -601,6 +612,10 @@ export async function fetchWeather(
           temperature_2m?: number[];
           weather_code?: number[];
           precipitation_probability?: number[];
+          /** mm (metric) / inch (imperial) — follows precipitation_unit */
+          precipitation?: number[];
+          /** cm (metric) / inch (imperial) — follows precipitation_unit */
+          snowfall?: number[];
           is_day?: number[];
         };
         daily?: {
@@ -668,6 +683,20 @@ export async function fetchWeather(
           idx === 0 && typeof current["is_day"] === "number"
             ? (current["is_day"] as number)
             : (hourlyData.is_day?.[dataIdx] as number | undefined);
+        // How much precipitation that hour is expected to produce. UNIT-FOLLOWING,
+        // exactly like `current.precipitation`: the request asks for
+        // precipitation_unit=mm (metric) or inch (imperial), and snowfall comes back
+        // in cm or inches to match (verified against the live API on 2026-12-20 -
+        // Oslo in imperial gave hourly_units.snowfall = "inch"). Names deliberately
+        // mirror the Open-Meteo keys so no caller can assume millimetres; a threshold
+        // compare must convert first, as AlertHazardDetection.tsx:111-125 does.
+        const precipRaw = hourlyData.precipitation?.[dataIdx];
+        const snowRaw = hourlyData.snowfall?.[dataIdx];
+        const precipAmount =
+          typeof precipRaw === "number" && Number.isFinite(precipRaw) ? precipRaw : 0;
+        // null (not 0) when the field is absent, so "the model gave no snow figure"
+        // stays distinguishable from "the model says zero snow".
+        const snowAmount = typeof snowRaw === "number" && Number.isFinite(snowRaw) ? snowRaw : null;
 
         hourly.push({
           time: hourlyTimes[dataIdx] ?? "",
@@ -675,6 +704,8 @@ export async function fetchWeather(
           code: typeof code === "number" && Number.isFinite(code) ? code : 0,
           precipProb: prob,
           pop: prob,
+          precipitation: precipAmount,
+          ...(snowAmount !== null ? { snowfall: snowAmount } : {}),
           is_day: typeof isDay === "number" ? isDay : null,
         });
       }
