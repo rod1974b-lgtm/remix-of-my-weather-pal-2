@@ -74,18 +74,20 @@ export function DailyForecast({ weather, onOpenDetail, theme }: DailyForecastPro
               }}
               className={cardVariants.dailyItem(theme.style)}
             >
-              <span className={cn("text-xs font-medium w-16", theme.text)}>{dayName}</span>
-              <div className="flex items-center gap-2 flex-1 justify-center">
-                <span className="text-base" aria-hidden="true">
+              <span className={cn("text-xs font-medium w-14 shrink-0", theme.text)}>
+                {dayName}
+              </span>
+              <div className="flex items-center justify-center gap-1.5 flex-1 min-w-0 px-1">
+                <span className="text-base shrink-0" aria-hidden="true">
                   {d.code >= 95 ? "⚡" : d.code >= 51 ? "🌧️" : d.code >= 1 ? "⛅" : "☀️"}
                 </span>
                 <span
-                  className={cn("text-xs hidden sm:inline truncate max-w-[100px]", theme.faint)}
+                  className={cn("text-xs inline truncate max-w-[85px] sm:max-w-[120px]", theme.faint)}
                 >
                   {condName}
                 </span>
               </div>
-              <div className={cn("text-xs font-semibold space-x-2 text-right w-20", theme.text)}>
+              <div className={cn("text-xs font-semibold space-x-2 text-right w-16 shrink-0", theme.text)}>
                 <span>{Math.round(d.max ?? 0)}°</span>
                 <span className={cn("", theme.faint)}>{Math.round(d.min ?? 0)}°</span>
               </div>
