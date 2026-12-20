@@ -659,4 +659,5 @@ export default {
     watercolor_artwork: "Watercolor Artwork",
     weather_guide: "Weather Guide",
     weather_unavailable: "Weather data is currently unavailable.",
+    "tag_atmospheric": "Atmospheric",
 };

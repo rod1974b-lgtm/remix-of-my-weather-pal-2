@@ -638,5 +638,22 @@
   "companion_settings_title": "Weather Companion",
   "companion_show": "Show companion on weather screen",
   "pay_gpay_not_configured": "Google Pay is not set up for this store yet. You can support via Buy Me a Coffee or PayPal below.",
-  "adfree_status_title": "Ad-Free Status"
+  "adfree_status_title": "Ad-Free Status",
+  "art_gallery_meta_title": "Atmospheric Art Gallery | My Weather Pal",
+  "art_gallery_meta_desc": "Explore curated watercolor landmarks, atmospheric landscapes, and custom AI artwork. Browse AI-generated watercolor scenes for cities worldwide.",
+  "no_results": "No cities found. Try a different name.",
+  "search_failed": "Search failed. Check your connection.",
+  "slots_tier_hint": "Slots 4–{{max}} unlock with supporter tiers",
+  "privacy_s5_payments": "Optional supporter donations. Payment processing is handled entirely by these providers under their own privacy policies. We do not collect or store credit card details.",
+  "privacy_s5_item1": "None. No personal data is shared with third parties for advertising or tracking.",
+  "privacy_s5_item2": "Approximate or precise location is used transiently solely for weather retrieval, never linked to user identity, and never stored off-device.",
+  "privacy_s5_item3": "All network communications occur over encrypted HTTPS connections.",
+  "guide_action_uv": "Open the guide: UV Index scale and protection",
+  "guide_action_aqi": "Open the guide: air quality and PM2.5",
+  "guide_action_icons": "Open the guide: weather icons and WMO codes",
+  "guide_action_wind": "Open the guide: wind speed and the Beaufort scale",
+  "guide_action_pressure": "Open the guide: barometric pressure and weather trends",
+  "guide_action_humidity": "Open the guide: humidity and dew point",
+  "radar_minus_2h": "−2h",
+  "tag_atmospheric": "Atmospheric"
 }

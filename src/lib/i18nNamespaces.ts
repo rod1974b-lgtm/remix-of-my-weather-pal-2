@@ -330,6 +330,10 @@ export const NAMESPACE_KEY_MAP: Record<NamespaceKey, string[]> = {
     "city_gallery_desc_real",
     "landmark_style_label",
     "landmark_style_watercolor",
+    // The curated-card subtitle pairs this with landmark_style_watercolor.
+    // A new key here moves gallery's count, so i18n.test.ts EXPECTED_KEY_COUNTS
+    // and EXPECTED_TOTAL_KEYS were bumped in the same commit.
+    "tag_atmospheric",
     "landmark_style_real",
     "real_photos_loading",
     "real_photos_empty",

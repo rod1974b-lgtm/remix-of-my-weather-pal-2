@@ -646,5 +646,8 @@
   "companion_settings_title": "เพื่อนพยากรณ์อากาศ",
   "companion_show": "แสดงเพื่อนบนหน้าจอพยากรณ์อากาศ",
   "pay_gpay_not_configured": "ร้านนี้ยังไม่ได้ตั้งค่า Google Pay คุณยังสามารถสนับสนุนผ่าน Buy Me a Coffee หรือ PayPal ด้านล่างได้",
-  "adfree_status_title": "สถานะไร้โฆษณา"
+  "adfree_status_title": "สถานะไร้โฆษณา",
+  "art_gallery_meta_title": "แกลเลอรีภาพสีน้ำ | My Weather Pal",
+  "art_gallery_meta_desc": "สำรวจแนวศิลปะน้ำที่คัดสรรแลนด์มาร์ก กราฟิกบรรยากาศ และศิลปะ AI ที่สร้างขึ้นเอง. สำรวจภาพวาดสีน้ำ AI ที่สร้างขึ้นสำหรับเมืองต่างๆ รอบโลก",
+  "tag_atmospheric": "บรรยากาศ"
 }

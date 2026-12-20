@@ -95,7 +95,7 @@ const EXPECTED_LANG_CODES: string[] = [
 const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
   common: 359,
   weather: 77,
-  gallery: 160,
+  gallery: 161, // was 160; +tag_atmospheric 2026-12-20 (curated-card subtitle)
   guide: 211,
   payment: 108, // was 79; E2 remainder added 29 tier/redeem keys
   settings: 69,
@@ -130,7 +130,17 @@ const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
 // (de 116, pt 106, fr 105, es 104, vi 95, ja 94, ru 93, id 100, hi 92, ar 92,
 // ko 90, zh 89, th 14) — all still under MAX_UNTRANSLATED_KEYS = 130. The ten new
 // keys are translated in all 14 languages, which is why none of them shows up there.
-const EXPECTED_TOTAL_KEYS = 1_183;
+// 2026-12-20 (translation round): 957 dictionary values that held the English text
+// were replaced with real translations, and 14 keys (7 atmosphere_* names,
+// 5 style_wash_* names, size_label, wallpaper_size_aria) were added to all 13
+// non-English locales. Re-measured the same way: 1,184 keys in all 14 languages
+// (`gallery` 161 after tag_atmospheric, everything else unchanged), 0 keys absent
+// in any language, and English-valued counts down to de 38, pt 27, fr 26, es 24,
+// id 21, vi 15, ru 13, ja 12, hi 12, ar 12, th 14, ko 10, zh 9. What remains is
+// deliberately English: the product name, payment/brand names (PayPal, Buy Me a
+// Coffee, Google AdMob, Median.co, AQI), the S/M/L size glyphs, and words that are
+// the same word in the target language (de "Wind", fr "Guide", id "Landmark").
+const EXPECTED_TOTAL_KEYS = 1_184;
 
 /**
  * The only English keys whose stored value equals the key name, i.e. keys added

@@ -11,21 +11,49 @@ import { PaymentModal } from "../components/PaymentModal.mjs";
 import { getLocalizedCity, getLocalizedCountry } from "../lib/placeLocalization.mjs";
 import { loadLastPlace } from "../lib/weather.mjs";
 import { getPaidTier, hasActiveAdSlotBonus, TIER_PAYMENT_CONFIG } from "../lib/monetization.mjs";
+import { MAX_SLOTS } from "../lib/slotLayout.mjs";
 import { useProStatus } from "../lib/proStatus.mjs";
 import { ErrorBoundary } from "../components/ErrorBoundary.mjs";
 const LOCAL_FALLBACK_IMAGE = "/backgrounds/vibrant/ratchaburi_haze.jpg";
+/**
+ * i18n keys for the two labels shown under every curated artwork. Named here so
+ * the data-building memo and the JSX that renders it agree on one spelling.
+ */
+const GALLERY_TAG_KEYS = {
+    watercolor: "landmark_style_watercolor",
+    atmosphere: "tag_atmospheric",
+};
+/**
+ * The header used to render `saved / totalSlots`, and `totalSlots` was built from
+ * a `999` sentinel meaning "no ceiling". That sentinel was not only shown to Party
+ * Pack supporters - a FREE visitor has no paid tier, so `tierConfig` is null and
+ * `base` fell through to 999 as well. Every visitor of this page therefore saw
+ * "My Slots (0/999)" or "My Slots (1/999)": a made-up number that is neither the
+ * ladder's real ceiling (MAX_SLOTS = 10, lib/slotLayout.ts) nor anything the user
+ * owns, and it is the same number regardless of what they paid for.
+ *
+ * "Unlimited" is now a flag rather than a fake count, and the free case gets its
+ * actual entitlement (1 permanent slot, matching useGallerySlots.ts) instead of
+ * borrowing the unlimited sentinel.
+ */
 function getUserSlotLimits() {
     const paidTier = getPaidTier();
     const tierConfig = paidTier ? TIER_PAYMENT_CONFIG[paidTier] : null;
-    const base = typeof tierConfig?.slots === "number" ? tierConfig.slots : 999;
+    const isUnlimited = tierConfig?.slots === "Unlimited";
+    const base = isUnlimited
+        ? MAX_SLOTS
+        : typeof tierConfig?.slots === "number"
+            ? tierConfig.slots
+            : 1;
     const hasBonus = hasActiveAdSlotBonus();
     const bonus = hasBonus ? 1 : 0;
     return {
         baseSlots: base,
         bonusSlots: bonus,
-        totalSlots: base + bonus,
+        totalSlots: Math.min(base + bonus, MAX_SLOTS),
         adHoursLeft: hasBonus ? 24 : 0,
         unlockedTierName: tierConfig?.name ?? "Free",
+        isUnlimited,
     };
 }
 export const Route = createFileRoute("/gallery")({
@@ -149,7 +177,14 @@ function ArtGalleryPage() {
                 url,
                 title: `${curatedCity} #${idx + 1}`,
                 city: curatedCity,
-                tags: ["Watercolor", "Atmospheric"],
+                // Translatable KEYS, not display strings. This array was the literal
+                // ["Watercolor", "Atmospheric"] joined for the card subtitle, so the two
+                // words stayed English in all 13 locales no matter what the dictionaries
+                // said - `landmark_style_watercolor` and `atmosphere_label` were already
+                // fully translated and simply were not used here. Storing keys (rather than
+                // calling t() inside the memo) keeps the memo language-independent, so
+                // switching language re-renders the labels without re-reading the gallery.
+                tags: [GALLERY_TAG_KEYS.watercolor, GALLERY_TAG_KEYS.atmosphere],
                 timestamp: Date.now(),
             }));
         }
@@ -185,6 +220,6 @@ function ArtGalleryPage() {
                                             if (!target.src.includes("/backgrounds/vibrant/")) {
                                                 target.src = LOCAL_FALLBACK_IMAGE;
                                             }
-                                        } }) }), _jsxs("div", { className: "p-3.5 flex flex-col justify-between flex-1 gap-2", children: [_jsxs("div", { children: [_jsx("h3", { className: "text-sm font-bold truncate", children: art.title }), _jsx("p", { className: "text-[11px] text-muted-foreground truncate", children: (art.tags || []).join(" • ") ||
+                                        } }) }), _jsxs("div", { className: "p-3.5 flex flex-col justify-between flex-1 gap-2", children: [_jsxs("div", { children: [_jsx("h3", { className: "text-sm font-bold truncate", children: art.title }), _jsx("p", { className: "text-[11px] text-muted-foreground truncate", children: (art.tags || []).map((key) => t(key)).join(" • ") ||
                                                         t("watercolor_artwork", "Watercolor Artwork") })] }), _jsxs("div", { className: "flex items-center gap-2 pt-1", children: [_jsx("button", { type: "button", onClick: () => handleApply(art.url), className: "flex-1 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition cursor-pointer", children: t("btn_set_wallpaper", "Apply") }), _jsx("button", { type: "button", onClick: () => handleDownload(art.url, `${art.title}.png`), className: "p-1.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold transition cursor-pointer", title: t("btn_download", "Save to device"), children: "\u2B07\uFE0F" })] })] })] }, art.id))) })) }) }), isPayModalOpen && (_jsx(PaymentModal, { tierId: "party_pack_root_beer_tier", onClose: () => setIsPayModalOpen(false) })), toastMsg && (_jsx("div", { className: "fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-foreground text-background font-semibold text-xs shadow-xl animate-in fade-in slide-in-from-bottom-2", children: toastMsg.text }))] }));
 }

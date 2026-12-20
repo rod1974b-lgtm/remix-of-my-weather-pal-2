@@ -2,13 +2,17 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useTranslation } from "react-i18next";
 export function GalleryTabs({ activeTab, onTabChange, slotLimits }) {
     const { t } = useTranslation();
+    // `totalAllowed` is 999 for a Party Pack supporter - that is proStatus.ts's
+    // sentinel for "Unlimited", not a slot count, so rendering it painted
+    // "Wallpaper Slots (999)" on the tab. Infinity is a symbol rather than a word,
+    // so it needs no translation and cannot leak English into another locale.
     const tabs = [
         { id: "city", label: t("tab_city_landmarks", "Landmarks"), icon: "🏛️" },
         {
             id: "slots",
             label: t("tab_saved_slots", "Wallpaper Slots"),
             icon: "🖼️",
-            count: slotLimits.totalAllowed,
+            count: slotLimits.isUnlimited ? "∞" : String(slotLimits.totalAllowed),
         },
         { id: "studio", label: t("tab_ai_studio", "AI Painter"), icon: "✨" },
     ];
