@@ -655,5 +655,18 @@
   "guide_action_pressure": "Open the guide: barometric pressure and weather trends",
   "guide_action_humidity": "Open the guide: humidity and dew point",
   "radar_minus_2h": "−2h",
-  "tag_atmospheric": "Atmospheric"
+  "tag_atmospheric": "Atmospheric",
+  "wallpaper_preview_label": "Wallpaper preview",
+  "btn_remove_wallpaper": "Remove",
+  "wallpaper_full_screen": "Full screen",
+  "wallpaper_preview_compact": "Compact",
+  "wallpaper_preview_tall": "Tall",
+  "wallpaper_preview_full": "Full screen",
+  "wallpaper_hidden_by_sky": "Your Sky Theme choice is covering the wallpaper. Set it to Auto to see the wallpaper full screen.",
+  "gallery_condition_preview": "Clear-sky preview",
+  "dnd_day": "Day",
+  "dnd_night": "Night",
+  "dnd_up_to": "up to {{temp}}°",
+  "dnd_down_to": "down to {{temp}}°",
+  "dnd_rain": "{{amount}} {{unit}} rain expected"
 }

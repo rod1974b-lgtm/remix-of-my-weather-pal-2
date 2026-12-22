@@ -93,9 +93,9 @@ const EXPECTED_LANG_CODES: string[] = [
 
 /** Keys per namespace. Identical in every language (parity is asserted below). */
 const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
-  common: 359,
+  common: 364, // was 359; +5 day/night summary keys 2026-12-22 (item 8): dnd_day, dnd_night, dnd_up_to, dnd_down_to, dnd_rain
   weather: 77,
-  gallery: 161, // was 160; +tag_atmospheric 2026-12-20 (curated-card subtitle)
+  gallery: 169, // was 160; +tag_atmospheric 2026-12-20; +7 wallpaper-strip keys 2026-12-21 (item 4); +gallery_condition_preview 2026-12-21 (item 5)
   guide: 211,
   payment: 108, // was 79; E2 remainder added 29 tier/redeem keys
   settings: 69,
@@ -140,7 +140,34 @@ const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
 // deliberately English: the product name, payment/brand names (PayPal, Buy Me a
 // Coffee, Google AdMob, Median.co, AQI), the S/M/L size glyphs, and words that are
 // the same word in the target language (de "Wind", fr "Guide", id "Landmark").
-const EXPECTED_TOTAL_KEYS = 1_184;
+// 2026-12-21 (item 4, full-screen wallpaper): +7 keys in `gallery`, all seven written
+// in all 14 languages (wallpaper_preview_label, btn_remove_wallpaper, wallpaper_full_screen,
+// wallpaper_preview_compact, wallpaper_preview_tall, wallpaper_preview_full,
+// wallpaper_hidden_by_sky). Re-measured the same way: 1,191 keys in all 14 languages,
+// `gallery` 168, every other namespace unchanged, 0 keys absent in any language, and the
+// English-valued counts unchanged at de 38 / pt 27 / fr 26 / es 24 / id 21 / vi 15 /
+// ru 13 / ja 12 / hi 12 / ar 12 / th 14 / ko 10 / zh 9 — i.e. none of the seven landed as
+// English in any locale.
+// 2026-12-21 (item 5, one gallery surface): +1 key in `gallery`, written in all 14
+// languages (gallery_condition_preview — the /gallery page's "no forecast cached for
+// this city yet" line). Re-measured the same way (src copied to a Linux dir, compiled
+// with this repo's tsc to ESM, resources[] walked): 1,192 keys in all 14 languages,
+// `gallery` 169, every other namespace unchanged, 0 keys absent in any language. The
+// English-valued counts measured de 38 / pt 27 / fr 27 / es 24 / id 21 / vi 15 / ru 13 /
+// ja 12 / hi 12 / ar 12 / th 14 / ko 10 / zh 9. fr is 27, not 26: `wallpaper_preview_compact`
+// (item 4, added 2026-12-21) stored the literal "Compact" in French, so it counts as
+// English-valued. That is a pre-existing item-4 value, not a new key of this round —
+// flagged in Fixed/GALLERY_UNIFICATION_2026-12-21.md rather than silently absorbed.
+// 2026-12-22 (item 8, day/night summary): +5 keys in `common`, written in all 14
+// languages (dnd_day, dnd_night, dnd_up_to, dnd_down_to, dnd_rain). dnd_up_to /
+// dnd_down_to interpolate {{temp}}, dnd_rain interpolates {{amount}} + {{unit}}.
+// Re-measured the same way (src compiled to ESM, resources[] walked): 1,197 keys
+// in all 14 languages, `common` 364, every other namespace unchanged, 0 keys absent
+// in any language. The English-valued counts measured de 38 / pt 27 / fr 26 / es 24 /
+// id 21 / vi 15 / ru 13 / ja 12 / hi 12 / ar 12 / th 14 / ko 10 / zh 9 — i.e. none
+// of the five landed as English in any locale.
+// Every figure here is still under MAX_UNTRANSLATED_KEYS = 130.
+const EXPECTED_TOTAL_KEYS = 1_197;
 
 /**
  * The only English keys whose stored value equals the key name, i.e. keys added

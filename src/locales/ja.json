@@ -644,5 +644,18 @@
   "outfit_chip_thick_scarf": "厚手マフラー",
   "outfit_chip_mittens": "ミトン",
   "outfit_chip_insulated_boots": "断熱ブーツ",
-  "outfit_chip_face_mask": "バラクラバ"
+  "outfit_chip_face_mask": "バラクラバ",
+  "wallpaper_preview_label": "壁紙プレビュー",
+  "btn_remove_wallpaper": "解除",
+  "wallpaper_full_screen": "全画面",
+  "wallpaper_preview_compact": "コンパクト",
+  "wallpaper_preview_tall": "縦長",
+  "wallpaper_preview_full": "全画面",
+  "wallpaper_hidden_by_sky": "空のテーマの選択が壁紙を覆っています。全画面で見るには自動にしてください。",
+  "gallery_condition_preview": "快晴のプレビュー",
+  "dnd_day": "日中",
+  "dnd_night": "夜",
+  "dnd_up_to": "最高 {{temp}}°",
+  "dnd_down_to": "最低 {{temp}}°",
+  "dnd_rain": "予想降水量 {{amount}} {{unit}}"
 }

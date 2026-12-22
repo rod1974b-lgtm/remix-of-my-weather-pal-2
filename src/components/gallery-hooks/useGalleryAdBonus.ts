@@ -2,7 +2,7 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { showRewardedAdViaMedian, grantAdSlotBonus } from "@/lib/monetization";
-import type { UserSlotLimits } from "@/components/AiGalleryModal";
+import type { UserSlotLimits } from "./galleryTypes";
 
 interface UseGalleryAdBonusOptions {
   showToast: (msg: string) => void;

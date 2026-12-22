@@ -30,6 +30,28 @@ export const WeatherRadar = ({ weather, lat: propLat, lon: propLon, cityName: pr
     const dragStartRef = useRef({ x: 0, y: 0 });
     const startOffsetRef = useRef({ x: 0, y: 0 });
     const containerRef = useRef(null);
+    // Actual container dimensions (responsive, replaces hardcoded 460x300).
+    // ITEM 9 (2026-12-22): the slippy-map math used fixed 460x300 but the
+    // rendered container is `w-full h-[280px]` (324px at 360px with px-4).
+    // Without measuring, the city pin was placed at the 460px center (230px)
+    // instead of the actual center (162px), and the marker-in-view test
+    // used the wrong bounds. We now read the container's offsetWidth/Height
+    // after first paint and fall back to the Tailwind heights while loading.
+    const [containerDims, setContainerDims] = useState({ w: 460, h: 300 });
+    useEffect(() => {
+        const el = containerRef.current;
+        if (!el)
+            return;
+        const update = () => {
+            const w = el.offsetWidth || 460;
+            const h = el.offsetHeight || 300;
+            setContainerDims({ w, h });
+        };
+        update();
+        const ro = new ResizeObserver(update);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
     // Reset pan offset whenever city or coordinates change
     useEffect(() => {
         setCenterOffset({ x: 0, y: 0 });
@@ -98,8 +120,7 @@ export const WeatherRadar = ({ weather, lat: propLat, lon: propLon, cityName: pr
         }
     };
     // Slippy Map Math: compute which 256x256 tiles cover the container
-    const containerW = 460;
-    const containerH = 300;
+    const { w: containerW, h: containerH } = containerDims;
     const tileSize = 256;
     // Center tile coordinates for the city
     const centerTileX = lon2tile(cityLon, zoom);

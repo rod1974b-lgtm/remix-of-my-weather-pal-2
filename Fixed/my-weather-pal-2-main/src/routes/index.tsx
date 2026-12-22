@@ -13,7 +13,6 @@ import {
   type Weather,
   type Place,
   type WeatherUnit,
-  describe,
   skyKey,
 } from "@/lib/weather";
 import { WeatherView, type TickerAlertItem } from "@/components/WeatherView";
@@ -21,7 +20,10 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { AppMenu } from "@/components/AppMenu";
 import { CityComparison } from "@/components/CityComparison";
 import { ThankYouModal } from "@/components/ThankYouModal";
-import AiGalleryModal from "@/components/AiGalleryModal";
+// Item 5 (2026-12-21): AiGalleryModal is no longer mounted here. This page used to
+// render a SECOND instance of it under a state flag that nothing could ever set
+// true (see the note where the block used to be). The gallery this page offers is
+// the one WeatherView mounts in place, plus the /gallery route in the footer below.
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { WeatherMascot } from "@/components/WeatherMascot";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
@@ -31,8 +33,15 @@ import { logError } from "@/lib/errorHandling";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import { processPaymentReturnParams } from "@/lib/monetization";
 import { getWallpaperItem } from "@/lib/wallpaperStorage";
+// 2026-12-21 (item 4): the applied-wallpaper keys, the change event and the single
+// "may the wallpaper paint the screen" rule, all from lib/wallpaperState.ts.
+import {
+  APPLIED_WALLPAPER_KEYS,
+  WALLPAPER_CHANGE_EVENT,
+  wallpaperBackdropVisible,
+} from "@/lib/wallpaperState";
 import { searchPlaces, reverseGeocode } from "@/lib/geocoding";
-import { getCanonicalUrl, STORAGE_KEYS } from "@/lib/constants";
+import { getCanonicalUrl } from "@/lib/constants";
 import { resolveAssetUrl, getPictureSources, preloadCriticalAssets } from "@/lib/cdn";
 
 const BANGKOK_DEFAULT: Place = {
@@ -214,12 +223,19 @@ function WeatherHomePage() {
     // `background-image: linear-gradient(...), url(${customBgUrl})`, so it must be
     // a relative path, blob:, data:image/* or https: - never javascript: or a
     // value containing ")" that could close url(...) early. See lib/storageSchema.
+    //
+    // 2026-12-21 (item 4): the three key names now come from APPLIED_WALLPAPER_KEYS, the same
+    // object wallpaperStorage.applyCustomWallpaper writes with. They used to be written by hand
+    // here and spelled again there, with nothing checking that a key the writer wrote was a key
+    // the reader read.
     try {
-      const bg = readImageRef(STORAGE_KEYS.CUSTOM_BG) ?? readImageRef(STORAGE_KEYS.CUSTOM_HERO_ART);
+      const bg =
+        readImageRef(APPLIED_WALLPAPER_KEYS.legacyMirror) ??
+        readImageRef(APPLIED_WALLPAPER_KEYS.legacyHero);
       if (bg) {
         setCustomBgUrl(bg);
       } else {
-        getWallpaperItem("weather:custom-bg:current").then((val: string | null) => {
+        getWallpaperItem(APPLIED_WALLPAPER_KEYS.current).then((val: string | null) => {
           // IndexedDB is the same trust level as localStorage here - anything on the
           // device can write it - so it gets the same check.
           if (val && isSafeImageRef(val)) setCustomBgUrl(val);
@@ -233,15 +249,22 @@ function WeatherHomePage() {
     setSkyPref(readSkyPref("index:skyPref"));
 
     const handleCustomBgChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ url?: string }>;
+      const customEvent = e as CustomEvent<{ url?: string | null }>;
       const url = customEvent.detail?.url;
+      // 2026-12-21: `url: null` is removeCustomWallpaper() saying "no wallpaper any more".
+      // Before this, a removal event with no url fell through the `if` and the page kept
+      // painting a wallpaper whose storage had just been deleted - it came back on reload.
+      if (url === null) {
+        setCustomBgUrl(null);
+        return;
+      }
       if (url && isSafeImageRef(url)) {
         setCustomBgUrl(url);
       }
     };
-    window.addEventListener("weather:custom-bg-change", handleCustomBgChange as EventListener);
+    window.addEventListener(WALLPAPER_CHANGE_EVENT, handleCustomBgChange as EventListener);
     return () => {
-      window.removeEventListener("weather:custom-bg-change", handleCustomBgChange as EventListener);
+      window.removeEventListener(WALLPAPER_CHANGE_EVENT, handleCustomBgChange as EventListener);
     };
     // loadWeatherData is useCallback([], …) above, so its identity never changes.
     // Listing it satisfies exhaustive-deps without re-running this effect — it
@@ -407,6 +430,13 @@ function WeatherHomePage() {
     "mist-night": "linear-gradient(180deg, #1e293b 0%, #334155 60%, #1e293b 100%)",
   };
 
+  // Item 4 (2026-12-21): one boolean decides the wallpaper question for the whole
+  // page, computed here and reused by the JSX below and by the wallpaper card.
+  // Before this it was written twice — `skyPref !== "auto"` in this function and
+  // `skyPref === "auto" || !skyPref` in the JSX — while WeatherWallpaper advertised
+  // "Atmospheric Wallpaper" whichever way they came out.
+  const wallpaperVisible = wallpaperBackdropVisible(skyPref, customBgUrl);
+
   const getSkyBackgroundStyle = () => {
     // 1. An explicit sky selection always wins — even over an applied wallpaper.
     if (skyPref && skyPref !== "auto") {
@@ -494,7 +524,7 @@ function WeatherHomePage() {
           sky selection must win over the wallpaper, otherwise every sky
           option is invisible to users who applied a wallpaper — the reason
           "the sky theme doesn't change". */}
-      {customBgUrl && (skyPref === "auto" || !skyPref) ? (
+      {wallpaperVisible ? (
         <div
           aria-hidden="true"
           className="app-wallpaper"
@@ -504,16 +534,48 @@ function WeatherHomePage() {
         />
       ) : null}
 
-      {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-black/20 backdrop-blur-md border-b border-white/10">
-        <div className="flex items-center gap-2">
-          <span className="text-xl">🌤️</span>
-          <span className="font-bold text-sm sm:text-base tracking-wide drop-shadow-xs">
+      {/* Top Header Bar.
+          ITEM 9 (2026-12-22) — at 360px this row did not fit, and the part that got
+          cut was the settings gear.
+          Measured min-content at the mobile type sizes the header already uses:
+            brand  🌤️(text-xl ≈20) + gap-2(8) + "My Weather Pal"(14px bold
+                     tracking-wide ≈108)                                    ≈ 136
+            search p-2 button, 44 by the touch-target floor in styles.css   ≈  44
+            GPS    p-2 button, same                                         ≈  44
+            lang   LanguageSelector trigger: px-2.5 + flag ≈18 + ▾ + gaps   ≈  50
+            gear   AppMenu p-2.5 + text-lg emoji, 44 floor                  ≈  44
+            3 × gap-2 (24) + px-4 (32)                                      ≈  56
+            total ≈ 374px against a 360px viewport.
+          The page container is `overflow-x-hidden` (line 502), so the excess was NOT
+          scrollable — it clipped at the right edge, which is where the gear sits. The
+          gear is the only route to Units, Sky Background, Card Appearance, Text Size,
+          the companion switch and Clear Offline Cache, so on a phone those were
+          unreachable rather than merely off-screen.
+          The controls cannot shrink: `styles.css @layer touch-targets` pins every
+          button that is not `.touch-tiny` to min-width/min-height 44px on coarse
+          pointers, and dropping that to make the row fit would undo item P2. The
+          wordmark is the one item that can go, so below `sm` the header carries the
+          mark only and the name moves into the header's accessible name — screen
+          readers, and the document <title> written in `head()` above, still say
+          "My Weather Pal". The brand text was already smaller on phones
+          (`text-sm sm:text-base`); this completes what that line started.
+          px-3 below sm reclaims 8px more, leaving ≈282px at 360 and at 320 (iPhone SE
+          1st gen / Galaxy Fold cover) with room for the 18px language-flag button to
+          grow without clipping again. */}
+      <header
+        aria-label="My Weather Pal"
+        className="sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-black/20 backdrop-blur-md border-b border-white/10"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xl" aria-hidden="true">
+            🌤️
+          </span>
+          <span className="hidden sm:inline font-bold text-base tracking-wide drop-shadow-xs">
             My Weather Pal
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Search Toggle Button */}
           <button
             type="button"
@@ -614,8 +676,10 @@ function WeatherHomePage() {
         </div>
       )}
 
-      {/* Main Weather View Container */}
-      <main className="max-w-md mx-auto px-4 py-4 pb-24">
+      {/* Main Weather View Container. pr-1 (2026-12-21): the fixed mascot badge
+          now sits bottom-right at 16px inset, so give the scrollable content a
+          little room before the right edge at narrow phone widths. */}
+      <main className="max-w-md mx-auto px-4 py-4 pr-5 pb-24">
         <ErrorBoundary section="Weather Forecast">
           <WeatherView
             place={place}
@@ -627,9 +691,17 @@ function WeatherHomePage() {
             onAlertsDiscovered={handleAlertsDiscovered}
             tickerAlerts={_tickerAlerts}
             customBgUrl={customBgUrl}
+            // Item 4: the same boolean the wallpaper layer above is gated on, so the
+            // card can say whether the art it is showing is covering the screen.
+            wallpaperOnScreen={wallpaperVisible}
             onOpenSettings={() => {
+              // 2026-12-21: this used to query "button[aria-label='App
+              // settings']", but the gear's aria-label has always been "Menu" —
+              // so the click never found the button and the Settings button in
+              // the content did nothing. The gear now carries a stable
+              // data-app-settings-menu attribute (AppMenu.tsx).
               const menuBtn = document.querySelector<HTMLButtonElement>(
-                "button[aria-label='App settings']",
+                "button[data-app-settings-menu]",
               );
               if (menuBtn) menuBtn.click();
             }}
@@ -656,8 +728,14 @@ function WeatherHomePage() {
               {t("nav_privacy", "Privacy")}
             </Link>
             <span>•</span>
+            {/* Item 5 (2026-12-21): the fallback string was "Watercolor Gallery"
+                while the same feature was "Art Gallery" on the quick-action tile and
+                in AppMenu, and "AI Gallery" on the wallpaper chip. `nav_gallery` also
+                still resolves to "Gallery" in all 14 locales, so what was printed was
+                "Gallery" — a fourth name again. One key now names the gallery from
+                every entry point: art_gallery. */}
             <Link to="/gallery" className="hover:underline">
-              {t("nav_gallery", "Watercolor Gallery")}
+              {t("art_gallery", "Art Gallery")}
             </Link>
           </div>
         </footer>
@@ -666,23 +744,15 @@ function WeatherHomePage() {
       {/* STATIONARY ANIMAL COMPANION: Fixed bottom right; all cards scroll past it */}
       <WeatherMascot weather={weather} stationary={true} />
 
-      {/* AI Watercolor Gallery Modal */}
-      {isGalleryModalOpen && weather && (
-        <AiGalleryModal
-          isOpen={isGalleryModalOpen}
-          onClose={() => setIsGalleryModalOpen(false)}
-          cityName={place.name}
-          currentWeather={{
-            temp: weather.current.temp ?? 0,
-            weatherCode: weather.current.code,
-            description: describe(weather.current.code, t).label,
-            windSpeed: weather.current.wind,
-            humidity: weather.current.humidity ?? 0,
-          }}
-          currentPlace={place}
-          onOpenPaymentModal={() => {}}
-        />
-      )}
+      {/* Item 5 (2026-12-21): REMOVED — "AI Watercolor Gallery Modal" here.
+          This block was unreachable: `isGalleryModalOpen` was initialised false and
+          the ONLY other reference to it anywhere in src/ was the
+          setIsGalleryModalOpen(false) inside its own onClose, so nothing could ever
+          set it true. grep -rn "setIsGalleryModalOpen" found 2 hits, neither a true.
+          The gallery the user actually reaches is the one WeatherView mounts from the
+          wallpaper strip and the quick-action tile (components/WeatherView.tsx), and
+          AppMenu / this footer navigate to /gallery. Two hosts for one modal is how
+          "AI Gallery" came to look like two different features. */}
 
       {/* Supporter Tier Thank You Modal */}
       {thankYouTier && <ThankYouModal tier={thankYouTier} onClose={() => setThankYouTier(null)} />}

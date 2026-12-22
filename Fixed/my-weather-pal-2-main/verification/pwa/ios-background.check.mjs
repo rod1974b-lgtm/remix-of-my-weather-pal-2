@@ -138,10 +138,157 @@ check(
 // ---- 3. index.tsx actually renders the layer, conditionally and accessibly -
 check(/className="app-page/.test(tsx), "page container carries the app-page class");
 check(/className="app-wallpaper"/.test(tsx), "wallpaper div carries the app-wallpaper class");
+
+// "rendered only when a custom background is set", expressed as a structural test
+// instead of a grep for `customBgUrl ?`.
+//
+// WHY THIS CHANGED (2026-12-21): the previous assertion was a literal regex for the
+// 2026-12-15 spelling. On 2026-12-17 the layer gained a second condition — an explicit
+// Sky Theme must win over a wallpaper — and it became
+// `customBgUrl && (skyPref === "auto" || !skyPref) ? (`. The regex stopped matching,
+// so this check reported a FAILURE on correct code: red for the wrong reason, which is
+// the failure mode this project keeps hitting (see Fixed/CLAIM_HYGIENE notes). It now
+// extracts the guard that actually wraps the element and asks what that guard depends
+// on, so it passes on the Dec-17 spelling AND on the derived-boolean spelling used
+// from 2026-12-21, and fails if either dependency disappears.
+function guardBeforeWallpaper(text) {
+  const idx = text.indexOf('className="app-wallpaper"');
+  if (idx < 0) return null;
+
+  const q = text.lastIndexOf("? (", idx);
+  if (q < 0 || idx - q > 500) return null;
+
+  // Walk backwards from the `?` consuming identifier characters, whitespace,
+  // comparison/logical operators, BALANCED parentheses and BALANCED string literals.
+  // Any other character ends the guard. Written as a scan because a hand-written
+  // regex for this kept breaking — an unmatched ")" in a character class is itself a
+  // SyntaxError, and the first version silently returned the fragment `|| !skyPref)`
+  // for the 2026-12-17 spelling instead of the whole guard. A scan can be read line
+  // by line.
+  let i = q;
+  let depth = 0;
+  while (i > 0) {
+    const ch = text[i - 1];
+    if (ch === " " || ch === "\t" || ch === "\n" || ch === "\r") {
+      i--;
+      continue;
+    }
+    if (/[A-Za-z0-9_$]/.test(ch)) {
+      i--;
+      continue;
+    }
+    if ("=<>!&|.".includes(ch)) {
+      i--;
+      continue;
+    }
+    if (ch === ")") {
+      depth++;
+      i--;
+      continue;
+    }
+    if (ch === "(") {
+      if (depth === 0) break;
+      depth--;
+      i--;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === 96) {
+      // Step over a whole string literal by finding its opening quote.
+      let j = i - 2;
+      let closed = false;
+      while (j > 0) {
+        if (text[j] === "\\") {
+          j -= 2;
+          continue;
+        }
+        if (text[j] === ch) {
+          closed = true;
+          break;
+        }
+        j--;
+      }
+      if (!closed) break;
+      i = j;
+      continue;
+    }
+    break;
+  }
+
+  const expr = text.slice(i, q).replace(/\s+/g, " ").trim();
+  if (!expr) return null;
+  return { expr, first: expr.split(/&&|\|\|/)[0].trim() };
+}
+
+/**
+ * Does the guard depend on `needle` — directly, or through a const derived from it?
+ * `wallpaperBackdropVisible(skyPref, customBgUrl)` assigned to `wallpaperVisible`
+ * counts, because the definition line is inspected too.
+ */
+function guardDependsOn(guard, source, needle) {
+  if (!guard) return false;
+  if (guard.expr.includes(needle)) return true;
+  if (!/^[A-Za-z_$][\w$]*$/.test(guard.first)) return false;
+  const def = new RegExp(`const\\s+${guard.first}\\s*=\\s*[^\\n]*${needle}`);
+  return def.test(source);
+}
+
+// Extracted from the RAW file: the guard contains the string "auto", and
+// tsxNoComments is built for the background-attachment scan, not for this.
+const guard = guardBeforeWallpaper(tsx);
 check(
-  /customBgUrl\s*\?/.test(tsx),
-  "wallpaper layer is rendered only when a custom background is set",
+  !!guard,
+  "wallpaper layer is rendered behind a conditional (not unconditionally)",
+  guard ? "" : "no `<expr> ? (` found guarding the layer",
 );
+check(
+  guard && guardDependsOn(guard, tsx, "customBgUrl"),
+  "the guard depends on the applied wallpaper URL (directly or through a derived boolean)",
+  guard ? `guard = ${guard.expr}` : "",
+);
+check(
+  guard && guardDependsOn(guard, tsx, "skyPref"),
+  "the guard also depends on the sky preference, so an explicit Sky Theme still wins (the 2026-12-17 rule)",
+  guard ? `guard = ${guard.expr}` : "",
+);
+
+// Controls, because "found a guard with the right dependencies" is worthless if the
+// extractor cannot report the opposite. Each synthetic input is a different way this
+// could be broken, and all four were verified against the same functions used above.
+const SYN_UNCONDITIONAL = `x = (\n  <div aria-hidden="true" className="app-wallpaper" />\n);`;
+const SYN_DERIVED = `const vis = wallpaperBackdropVisible(skyPref, customBgUrl);\nx = (\n  vis ? (\n  <div aria-hidden="true" className="app-wallpaper" />\n) : null\n);`;
+const SYN_DEC17 = `x = (\n  customBgUrl && (skyPref === "auto" || !skyPref) ? (\n  <div aria-hidden="true" className="app-wallpaper" />\n) : null\n);`;
+const SYN_URL_ONLY = `x = (\n  customBgUrl ? (\n  <div aria-hidden="true" className="app-wallpaper" />\n) : null\n);`;
+const SYN_SKY_ONLY = `const vis = skyPref === "auto";\nx = (\n  vis ? (\n  <div aria-hidden="true" className="app-wallpaper" />\n) : null\n);`;
+const SYN_UNRELATED = `x = (\n  unrelatedFlag && other ? (\n  <div aria-hidden="true" className="app-wallpaper" />\n) : null\n);`;
+
+check(
+  guardBeforeWallpaper(SYN_UNCONDITIONAL) === null,
+  "control: the extractor reports NOTHING for an unconditional render",
+);
+check(
+  guardDependsOn(guardBeforeWallpaper(SYN_DERIVED), SYN_DERIVED, "customBgUrl") &&
+    guardDependsOn(guardBeforeWallpaper(SYN_DERIVED), SYN_DERIVED, "skyPref"),
+  "control: the extractor accepts a derived-boolean guard (today's spelling)",
+);
+check(
+  guardDependsOn(guardBeforeWallpaper(SYN_DEC17), SYN_DEC17, "customBgUrl") &&
+    guardDependsOn(guardBeforeWallpaper(SYN_DEC17), SYN_DEC17, "skyPref"),
+  "control: the extractor accepts the 2026-12-17 inline spelling too (the check is not welded to one rewrite)",
+);
+check(
+  !guardDependsOn(guardBeforeWallpaper(SYN_URL_ONLY), SYN_URL_ONLY, "skyPref"),
+  "control: a guard with NO sky dependency is rejected (the 2026-12-17 rule can be detected missing)",
+);
+check(
+  !guardDependsOn(guardBeforeWallpaper(SYN_SKY_ONLY), SYN_SKY_ONLY, "customBgUrl"),
+  "control: a guard with NO wallpaper-URL dependency is rejected (this check can detect the defect it names)",
+);
+check(
+  !guardDependsOn(guardBeforeWallpaper(SYN_UNRELATED), SYN_UNRELATED, "customBgUrl") &&
+    !guardDependsOn(guardBeforeWallpaper(SYN_UNRELATED), SYN_UNRELATED, "skyPref"),
+  "control: a guard derived from something unrelated is rejected",
+);
+
 check(/aria-hidden="true"/.test(tsx), "wallpaper layer is aria-hidden (decorative)");
 check(
   /linear-gradient\(rgba\(0, 0, 0, 0\.28\), rgba\(0, 0, 0, 0\.45\)\)/.test(tsx),

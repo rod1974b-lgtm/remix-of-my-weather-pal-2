@@ -338,6 +338,7 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
       <div ref={menuRef} className="relative z-50">
         <button
           type="button"
+          data-app-settings-menu
           onClick={() => setOpen((prev) => !prev)}
           className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/20 shadow-md text-white transition-all cursor-pointer"
           aria-label={t("menu", "Menu")}
@@ -347,7 +348,7 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
         </button>
 
         {open && (
-          <div className="absolute right-0 top-12 w-80 max-h-[85vh] overflow-y-auto rounded-2xl bg-card/95 backdrop-blur-xl border border-border p-4 shadow-2xl space-y-4 text-card-foreground animate-in fade-in zoom-in-95 duration-150">
+          <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-3rem)] sm:max-w-[20rem] max-h-[85vh] overflow-y-auto rounded-2xl bg-card/95 backdrop-blur-xl border border-border p-4 shadow-2xl space-y-4 text-card-foreground animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <span className="font-bold text-sm tracking-wide">

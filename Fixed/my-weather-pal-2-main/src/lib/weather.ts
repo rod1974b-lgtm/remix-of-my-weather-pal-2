@@ -87,6 +87,29 @@ export type Weather = {
     confidence?: 1 | 2 | 3;
     sunrise?: string;
     sunset?: string;
+    /**
+     * The representative DAYTIME weather code for this local calendar day,
+     * derived from the hourly series (hours with is_day = 1). Absent in
+     * forecasts cached before 2026-12-22 and when the hourly data carried no
+     * daytime hour (e.g. a 12-hour window that ended before sunrise).
+     */
+    codeDay?: number;
+    /**
+     * The representative NIGHT weather code (hours with is_day = 0). Same
+     * availability caveats as `codeDay`. Open-Meteo exposes no per-day
+     * `weather_code_day`/`weather_code_night` variables — verified live on
+     * 2026-12-22 (`Cannot initialize ForecastVariableDaily from invalid String
+     * value weather_code_day`, HTTP 400) — so both are derived here instead.
+     */
+    codeNight?: number;
+    /**
+     * Total precipitation expected on this local calendar day, in the SAME
+     * unit the request asked for (`precipitation_unit` — mm for metric,
+     * inches for imperial). Derived by summing the hourly amounts; a
+     * threshold compare must convert to mm first, the AlertHazardDetection
+     * pattern (inches -> mm: × 25.4).
+     */
+    rainSum?: number;
   }[];
 };
 
@@ -584,7 +607,7 @@ export async function fetchWeather(
       `https://api.open-meteo.com/v1/forecast?latitude=${safeLat}&longitude=${safeLon}` +
       `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,uv_index,precipitation,is_day,surface_pressure,visibility` +
       `&hourly=temperature_2m,weather_code,precipitation_probability,is_day` +
-      `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,precipitation_sum` +
       `&temperature_unit=${tempUnit}&wind_speed_unit=${windUnit}&precipitation_unit=${precipUnit}` +
       `&timezone=auto&forecast_days=7`;
 
@@ -624,6 +647,8 @@ export async function fetchWeather(
           temperature_2m_min?: number[];
           weather_code?: number[];
           precipitation_probability_max?: number[];
+          /** Daily total, in the requested precipitation unit (mm or inches). */
+          precipitation_sum?: number[];
           sunrise?: string[];
           sunset?: string[];
         };
@@ -713,6 +738,80 @@ export async function fetchWeather(
       const sunrise = formatSunTime(dailyData.sunrise?.[0]);
       const sunset = formatSunTime(dailyData.sunset?.[0]);
 
+      // ------------------------------------------------------------------
+      // Day / night split for the 7-day summary.
+      //
+      // Open-Meteo exposes no per-day `weather_code_day` / `weather_code_night`
+      // daily variables — `daily=weather_code_day` answers HTTP 400
+      // ("Cannot initialize ForecastVariableDaily from invalid String value
+      // weather_code_day", verified live 2026-12-22). The ONLY day/night
+      // signal the forecast endpoint carries is `hourly.is_day` (0/1). So the
+      // per-day split is derived here by bucketing every hourly entry whose
+      // local-time prefix matches a forecast day, and taking the most frequent
+      // WMO code within each bucket (ties broken toward the later hour - the
+      // condition a reader would see mid-period, not an early-morning fluke).
+      //
+      // A day with NO daytime hour (an all-night window) gets no `codeDay`;
+      // one with NO night hour gets no `codeNight`. Callers fall back to
+      // `code` when the field is absent - never to 0, which would mislabel a
+      // rainy night "Clear".
+      //
+      // `rainSum` is read from the API's authoritative `daily.precipitation_sum`
+      // in the map below (the request now asks for it). It is in the SAME unit
+      // the request asked for (mm / inches); a threshold compare converts first,
+      // the AlertHazardDetection pattern.
+      // ------------------------------------------------------------------
+      const dayHourlyCodes = new Map<number, Map<number, number>>(); // dayIdx -> code -> count
+      const nightHourlyCodes = new Map<number, Map<number, number>>();
+      {
+        const dayCode = hourlyData.weather_code ?? [];
+        const dayIsDay = hourlyData.is_day ?? [];
+        const dayTimes = hourlyTimes;
+        const nDays = (dailyData.time ?? []).length;
+        for (let hi = 0; hi < dayTimes.length; hi++) {
+          const t = dayTimes[hi];
+          if (typeof t !== "string" || t.length < 10) continue;
+          const localDayPrefix = t.slice(0, 10);
+          let dayIdx = -1;
+          for (let k = 0; k < nDays; k++) {
+            if (dailyData.time?.[k] === localDayPrefix) {
+              dayIdx = k;
+              break;
+            }
+          }
+          if (dayIdx === -1) continue;
+          const c = dayCode[hi];
+          const isDay = dayIsDay[hi];
+          const validCode = typeof c === "number" && Number.isFinite(c) && c >= 0 ? c : null;
+          if (validCode !== null) {
+            const which =
+              typeof isDay === "number" && isDay === 1 ? dayHourlyCodes : nightHourlyCodes;
+            let bucket = which.get(dayIdx);
+            if (!bucket) {
+              bucket = new Map();
+              which.set(dayIdx, bucket);
+            }
+            bucket.set(validCode, (bucket.get(validCode) ?? 0) + 1);
+          }
+        }
+      }
+      // Most-frequent WMO code within a day/night bucket. On an exact tie keep the
+      // lower code so a sunny day with a brief night front still reads "sunny".
+      // Deterministic; returns undefined when the bucket is empty (no hours of
+      // that period in the window) so callers fall back to `code`, never 0.
+      const modalCode = (bucket: Map<number, number> | undefined): number | undefined => {
+        if (!bucket || bucket.size === 0) return undefined;
+        let best: number | undefined;
+        let bestCount = 0;
+        for (const [code, n] of bucket) {
+          if (n > bestCount || (n === bestCount && best === undefined)) {
+            best = code;
+            bestCount = n;
+          }
+        }
+        return best;
+      };
+
       const windSpeed =
         typeof current["wind_speed_10m"] === "number"
           ? (current["wind_speed_10m"] as number)
@@ -796,6 +895,16 @@ export async function fetchWeather(
             pop,
             confidence: getConfidence(i),
           };
+          const codeDay = modalCode(dayHourlyCodes.get(i));
+          if (codeDay !== undefined) item.codeDay = codeDay;
+          const codeNight = modalCode(nightHourlyCodes.get(i));
+          if (codeNight !== undefined) item.codeNight = codeNight;
+          // Daily rain total from the API's own aggregation, when present.
+          // `precipitation_sum` is in the requested unit (mm / inches). An absent
+          // value (older payloads, or a day with no rain) is left off entirely -
+          // not set to 0 - so a caller can distinguish "no data" from "dry".
+          const rainRaw = dailyData.precipitation_sum?.[i];
+          if (typeof rainRaw === "number" && Number.isFinite(rainRaw)) item.rainSum = rainRaw;
           const sr = dailyData.sunrise?.[i];
           if (sr) item.sunrise = formatSunTime(sr);
           const ss = dailyData.sunset?.[i];

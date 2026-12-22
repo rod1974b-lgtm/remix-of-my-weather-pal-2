@@ -644,5 +644,18 @@
   "outfit_chip_thick_scarf": "मोटी स्कार्फ",
   "outfit_chip_mittens": "मिटन दस्ताने",
   "outfit_chip_insulated_boots": "इंसुलेटेड बूट",
-  "outfit_chip_face_mask": "मुख ढकने वाला मास्क"
+  "outfit_chip_face_mask": "मुख ढकने वाला मास्क",
+  "wallpaper_preview_label": "वॉलपेपर पूर्वावलोकन",
+  "btn_remove_wallpaper": "हटाएँ",
+  "wallpaper_full_screen": "पूरी स्क्रीन",
+  "wallpaper_preview_compact": "संक्षिप्त",
+  "wallpaper_preview_tall": "लंबा",
+  "wallpaper_preview_full": "पूरी स्क्रीन",
+  "wallpaper_hidden_by_sky": "आकाश थीम का आपका चुनाव वॉलपेपर ढक रहा है। पूरी स्क्रीन पर देखने के लिए उसे ऑटो पर सेट करें।",
+  "gallery_condition_preview": "साफ़ आसमान का पूर्वावलोकन",
+  "dnd_day": "दिन",
+  "dnd_night": "रात",
+  "dnd_up_to": "अधिकतम {{temp}}°",
+  "dnd_down_to": "न्यूनतम {{temp}}°",
+  "dnd_rain": "{{amount}} {{unit}} वर्षा की संभावना"
 }

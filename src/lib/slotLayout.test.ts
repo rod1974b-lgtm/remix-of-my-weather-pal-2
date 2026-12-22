@@ -22,11 +22,17 @@ const unlimited = (savedCount: number, savedSlotIndexes: number[]) => ({
 });
 
 describe("computeSlotTileCount", () => {
-  it("gives the unlimited tier a real grid instead of the old fixed 6", () => {
-    // Before this change every tier rendered exactly 6 tiles. A Party Pack subscriber
-    // (effectiveSlots 999) therefore saw 4 padlocks on the tier that promises unlimited.
-    expect(computeSlotTileCount(unlimited(0, []))).toBe(1);
-    expect(computeSlotTileCount(unlimited(3, [0, 1, 2]))).toBe(4);
+  it("gives the unlimited tier the full ladder instead of the old saved+1", () => {
+    // BEFORE 2026-12-22 every tier rendered exactly 6 tiles (the fixed-literal bug),
+    // then 2026-12-13 switched unlimited to "one tile per saved artwork + one empty":
+    // a Party Pack subscriber holding ONE artwork saw exactly two tiles while the
+    // Large tier beside them saw ten. The 10-slot ladder is what the gallery sells
+    // and it must be the shape the unlimited tier shows: used tiles, then empty,
+    // padlock-free - not a grid that shrinks when an artwork is deleted.
+    expect(computeSlotTileCount(unlimited(0, []))).toBe(MAX_SLOTS);
+    expect(computeSlotTileCount(unlimited(3, [0, 1, 2]))).toBe(MAX_SLOTS);
+    // Sparse occupancy does not change the ladder: the tiles are already on screen.
+    expect(computeSlotTileCount(unlimited(2, [0, 9]))).toBe(MAX_SLOTS);
   });
 
   it("keeps the locked ad slots visible for free users", () => {
@@ -110,15 +116,40 @@ describe("computeSlotTileCount", () => {
         savedSlotIndexes: [0, 5],
       }),
     ).toBe(6);
-    expect(computeSlotTileCount(unlimited(2, [0, 9]))).toBe(10);
+    // Unlimited already draws the ladder; the sparse item at slot 10 adds one tile.
+    expect(computeSlotTileCount(unlimited(2, [0, 9]))).toBe(MAX_SLOTS);
+  });
+
+  it("grows past the ladder for unlimited tiers so saved art is never hidden", () => {
+    // MORE THAN MAX_SLOTS artworks (2026-12-22): the unlimited tier's ceiling grows
+    // past the 10-tile ladder so no saved photo is hidden, up to the hard MAX_TILES
+    // render cap. A Limited tier must NOT get this treatment - its ceiling stays at
+    // MAX_SLOTS: it is the Party Pack, not the Large tier, that sells "unlimited".
+    const many = Array.from({ length: 40 }, (_, i) => i);
+    expect(
+      computeSlotTileCount({
+        totalAllowed: 999,
+        isUnlimited: false,
+        unlockedVia: "supporter",
+        savedCount: 40,
+        savedSlotIndexes: many,
+      }),
+    ).toBe(MAX_SLOTS);
+    expect(computeSlotTileCount(unlimited(15, many))).toBe(MAX_TILES);
+    expect(computeSlotTileCount(unlimited(40, many))).toBe(MAX_TILES);
+    // A single sparse save just past the ladder (slot 11) forces one more tile,
+    // proving the unlimited ceiling passes MAX_SLOTS; a save far enough out (slot 15)
+    // still clamps at the MAX_TILES render cap so art beyond it stays reachable.
+    expect(computeSlotTileCount(unlimited(1, [10]))).toBe(11);
+    expect(computeSlotTileCount(unlimited(1, [15]))).toBe(MAX_TILES);
   });
 
   it("caps the grid so corrupt storage cannot mount an enormous list", () => {
     const many = Array.from({ length: 40 }, (_, i) => i);
-    // UPDATED 2026-12-13: the binding cap is now MAX_SLOTS (10), not MAX_TILES (12).
-    // computeSlotTileCount takes the minimum of both, and the 10-slot ladder is the
-    // tighter one - which is the point: a hand-edited totalAllowed of 999 cannot make
-    // the gallery advertise eleven wallpapers it never sells.
+    // UPDATED 2026-12-13: the binding cap for LIMITED tiers is MAX_SLOTS (10), not
+    // MAX_TILES (12). The 10-slot ladder is the tighter one - which is the point: a
+    // hand-edited totalAllowed of 999 cannot make the gallery advertise eleven
+    // wallpapers it never sells. (Unlimited is the exception - see the test above.)
     expect(
       computeSlotTileCount({
         totalAllowed: 999,
@@ -161,7 +192,17 @@ describe("computeSlotTileCount", () => {
 
 describe("canSaveAnotherSlot", () => {
   it("allows another save for the unlimited tier while under the cap", () => {
+    // The grid now draws the whole ladder even with art on screen, so an
+    // empty tile (and with it an upload route) is almost always on screen:
+    // 3 saves -> 10 tiles, the check only turns false at MAX_TILES.
     expect(canSaveAnotherSlot(unlimited(3, [0, 1, 2]))).toBe(true);
+  });
+
+  it("refuses another save for the unlimited tier at the render cap", () => {
+    // 12 tiles already mounted = MAX_TILES: the grid is full. This is the guard
+    // canSaveAnotherSlot's header promises ("mirrors the tile rule").
+    const full = Array.from({ length: 12 }, (_, i) => i);
+    expect(canSaveAnotherSlot(unlimited(12, full))).toBe(false);
   });
 });
 
@@ -189,5 +230,21 @@ describe("negative control", () => {
     const differed = cases.filter((c) => computeSlotTileCount(c) !== OLD).length;
     // If this assertion ever holds, the tests above have stopped meaning anything.
     expect(differed >= 3).toBe(true);
+  });
+
+  it("the 2026-12-22 ladder rule must differ from the 2026-12-13 saved+1 rule", () => {
+    // The saved+1 rule (frozen as fixtures/slot-layout-saved-plus-legacy.ts) agreed
+    // with the ladder rule on the LIMITED-tier cases, so a control that only covers
+    // those would stay green if unlimited quietly regressed back to saved+1. The
+    // unlimited cases are where the two rules disagree:
+    //   saved+1: unlimited(0,[]) -> 1   unlimited(3,[0,1,2]) -> 4   unlimited(15,many) -> 12
+    //   ladder:  unlimited(0,[]) -> 10  unlimited(3,[0,1,2]) -> 10  unlimited(15,many) -> 12 (MAX_TILES)
+    const legacy = (input: { savedCount: number; savedSlotIndexes: number[] }): number =>
+      input.savedCount + 1; // the exact 2026-12-13 unlimited formula
+    const cases = [unlimited(0, []), unlimited(3, [0, 1, 2])];
+    const differed = cases.filter((c) => computeSlotTileCount(c) !== legacy(c)).length;
+    // Both unlimited cases must disagree with saved+1; the corruption case is
+    // covered by the MAX_TILES cap test above and would agree there (12 === 12).
+    expect(differed).toBe(2);
   });
 });

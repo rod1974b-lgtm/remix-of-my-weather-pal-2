@@ -31,8 +31,8 @@ rem  KNOWN LIMITATIONS - read these before trusting a PASS
 rem    1. ROOT mode borrows Fixed\node_modules through a junction. If no
 rem       toolchain exists anywhere it reports SKIP, not PASS.
 rem    2. vitest and vite build are NOT run in ROOT mode. They need the
-rem       Windows install, so they live in RUN_ALL_CHECKS.bat stages 6
-rem       and 8, which FIXED mode delegates to.
+rem       Windows install, so they live in RUN_ALL_CHECKS.bat stages 7
+rem       and 9, which FIXED mode delegates to.
 rem    3. FIXED mode calls that script, which ends with its own pause,
 rem       so a full CHECKS run asks for two keypresses.
 rem    4. Nothing here can prove the app WORKS in Lovable. It proves the
@@ -59,6 +59,7 @@ set "NEGFIX=%FIXED%\verification\pwa\negative-control\sw-single-cache.js"
 set "TSCLOG=%TEMP%\mwp-all-tsc.txt"
 set "LINTLOG=%TEMP%\mwp-all-eslint.txt"
 set "PRELOG=%TEMP%\mwp-all-prettier.txt"
+set "RADARLOG=%TEMP%\mwp-all-radar-outlook.txt"
 set "FAIL=0"
 set "MODE=%~1"
 if "%MODE%"=="" set "MODE=CHECKS"
@@ -206,6 +207,7 @@ rem JUNCTION TEARDOWN ORDER IS A SAFETY RULE. A plain rmdir removes the
 rem junction. rmdir /s follows it, and following it deletes what it points
 rem at - which would destroy Fixed\node_modules. Never swap these lines.
 if exist "%APPTREE%\node_modules" rmdir "%APPTREE%\node_modules"
+if exist "%APPTREE%\verification\out\node_modules" rmdir "%APPTREE%\verification\out\node_modules"
 if exist "%APPTREE%" rmdir /s /q "%APPTREE%"
 if exist "%PWATREE%" rmdir /s /q "%PWATREE%"
 if exist "%NEGTREE%" rmdir /s /q "%NEGTREE%"
@@ -299,6 +301,38 @@ if "!errorlevel!"=="0" (
   >> "%LOGFILE%" echo FAIL  root-prettier-sw
   set "FAIL=1"
 )
+rem Radar outlook wiring against ROOT's own src. Added 2026-12-22: the day the
+rem 360px formatting pass copied root's WeatherRadar over Fixed's, root stayed
+rem self-consistent (its call site had no unit prop), so [root typecheck] printed
+rem PASS while the feature was being deleted from the other tree. Root is the
+rem tree Lovable builds, so the wiring is asserted HERE too, not only in Fixed.
+rem Uses the same runner the Fixed suite uses, which links node_modules into the
+rem scratch tree - verification\out\node_modules is a junction into
+rem Fixed\node_modules and MUST be removed with a plain rmdir before any
+rem rmdir /s touches the scratch tree. Those guards are in the teardown below.
+set "RVER=%APPTREE%\verification"
+if not exist "!RVER!\selfcheck" mkdir "!RVER!\selfcheck"
+copy /y "%FIXED%\verification\selfcheck\build.mjs" "!RVER!\selfcheck\" >nul
+copy /y "%FIXED%\verification\radar-outlook.check.mjs" "!RVER!\" >nul
+node "!RVER!\selfcheck\build.mjs" > "!RADARLOG!.build" 2>&1
+if not "!errorlevel!"=="0" (
+  echo [FAIL] root radar wiring - could not compile root src
+  type "!RADARLOG!.build"
+  >> "%LOGFILE%" echo FAIL  root-radar-outlook - compile
+  set "FAIL=1"
+) else (
+  node "!RVER!\radar-outlook.check.mjs" > "!RADARLOG!" 2>&1
+  if "!errorlevel!"=="0" (
+    echo [PASS] root radar outlook wiring
+    >> "%LOGFILE%" echo PASS  root-radar-outlook
+  ) else (
+    echo [FAIL] root radar outlook wiring - the 6-hour outlook is not reached
+    echo        from root\src\components\WeatherView.tsx. Full log: !RADARLOG!
+    findstr /i /c:"FAIL" "!RADARLOG!"
+    >> "%LOGFILE%" echo FAIL  root-radar-outlook
+    set "FAIL=1"
+  )
+)
 
 popd
 
@@ -377,6 +411,7 @@ if "!errorlevel!"=="0" (
 
 echo [info] tearing down scratch
 if exist "%APPTREE%\node_modules" rmdir "%APPTREE%\node_modules"
+if exist "%APPTREE%\verification\out\node_modules" rmdir "%APPTREE%\verification\out\node_modules"
 if exist "%APPTREE%" rmdir /s /q "%APPTREE%"
 if exist "%PWATREE%" rmdir /s /q "%PWATREE%"
 if exist "%NEGTREE%" rmdir /s /q "%NEGTREE%"
@@ -390,7 +425,7 @@ if exist "%FIXED%\node_modules\typescript\bin\tsc" (
 exit /b 0
 
 rem ================================================================
-rem  FIXED verification - delegates to the existing 9-stage suite
+rem  FIXED verification - delegates to the existing 10-stage suite
 rem  Delegation on purpose. Copying those stages into this file is how two
 rem  copies drift apart, and RUN_ALL_CHECKS.bat already carries a header
 rem  that no longer matches the tree it checks. One source of truth.
@@ -400,7 +435,7 @@ rem ================================================================
 :do_fixed
 echo.
 echo ----------------------------------------------------------------
-echo   FIXED - RUN_ALL_CHECKS.bat, 9 stages
+echo   FIXED - RUN_ALL_CHECKS.bat, 10 stages
 echo ----------------------------------------------------------------
 if not exist "%FIXED%\RUN_ALL_CHECKS.bat" (
   echo [SKIP] "%FIXED%\RUN_ALL_CHECKS.bat" not found

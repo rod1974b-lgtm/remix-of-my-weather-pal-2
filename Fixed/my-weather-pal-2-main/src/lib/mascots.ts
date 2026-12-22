@@ -2,6 +2,7 @@
 // Root Beer Weather Mascot System — 100% Offline with Localized Catchphrases & Web Audio
 
 import { type Weather } from "@/lib/weather";
+import { getGrantedTierId, PRO_TIER_RANK } from "@/lib/monetization";
 
 export interface Mascot {
   id: string;
@@ -130,21 +131,43 @@ export function setMascotVisible(visible: boolean): void {
   }
 }
 
+/**
+ * The level word each tier id grants, from the shared rank table - "small"
+ * mascots open at Small and up, "party_pack" mascots at Party Pack only.
+ */
+const MASCOT_TIER_RANK: Record<string, number> = {
+  free: 0,
+  small: 1,
+  medium: 2,
+  large: 3,
+  party_pack: 4,
+};
+
+/** The tier id a mascot's defaultTier level stands for, or null for "free". */
+const MASCOT_TIER_ID: Record<string, string | null> = {
+  free: null,
+  small: "small_root_beer_tier",
+  medium: "medium_root_beer_tier",
+  large: "large_root_beer_tier",
+  party_pack: "party_pack_root_beer_tier",
+};
+
 export function isMascotUnlocked(mascot: Mascot): boolean {
   if (mascot.defaultTier === "free") return true;
   if (typeof window === "undefined") return false;
 
   try {
-    const proTier = localStorage.getItem("weather:pro_tier") || "";
-    const tierMap: Record<string, number> = {
-      free: 0,
-      small: 1,
-      medium: 2,
-      large: 3,
-      party_pack: 4,
-    };
-    const userLevel = tierMap[proTier.toLowerCase()] ?? 0;
-    const requiredLevel = tierMap[mascot.defaultTier] ?? 0;
+    // 2026-12-21 (item 6): the user's level used to come straight from the raw
+    // `weather:pro_tier` key, which holds the tier NAME the grant path writes -
+    // and so matched NONE of the level words in the map. The consequence was
+    // two-way: a supporter who paid for Large kept the large mascots LOCKED,
+    // while anyone who hand-edited `weather:pro_tier = "party_pack"` minted the
+    // VIP mascot for free, no purchase and no receipt anywhere. The level now
+    // comes from the RECEIPT-GATED tier id instead: the raw key claims nothing
+    // on its own, and a real grant (ledger entry) unlocks what it was bought.
+    const tierId = getGrantedTierId();
+    const userLevel = tierId ? (PRO_TIER_RANK[tierId] ?? 0) : 0;
+    const requiredLevel = MASCOT_TIER_RANK[mascot.defaultTier] ?? 0;
     return userLevel >= requiredLevel;
   } catch {
     return false;

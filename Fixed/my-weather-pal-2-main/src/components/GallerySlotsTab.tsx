@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SavedItem } from "@/lib/wallpaperStorage";
 import { computeSlotTileCount, MAX_SLOTS } from "@/lib/slotLayout";
 import { AD_UNLOCKABLE_SLOT_INDEXES } from "@/lib/monetization";
-import type { UserSlotLimits } from "./AiGalleryModal";
+import type { UserSlotLimits } from "./gallery-hooks";
 import { resolveAssetUrl, getPictureSources } from "@/lib/cdn";
 
 const LOCAL_FALLBACK_IMAGE = "/backgrounds/vibrant/ratchaburi_haze.jpg";
@@ -75,9 +75,16 @@ export function GallerySlotsTab({
           <h4 className="text-xs font-bold">
             {t("your_slots", "Your Slots ({{count}})", { count: savedArtworks.length })}
           </h4>
+          {/* The count line must never print the 999 sentinel (proStatus's "Unlimited"
+              marker). For an unlimited tier the ceiling renders as ∞ — the same
+              locale-neutral glyph the tab chip uses in GalleryTabs.tsx — so no English
+              leaks and no made-up number. The limited branch is unchanged. */}
           <p className="text-[11px] text-white/60">
             {slotLimits.isUnlimited
-              ? t("unlimited_slots_desc", "Unlimited Party Pack Slots")
+              ? `${savedArtworks.length} / ∞ ${t("slots_used", "Slots Used")} — ${t(
+                  "unlimited_slots_desc",
+                  "Unlimited Slots",
+                )}`
               : `${savedArtworks.length} / ${slotLimits.totalAllowed} ${t("slots_used", "Slots Used")}`}
           </p>
         </div>

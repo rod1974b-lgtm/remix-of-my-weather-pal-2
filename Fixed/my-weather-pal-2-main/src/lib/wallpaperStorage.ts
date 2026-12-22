@@ -6,6 +6,11 @@ import { saveWallpaperToDownloads, type SaveResult } from "@/lib/saveWallpaper";
 import { isPlainObject, stripControlChars } from "@/lib/inputGuards";
 import { isSafeImageRef } from "@/lib/storageSchema";
 import { logWarn } from "@/lib/errorHandling";
+// 2026-12-21 (item 4): the applied-wallpaper keys and the change event now come from
+// lib/wallpaperState.ts. They used to be spelled by hand here and re-spelled by hand in
+// src/routes/index.tsx, with nothing checking that the writer's keys were the reader's keys.
+// One-directional dependency: wallpaperState imports nothing from this file.
+import { APPLIED_WALLPAPER_KEYS, WALLPAPER_CHANGE_EVENT } from "@/lib/wallpaperState";
 
 export interface SavedItem {
   id: string;
@@ -389,6 +394,19 @@ export async function applyCustomWallpaper(
     targetUrl = imageUrl;
   }
 
+  // Item 4 (2026-12-21): validate on the way IN, not only on the way out.
+  // Every reader of these keys already runs isSafeImageRef (routes/index.tsx,
+  // getSavedUserPhoto, getCustomArtChoice), so an unsafe reference was already unable to render —
+  // but it was still stored, and the caller reported "Wallpaper updated successfully!" for an
+  // image that could never paint. Rejecting here means the gallery shows its real failure toast
+  // instead of a success message over a background that stays empty.
+  if (!isSafeImageRef(targetUrl)) {
+    logWarn("wallpaperStorage:applyCustomWallpaper", "refused to apply an unsafe image reference", {
+      city,
+    });
+    throw new Error("applyCustomWallpaper: unsafe image reference");
+  }
+
   const cityKey = city ? `weather:custom-bg:${city.toLowerCase().trim()}` : null;
   const currentCityKey = currentCity
     ? `weather:custom-bg:${currentCity.toLowerCase().trim()}`
@@ -397,19 +415,19 @@ export async function applyCustomWallpaper(
   // IndexedDB is the source of truth for the payload.
   const writes: Array<{ key: string; value: string; promise: Promise<boolean> }> = [
     {
-      key: "weather:custom-bg:current",
+      key: APPLIED_WALLPAPER_KEYS.current,
       value: targetUrl,
-      promise: setWallpaperItem("weather:custom-bg:current", targetUrl),
+      promise: setWallpaperItem(APPLIED_WALLPAPER_KEYS.current, targetUrl),
     },
     {
-      key: "weather:custom_bg",
+      key: APPLIED_WALLPAPER_KEYS.legacyMirror,
       value: targetUrl,
-      promise: setWallpaperItem("weather:custom_bg", targetUrl),
+      promise: setWallpaperItem(APPLIED_WALLPAPER_KEYS.legacyMirror, targetUrl),
     },
     {
-      key: "weather:custom-hero-art",
+      key: APPLIED_WALLPAPER_KEYS.legacyHero,
       value: targetUrl,
-      promise: setWallpaperItem("weather:custom-hero-art", targetUrl),
+      promise: setWallpaperItem(APPLIED_WALLPAPER_KEYS.legacyHero, targetUrl),
     },
   ];
   if (cityKey)
@@ -433,8 +451,46 @@ export async function applyCustomWallpaper(
     });
 
     window.dispatchEvent(
-      new CustomEvent("weather:custom-bg-change", {
+      new CustomEvent(WALLPAPER_CHANGE_EVENT, {
         detail: { city, currentCity, url: targetUrl },
+      }),
+    );
+  }
+}
+
+/**
+ * Remove the applied wallpaper and go back to the live sky gradient.
+ *
+ * WHY (item 4, 2026-12-21): every "Set Wallpaper" / "Apply" button in the app painted the whole
+ * screen and there was no way back except AppMenu → Clear Cache, which also drops the forecast
+ * cache and the radar/map tiles. A wallpaper the user applied by accident was effectively
+ * permanent. This clears exactly the applied-wallpaper keys and nothing else: the saved gallery
+ * slots, favorites and the forecast cache stay where they are.
+ *
+ * It deletes the per-city key too. Leaving `weather:custom-bg:<city>` behind would mean the city
+ * still had a saved photo (which getSavedUserPhoto would offer again in the studio) while the
+ * screen showed the sky — the user would have to re-find the photo they just removed. If you want
+ * "remove from the screen but keep it in the gallery", delete the artwork slot instead.
+ */
+export async function removeCustomWallpaper(cityName?: string): Promise<void> {
+  // Typed string[] on purpose: APPLIED_WALLPAPER_KEYS is `as const`, so an un-annotated
+  // array here infers as the union of those three literal keys and the per-city key
+  // added below (`weather:custom-bg:<city>`) is not assignable to it.
+  const keys: string[] = [
+    APPLIED_WALLPAPER_KEYS.current,
+    APPLIED_WALLPAPER_KEYS.legacyMirror,
+    APPLIED_WALLPAPER_KEYS.legacyHero,
+  ];
+
+  const city = (cityName || "").toLowerCase().trim();
+  if (city) keys.push(`weather:custom-bg:${city}`);
+
+  await Promise.all(keys.map((key) => deleteWallpaperItem(key)));
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(WALLPAPER_CHANGE_EVENT, {
+        detail: { city, currentCity: city, url: null },
       }),
     );
   }

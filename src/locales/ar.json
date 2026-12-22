@@ -644,5 +644,18 @@
   "outfit_chip_thick_scarf": "وشاح سميك",
   "outfit_chip_mittens": "قفازات متصلة الأصابع",
   "outfit_chip_insulated_boots": "حذاء عازل",
-  "outfit_chip_face_mask": "قناع الوجه"
+  "outfit_chip_face_mask": "قناع الوجه",
+  "wallpaper_preview_label": "معاينة الخلفية",
+  "btn_remove_wallpaper": "إزالة",
+  "wallpaper_full_screen": "ملء الشاشة",
+  "wallpaper_preview_compact": "مضغوط",
+  "wallpaper_preview_tall": "طويل",
+  "wallpaper_preview_full": "ملء الشاشة",
+  "wallpaper_hidden_by_sky": "اختيارك لسمة السماء يغطي الخلفية. اضبطه على تلقائي لرؤية الخلفية بملء الشاشة.",
+  "gallery_condition_preview": "معاينة السماء الصافية",
+  "dnd_day": "نهار",
+  "dnd_night": "ليل",
+  "dnd_up_to": "أقصى {{temp}}°",
+  "dnd_down_to": "أدنى {{temp}}°",
+  "dnd_rain": "توقع هطول {{amount}} {{unit}} من الأمطار"
 }

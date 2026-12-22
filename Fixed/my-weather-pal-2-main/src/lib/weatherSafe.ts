@@ -111,6 +111,39 @@ const HOURLY_PRECIP_KEYS = [
 ] as const;
 /** Per-hour snow amount. Open-Meteo's own name is `snowfall`. */
 const HOURLY_SNOW_KEYS = ["snowfall", "snow", "snowfall_amount", "snow_cm", "snowAmount"] as const;
+/**
+ * Per-day daytime condition code. No source currently emits these - weather.ts
+ * derives `codeDay`/`codeNight` from the hourly `is_day` split - so this alias
+ * list only ever matches `codeDay` itself today. It is here so a payload that
+ * DID carry a day/night split (a hypothetical Open-Meteo upgrade, or a
+ * cached/legacy shape with different key names) resolves onto the canonical
+ * field instead of being silently dropped.
+ */
+const CODE_DAY_KEYS = [
+  "codeDay",
+  "code_day",
+  "weather_code_day",
+  "day_code",
+  "dayCode",
+  "daycode",
+] as const;
+const CODE_NIGHT_KEYS = [
+  "codeNight",
+  "code_night",
+  "weather_code_night",
+  "night_code",
+  "nightCode",
+  "nightcode",
+] as const;
+/** Daily rain total. Open-Meteo's own name is `precipitation_sum`. */
+const DAILY_PRECIP_KEYS = [
+  "rainSum",
+  "rain_sum",
+  "precipitation_sum",
+  "precipitation_sum_daily",
+  "daily_precipitation",
+  "precipitationDaily",
+] as const;
 
 /**
  * Normalize one Weather object. Keeps all other fields, only fixes numbers.
@@ -206,7 +239,16 @@ export function normalizeWeather<T>(data: T, unit: string): T {
         };
       });
     }
-    // Daily: max / min aliases
+    // Daily: max / min / code aliases, plus the day/night split codes and the
+    // daily rain total (added 2026-12-22). The split fields resolve through an
+    // alias list so a payload carrying a different key name still lands on the
+    // canonical field. ALIAS RESOLUTION ONLY - the number passes through
+    // untouched, exactly as the hourly precipitation/snowfall amounts above do.
+    // A conditional spread (not `?? null`) because tsconfig sets
+    // exactOptionalPropertyTypes: a day that has no daytime hour must leave
+    // `codeDay` ABSENT, not set it to a key holding null, so a caller that
+    // falls back to the daily `code` only when the field is missing (the
+    // 7-day summary's day/night paragraphs) behaves correctly.
     let fixedDaily = d.daily;
     if (Array.isArray(d.daily)) {
       fixedDaily = d.daily.map((entry: unknown) => {
@@ -214,11 +256,17 @@ export function normalizeWeather<T>(data: T, unit: string): T {
         const day = entry as LooseFields;
         const mx = pickAlias(day, ["max", "temp_max", "temperature_2m_max", "max_temp", "maximum"]);
         const mn = pickAlias(day, ["min", "temp_min", "temperature_2m_min", "min_temp", "minimum"]);
+        const codeDay = pickAlias(day, CODE_DAY_KEYS);
+        const codeNight = pickAlias(day, CODE_NIGHT_KEYS);
+        const rainSum = pickAlias(day, DAILY_PRECIP_KEYS);
         return {
           ...day,
           max: mx ?? pick(day, "max"),
           min: mn ?? pick(day, "min"),
           code: pickAlias(day, ["code", "weather_code", "weathercode"]) ?? pick(day, "code"),
+          ...(codeDay !== null ? { codeDay } : {}),
+          ...(codeNight !== null ? { codeNight } : {}),
+          ...(rainSum !== null ? { rainSum } : {}),
         };
       });
     }

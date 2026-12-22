@@ -1,27 +1,64 @@
 // src/components/AiGalleryModal.tsx
+//
+// ITEM 5 (2026-12-21) — a thin overlay of the ONE gallery, not a second gallery.
+//
+// WHAT THIS FILE IS NOW
+// It draws the frame — dimmed backdrop, card, title, city line, close button, focus
+// trap — and hands everything inside to <GallerySurface>, which is the same body
+// src/routes/gallery.tsx renders. Before this round the modal owned its own tab
+// strip wiring, its own three tab bodies, its own toast state, its own payment
+// state, and its own composition of the five gallery hooks, while routes/gallery.tsx
+// owned a *different* curated grid, a *different* slot-limit function and no AI
+// Studio at all. Same feature, two implementations, and only one of them complete.
+//
+// WHY THE MODAL STILL EXISTS
+// It is the in-place surface. The wallpaper strip's "AI Gallery →" and the
+// "Art Gallery" quick-action button sit in the middle of a long scrolling forecast
+// page; a navigation there would throw away the user's scroll position and put them
+// on a different document (with a different sky background, header and mascot) for
+// what is usually a 10-second look. So both entry points stay in-place, and the
+// AppMenu / footer links go to the canonical /gallery page. Both render the same
+// three tabs, the same theme and the same features, because they render the same
+// component. "AI Gallery" therefore means one thing from every entry point even
+// though there are two frames.
+//
+// THE ONE REMAINING DIFFERENCE, ON PURPOSE
+// The modal has no back link (Escape / ✕ returns to the forecast) and the page has
+// no ✕. That is the difference between a dialog and a page, not a fork.
+//
+// WHAT WAS FIXED BY COLLAPSING THE DUPLICATE
+//   · The modal passed the LIVE weather code to GalleryCityTab; the page passed a
+//     hardcoded 0 / "clear". Opening the same city from the two entry points
+//     produced different artwork.
+//   · The modal passed lat/lon (enabling the Landmarks tab's "Real Photos"); the
+//     page passed neither, so half the tab was unreachable from the route.
+//   · The modal's header said gallery_title ("Watercolor Art Gallery — My Weather
+//     Pal"); the page's said art_gallery_title ("Art Gallery"); the footer link
+//     said nav_gallery and its fallback "Watercolor Gallery"; the card chip said
+//     explore_art ("AI Gallery"). Four names for one thing. The frames now all say
+//     gallery_title, and the card chip says "Art Gallery" (art_gallery), which is
+//     the name the AppMenu link and the quick-action button already used.
+//   · Two slot models: useGallerySlots (UserSlotLimits) and the page's SlotLimitInfo.
+//     Only the hook's model remains.
+//
+// DEAD CODE REMOVED FROM THE OLD MODAL
+// It kept `isPaymentOpen` / `setIsPaymentOpen` in its own hook AND accepted an
+// `onOpenPaymentModal` prop, so two payment paths existed for the same two buttons.
+// GallerySlotsTab is wired to whichever opener the host provides (WeatherView hands
+// down its page-level one); the fallback inside GallerySurface covers hosts that do
+// not. The modal no longer carries an unused state pair.
+
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FocusTrap } from "./FocusTrap";
-import { PaymentModal } from "./PaymentModal";
-
-import { GalleryTabs } from "./GalleryTabs";
-import { GalleryCityTab } from "./GalleryCityTab";
-import { GallerySlotsTab } from "./GallerySlotsTab";
-import { GalleryStudioTab } from "./GalleryStudioTab";
-import { GalleryToast } from "./GalleryToast";
+import { GallerySurface } from "./GallerySurface";
 import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
-
 import { useAiGalleryModal } from "@/hooks/useAiGalleryModal";
 
-// Re-exported for GalleryTabs / GallerySlotsTab / gallery-hooks, which describe the
-// same slot model. Import sites use `import type`, so this adds no runtime coupling.
-export interface UserSlotLimits {
-  totalAllowed: number;
-  unlockedVia: "free" | "ad_reward" | "supporter";
-  isUnlimited: boolean;
-  /** Slot indexes (0-based) currently unlocked by that slot's own 24h ad grant. */
-  adUnlockedSlots?: number[];
-}
+// Re-exported so the frozen group-d negative-control fixtures keep compiling
+// (they import this module's UserSlotLimits). The definition now lives in
+// components/gallery-hooks/galleryTypes.ts — one owner, several re-exports.
+export type { UserSlotLimits } from "./gallery-hooks";
 
 export interface AiGalleryModalProps {
   isOpen: boolean;
@@ -51,8 +88,12 @@ export interface AiGalleryModalProps {
         humidity?: number | null;
       }
     | undefined;
-  onApplyBackground?: (url: string) => void;
-  onOpenPaymentModal: () => void;
+  /**
+   * Host override for the Slots-tab upsell. WeatherView passes
+   * `() => setIsPaymentOpen(true)` so its existing page-level PaymentModal handles
+   * the click; without it GallerySurface renders its own.
+   */
+  onOpenPaymentModal?: () => void;
 }
 
 export function AiGalleryModal({
@@ -68,7 +109,6 @@ export function AiGalleryModal({
   currentWeatherCode,
   weatherDesc,
   currentWeather,
-  onApplyBackground,
   onOpenPaymentModal,
 }: AiGalleryModalProps) {
   const {
@@ -80,17 +120,7 @@ export function AiGalleryModal({
     activeLon,
     activeTab,
     setActiveTab,
-    toastMessage,
-    isPaymentOpen,
-    setIsPaymentOpen,
-    targetSlotIndex,
-    setTargetSlotIndex,
     closeButtonRef,
-    gallerySlots,
-    galleryActions,
-    galleryAdBonus,
-    galleryAI,
-    galleryPhotoUpload,
   } = useAiGalleryModal({
     isOpen,
     onClose,
@@ -104,8 +134,7 @@ export function AiGalleryModal({
     currentWeatherCode,
     weatherDesc,
     currentWeather,
-    ...(onApplyBackground ? { onApplyBackground } : {}),
-    onOpenPaymentModal,
+    ...(onOpenPaymentModal ? { onOpenPaymentModal } : {}),
   });
 
   const { t, i18n } = useTranslation();
@@ -130,15 +159,16 @@ export function AiGalleryModal({
         closeOnOutsideClick
       >
         <div className="relative w-full max-w-2xl bg-zinc-900 border border-white/20 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-white">
-          {/* Header */}
+          {/* Header — identical copy to the page header, so the frame reads as the
+              same feature whichever way you entered it. */}
           <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span className="text-2xl" aria-hidden="true">
                 🎨
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2 id="gallery-modal-title" className="font-extrabold text-base sm:text-lg">
-                  {t("gallery_title", "Atmospheric Art Studio")}
+                  {t("gallery_title", "Watercolor Art Gallery — My Weather Pal")}
                 </h2>
                 <p className="text-xs text-white/60">
                   {getLocalizedCity(activeCity, i18n.language)},{" "}
@@ -158,90 +188,18 @@ export function AiGalleryModal({
             </button>
           </div>
 
-          {/* Tab Selector */}
-          <GalleryTabs
+          {/* Everything the page renders, from the same component. */}
+          <GallerySurface
+            activeCity={activeCity}
+            activeCountry={activeCountry}
+            activeLat={activeLat}
+            activeLon={activeLon}
+            weather={{ code: activeCode, description: activeDesc }}
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            slotLimits={gallerySlots.slotLimits}
+            variant="modal"
+            {...(onOpenPaymentModal ? { onOpenPaymentModal } : {})}
           />
-
-          {/* Body Content */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-            {/* TAB 1: City Landmarks */}
-            <div
-              role="tabpanel"
-              id="gallery-panel-city"
-              aria-labelledby="gallery-tab-city"
-              hidden={activeTab !== "city"}
-            >
-              {activeTab === "city" && (
-                <GalleryCityTab
-                  activeCity={activeCity}
-                  activeCountry={activeCountry}
-                  activeCode={activeCode}
-                  onApplyWallpaper={galleryActions.applySelectedWallpaper}
-                  onDownload={galleryActions.handleDownload}
-                  i18nLanguage={i18n.language}
-                  activeLat={activeLat}
-                  activeLon={activeLon}
-                />
-              )}
-            </div>
-
-            {/* TAB 2: Wallpaper Slots */}
-            <div
-              role="tabpanel"
-              id="gallery-panel-slots"
-              aria-labelledby="gallery-tab-slots"
-              hidden={activeTab !== "slots"}
-            >
-              {activeTab === "slots" && (
-                <GallerySlotsTab
-                  slotLimits={gallerySlots.slotLimits}
-                  savedArtworks={gallerySlots.savedArtworks}
-                  targetSlotIndex={targetSlotIndex}
-                  setTargetSlotIndex={setTargetSlotIndex}
-                  onApplyWallpaper={galleryActions.applySelectedWallpaper}
-                  onSaveToSlot={galleryActions.handleSaveToSlot}
-                  onWatchAdForSlot={galleryAdBonus.handleWatchAdForSlot}
-                  onUploadPhoto={galleryPhotoUpload.handleUploadPhoto}
-                  fileInputRef={galleryPhotoUpload.fileInputRef}
-                  isWatchingAd={galleryAdBonus.isWatchingAd}
-                  watchingSlot={galleryAdBonus.watchingSlot}
-                  onOpenPaymentModal={onOpenPaymentModal}
-                />
-              )}
-            </div>
-
-            {/* TAB 3: AI Painter Studio */}
-            <div
-              role="tabpanel"
-              id="gallery-panel-studio"
-              aria-labelledby="gallery-tab-studio"
-              hidden={activeTab !== "studio"}
-            >
-              {activeTab === "studio" && (
-                <GalleryStudioTab
-                  customPrompt={galleryAI.customPrompt}
-                  setCustomPrompt={galleryAI.setCustomPrompt}
-                  styleWash={galleryAI.styleWash}
-                  setStyleWash={galleryAI.setStyleWash}
-                  atmosphere={galleryAI.atmosphere}
-                  setAtmosphere={galleryAI.setAtmosphere}
-                  isGenerating={galleryAI.isGenerating}
-                  onGenerate={galleryAI.handleGenerateAiScene}
-                />
-              )}
-            </div>
-          </div>
-
-          {/* Toast popup */}
-          <GalleryToast message={toastMessage} />
-
-          {/* Supporter Payment Modal */}
-          {isPaymentOpen && (
-            <PaymentModal tierId="medium_root_beer_tier" onClose={() => setIsPaymentOpen(false)} />
-          )}
         </div>
       </FocusTrap>
     </div>

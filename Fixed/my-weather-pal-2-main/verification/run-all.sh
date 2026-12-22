@@ -134,6 +134,36 @@ if [ "$total_timeout" -ne 0 ]; then
   printf '  of which %d suite(s) timed out (raise SUITE_TIMEOUT, or run where node_modules is local)\n' \
     "$total_timeout"
 fi
+# The radar outlook harness is NOT a *.test.mjs suite - it is a standalone
+# component-tree render, so the discovery loop above can never pick it up. Run
+# it explicitly. Added 2026-12-22 the day a root->Fixed copy silently deleted
+# the outlook block from WeatherRadar.tsx and every other stage stayed green.
+# --control-out=DIR is optional; supply a SECOND compiled tree if you want the
+# "this capability is genuinely new" control too.
+if [ -f "$HERE/radar-outlook.check.mjs" ]; then
+  echo "-------------------------------------------"
+  if [ "${RADAR_SKIP:-0}" = "1" ]; then
+    printf '%-28s SKIPPED (RADAR_SKIP=1)\n' "radar-outlook"
+  else
+    radar="$(${runner[@]+"${runner[@]}"} node "$HERE/radar-outlook.check.mjs" 2>&1)"; rrc=$?
+    if [ "$rrc" -eq 124 ]; then
+      printf '%-28s TIMED OUT after %ss - counted as a failure\n' "radar-outlook" "$LIMIT"
+      total_timeout=$((total_timeout + 1)); total_fail=$((total_fail + 1))
+    elif [ "$rrc" -ne 0 ]; then
+      printf '%-28s FAILED (exit %s)\n' "radar-outlook" "$rrc"
+      printf '%s\n' "$radar" | grep -i -m 8 'FAIL' | sed 's/^/      /'
+      total_fail=$((total_fail + 1))
+    else
+      printf '%-28s %s\n' "radar-outlook" "$(printf '%s\n' "$radar" | grep 'ALL CHECKS' | tail -1)"
+      total_pass=$((total_pass + 1))
+    fi
+  fi
+else
+  echo "-------------------------------------------"
+  printf '%-28s MISSING - counted as a failure\n' "radar-outlook"
+  total_fail=$((total_fail + 1))
+fi
+
 # What this script CANNOT cover, said out loud instead of being a silent gap.
 # It reads out/lib, which is built from THIS tree (the Fixed working copy).
 # src/lib in the repo root also carries contentSecurityPolicy.test.ts, which this

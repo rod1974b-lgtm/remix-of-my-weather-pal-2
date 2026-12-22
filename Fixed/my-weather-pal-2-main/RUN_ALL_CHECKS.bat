@@ -14,9 +14,10 @@ rem    3 COMPILE src to runnable .mjs   selfcheck\build.mjs
 rem    4 STATIC i18n scan              selfcheck\scan.test.mjs
 rem    5 SECURITY validators plus CSP  security\storage-security.check.mjs
 rem    6 TYPE-CHECK the app            tsc --noEmit -p tsconfig.json
-rem    7 RENDER plus axe suite         vitest run
-rem    8 LINT report (advisory only)   eslint src --quiet
-rem    9 BUILD                         vite build
+rem    6 RADAR OUTLOOK wiring          verification\radar-outlook.check.mjs
+rem    8 RENDER plus axe suite         vitest run
+rem    9 LINT report (advisory only)   eslint src --quiet
+rem    10 BUILD                         vite build
 rem
 rem  Each stage prints PASS / FAIL / SKIP and appends a line to
 rem  verification\selfcheck\.last-run.log
@@ -74,12 +75,12 @@ echo My Weather Pal verification suite - node %NODE_VER%
 echo Project: %PROJECT%
 
 rem ============================================================
-rem [1/9] scanner self-test
+rem [1/10] scanner self-test
 rem Canary stage. If the scanner is wrong no later number means
 rem anything, so a failure here stops the run.
 rem ============================================================
 echo.
-echo [1/9] Scanner self-test - pure logic, no deps
+echo [1/10] Scanner self-test - pure logic, no deps
 node "%SELFCHECK%\selftest.mjs" > "%TEMP%\mwp-selftest.txt" 2>&1
 set "RC=!errorlevel!"
 type "%TEMP%\mwp-selftest.txt"
@@ -93,10 +94,10 @@ echo [PASS] selftest
 >> "%LOGFILE%" echo PASS  selftest
 
 rem ============================================================
-rem [2/9] compile src to runnable modules
+rem [2/10] compile src to runnable modules
 rem ============================================================
 echo.
-echo [2/9] Compiling src to runnable .mjs using the project's own tsc
+echo [2/10] Compiling src to runnable .mjs using the project's own tsc
 node "%SELFCHECK%\build.mjs" > "%TEMP%\mwp-compile.txt" 2>&1
 set "RC=!errorlevel!"
 type "%TEMP%\mwp-compile.txt"
@@ -110,7 +111,7 @@ echo [PASS] compile
 >> "%LOGFILE%" echo PASS  compile
 
 rem ============================================================
-rem [3/9] static i18n scan
+rem [3/10] static i18n scan
 rem Absolute paths are passed because the scanner has to import its compiled
 rem modules by path. scan.test.mjs now resolves the paths itself and imports
 rem them via pathToFileURL, so it works with either form and on Windows too
@@ -118,7 +119,7 @@ rem (a raw "C:/..." import specifier makes Node throw
 rem ERR_UNSUPPORTED_ESM_URL_SCHEME).
 rem ============================================================
 echo.
-echo [3/9] Static i18n scan - unguarded missing keys, radar shadowing
+echo [3/10] Static i18n scan - unguarded missing keys, radar shadowing
 node "%SELFCHECK%\scan.test.mjs" "%SRC%" "%OUT%" > "%TEMP%\mwp-scan.txt" 2>&1
 set "RC=!errorlevel!"
 type "%TEMP%\mwp-scan.txt"
@@ -145,7 +146,7 @@ rem   cannot fail is not evidence of anything.
 rem   Runs after the compile stage because it imports those modules.
 rem ============================================================
 echo.
-echo [4/9] Security validators plus CSP - storageSchema, CSP, radar host
+echo [4/10] Security validators plus CSP - storageSchema, CSP, radar host
 node "%PROJECT%verification\security\storage-security.check.mjs" > "%TEMP%\mwp-security.txt" 2>&1
 set "RC=!errorlevel!"
 type "%TEMP%\mwp-security.txt"
@@ -159,12 +160,57 @@ if not "!RC!"=="0" (
 )
 
 rem ============================================================
-rem [5/9] strict typecheck - the real gate
+rem [5/10] RADAR OUTLOOK wiring - the 6-hour rain/snow outlook
+rem   Added 2026-12-22 after a real regression. That day the 360px formatting
+rem   pass edited root's WeatherRadar and the copy was written BACK over Fixed's,
+rem   which silently deleted the outlook block, its `unit` prop and its
+rem   lib/radarOutlook imports - while src/WeatherView.tsx still passed
+rem   unit={unit}. Nine stages were green through it: tsc caught it only in the
+rem   Fixed tree, and the static i18n scan reported 0 missing keys partly
+rem   BECAUSE the outlook strings no longer had any call site. Nothing else in
+rem   the suite could see a feature being un-wired.
+rem   This stage renders the REAL component tree (WeatherView -> WeatherRadar)
+rem   in all 14 languages and asserts the outlook actually appears, plus the map
+rem   overlay geometry. Its built-in controls keep the PASS honest:
+rem     C2  same component called the old way (no `weather` prop) must show
+rem         nothing - that is this defect, demonstrated live on every run.
+rem     C3  a radar with no dictionary must be caught by the leak detector.
+rem   Measured 2026-12-22: 294 assertions, 0 leaks on the fixed tree; the same
+rem   harness against the tree as it stood at 12:24 that day reported
+rem   FAILURES: 25 and exited 1. So this stage can fail.
+rem   Optional third control, C1 (an OLDER compiled tree must not already have
+rem   the capability), needs a second compile: pass --control-out=DIR.
+rem   Runs after the compile stage because it imports those modules.
+rem ============================================================
+echo.
+echo [5/10] Radar outlook wiring - real WeatherView, 14 languages
+set "RADARCHECK=%PROJECT%verification\radar-outlook.check.mjs"
+if not exist "!RADARCHECK!" (
+  echo [FAIL] verification\radar-outlook.check.mjs is missing
+  >> "%LOGFILE%" echo FAIL  radar-outlook - harness missing
+  set "FAIL=1"
+) else (
+  node "!RADARCHECK!" > "%TEMP%\mwp-radar-outlook.txt" 2>&1
+  set "RC=!errorlevel!"
+  type "%TEMP%\mwp-radar-outlook.txt"
+  if not "!RC!"=="0" (
+    echo [FAIL] radar outlook - the 6-hour outlook is not wired, or a control failed.
+    echo        Full log: %TEMP%\mwp-radar-outlook.txt
+    >> "%LOGFILE%" echo FAIL  radar-outlook
+    set "FAIL=1"
+  ) else (
+    echo [PASS] radar outlook wiring
+    >> "%LOGFILE%" echo PASS  radar-outlook
+  )
+)
+
+rem ============================================================
+rem [6/10] strict typecheck - the real gate
 rem Errors are printed. The previous version sent them to nul, so
 rem a failure gave you the word FAIL and nothing else.
 rem ============================================================
 echo.
-echo [5/9] Type-check - tsc --noEmit against tsconfig.json
+echo [6/10] Type-check - tsc --noEmit against tsconfig.json
 set "HAVE_TSC=0"
 if exist "%PROJECT%node_modules\typescript\bin\tsc" set "HAVE_TSC=1"
 if "!HAVE_TSC!"=="0" (
@@ -187,13 +233,13 @@ if "!HAVE_TSC!"=="0" (
 )
 
 rem ============================================================
-rem [6/9] render plus axe suite
+rem [7/10] render plus axe suite
 rem The filter passed to vitest is the bare name render.test.ts, deliberately
 rem not a full path: vitest reads positional filters as regular expressions, and
 rem a Windows path full of backslashes is not a usable one there.
 rem ============================================================
 echo.
-echo [6/9] Render plus axe suite - vitest run, this can take a minute
+echo [7/10] Render plus axe suite - vitest run, this can take a minute
 set "HAVE_VITEST=1"
 if not exist "%SELFCHECK%\render.test.ts" (
   echo [FAIL] render.test.ts is missing
@@ -221,14 +267,14 @@ if "!HAVE_VITEST!"=="0" (
 )
 
 rem ============================================================
-rem [7/9] lint report - advisory
+rem [8/10] lint report - advisory
 rem The previous version passed --no-warn, which eslint 9 rejects
 rem outright with "Invalid option '--warn'", so this stage printed
 rem a usage error instead of any lint result. eslint 9 already
 rem reports warnings; --quiet keeps errors only.
 rem ============================================================
 echo.
-echo [7/9] Lint report - advisory only
+echo [8/10] Lint report - advisory only
 set "HAVE_ESLINT=0"
 if exist "%PROJECT%node_modules\eslint\bin\eslint.js" set "HAVE_ESLINT=1"
 if "!HAVE_ESLINT!"=="0" (
@@ -248,10 +294,10 @@ if "!HAVE_ESLINT!"=="0" (
 )
 
 rem ============================================================
-rem [8/9] build - the "it actually builds" gate
+rem [9/10] build - the "it actually builds" gate
 rem ============================================================
 echo.
-echo [8/9] Build - vite build
+echo [9/10] Build - vite build
 set "HAVE_VITE=0"
 if exist "%PROJECT%node_modules\vite\bin\vite.js" set "HAVE_VITE=1"
 if "!HAVE_VITE!"=="0" (
@@ -273,12 +319,12 @@ if "!HAVE_VITE!"=="0" (
 )
 
 rem ============================================================
-rem [9/9] summary
+rem [10/10] summary
 rem ============================================================
 :report
 echo.
 echo ============================================================
-echo  SUMMARY  [9/9]
+echo  SUMMARY  [10/10]
 echo ============================================================
 type "%LOGFILE%"
 echo.

@@ -1,18 +1,31 @@
 // src/hooks/useAiGalleryModal.ts
-// Custom hook to extract logic from AiGalleryModal component
-import { useState, useEffect, useRef, useCallback } from "react";
+//
+// The modal host's state: which city/condition the gallery is showing, which tab is
+// open, and where focus lands when the dialog opens.
+//
+// ITEM 5 (2026-12-21): the five gallery hooks (slots / actions / ad bonus / AI /
+// photo upload) are no longer composed here. They live in the ONE gallery body,
+// src/components/GallerySurface.tsx, which both this modal and routes/gallery.tsx
+// render. Composing them here meant the modal and the page each built the gallery's
+// behaviour separately, and the page's version was the incomplete one (no AI Studio,
+// no ad-unlocked slots, hardcoded weather code, its own slot maths).
+//
+// WHAT REMAINS HERE
+//   · activeCity / activeCountry / activeCode / activeDesc — resolved from the many
+//     spellings callers use (currentPlace | cityName | currentCity | city), because
+//     WeatherView hands a Place, older call sites handed loose strings.
+//   · activeLat / activeLon — deliberately `number | undefined`, never defaulted to
+//     0,0. 0,0 is the Gulf of Guinea and a Commons geosearch there returns
+//     photographs of somewhere else. These are what enable the Landmarks tab's
+//     "Real Photos" view, and an audit round found them declared-but-not-forwarded.
+//   · activeTab + closeButtonRef — dialog state.
+//   · onDeactivate → onClose — kept as the FocusTrap contract.
+
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { getLocalizedCity, getLocalizedCountry } from "@/lib/placeLocalization";
 import { useProStatus } from "@/lib/proStatus";
 import type { Place } from "@/lib/weather";
-
-import {
-  useGallerySlots,
-  useGalleryActions,
-  useGalleryAdBonus,
-  useGalleryAI,
-  useGalleryPhotoUpload,
-} from "../components/gallery-hooks";
+import type { GalleryTab } from "@/lib/gallerySession";
 
 export interface UseAiGalleryModalOptions {
   isOpen: boolean;
@@ -36,12 +49,16 @@ export interface UseAiGalleryModalOptions {
         humidity?: number | null;
       }
     | undefined;
-  onApplyBackground?: ((url: string) => void) | undefined;
-  onOpenPaymentModal: () => void;
+  /**
+   * Host opener for the Slots-tab upsell; forwarded to GallerySurface verbatim.
+   * Typed `() => void` because that is what every host actually passes
+   * (WeatherView: `() => setIsPaymentOpen(true)`). The old signature said
+   * `(url: string) => void` for a callback that never received a url.
+   */
+  onOpenPaymentModal?: (() => void) | undefined;
 }
 
 export interface UseAiGalleryModalReturn {
-  // Computed values
   activeCity: string;
   activeCountry: string;
   activeCode: number;
@@ -50,26 +67,9 @@ export interface UseAiGalleryModalReturn {
   activeLat: number | undefined;
   activeLon: number | undefined;
 
-  // State
-  activeTab: "city" | "slots" | "studio";
-  setActiveTab: React.Dispatch<React.SetStateAction<"city" | "slots" | "studio">>;
-  toastMessage: string | null;
-  setToastMessage: React.Dispatch<React.SetStateAction<string | null>>;
-  isPaymentOpen: boolean;
-  setIsPaymentOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  targetSlotIndex: number;
-  setTargetSlotIndex: React.Dispatch<React.SetStateAction<number>>;
+  activeTab: GalleryTab;
+  setActiveTab: React.Dispatch<React.SetStateAction<GalleryTab>>;
   closeButtonRef: React.RefObject<HTMLButtonElement | null>;
-
-  // Hook returns
-  gallerySlots: ReturnType<typeof useGallerySlots>;
-  galleryActions: ReturnType<typeof useGalleryActions>;
-  galleryAdBonus: ReturnType<typeof useGalleryAdBonus>;
-  galleryAI: ReturnType<typeof useGalleryAI>;
-  galleryPhotoUpload: ReturnType<typeof useGalleryPhotoUpload>;
-
-  // Toast function
-  showToast: (msg: string) => void;
 }
 
 export function useAiGalleryModal({
@@ -85,10 +85,10 @@ export function useAiGalleryModal({
   currentWeatherCode,
   weatherDesc,
   currentWeather,
-  onApplyBackground,
-  onOpenPaymentModal,
 }: UseAiGalleryModalOptions): UseAiGalleryModalReturn {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  // Re-render this host when a supporter tier lands, so a gallery opened from the
+  // forecast reflects the new entitlements when it re-mounts its tabs.
   useProStatus();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -102,51 +102,15 @@ export function useAiGalleryModal({
   const activeLat = Number.isFinite(currentPlace?.lat) ? currentPlace?.lat : undefined;
   const activeLon = Number.isFinite(currentPlace?.lon) ? currentPlace?.lon : undefined;
 
-  const [activeTab, setActiveTab] = useState<"city" | "slots" | "studio">("city");
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
-  const [targetSlotIndex, setTargetSlotIndex] = useState(0);
+  const [activeTab, setActiveTab] = useState<GalleryTab>("city");
 
-  // Focus close button on open
+  // Focus the close button on open. Kept (not moved to FocusTrap's initialFocus
+  // only) because the harness asserts the ✕ is the element a keyboard user starts on.
   useEffect(() => {
     if (isOpen) {
       closeButtonRef.current?.focus({ preventScroll: true });
     }
   }, [isOpen]);
-
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  }, []);
-
-  // Compose hooks
-  const gallerySlots = useGallerySlots(isOpen);
-  const galleryActions = useGalleryActions({
-    activeCity,
-    activeCountry,
-    savedArtworks: gallerySlots.savedArtworks,
-    setSavedArtworks: gallerySlots.setSavedArtworks,
-    ...(onApplyBackground ? { onApplyBackground } : {}),
-    showToast,
-  });
-  const galleryAdBonus = useGalleryAdBonus({
-    showToast,
-    getUserSlotLimits: gallerySlots.getUserSlotLimits,
-    setSlotLimits: gallerySlots.setSlotLimits,
-  });
-  const galleryAI = useGalleryAI({
-    activeCity,
-    activeDesc,
-    targetSlotIndex,
-    showToast,
-    handleSaveToSlot: galleryActions.handleSaveToSlot,
-    applySelectedWallpaper: galleryActions.applySelectedWallpaper,
-  });
-  const galleryPhotoUpload = useGalleryPhotoUpload({
-    targetSlotIndex,
-    handleSaveToSlot: galleryActions.handleSaveToSlot,
-    applySelectedWallpaper: galleryActions.applySelectedWallpaper,
-  });
 
   return {
     activeCity,
@@ -157,18 +121,6 @@ export function useAiGalleryModal({
     activeLon,
     activeTab,
     setActiveTab,
-    toastMessage,
-    setToastMessage,
-    isPaymentOpen,
-    setIsPaymentOpen,
-    targetSlotIndex,
-    setTargetSlotIndex,
     closeButtonRef,
-    gallerySlots,
-    galleryActions,
-    galleryAdBonus,
-    galleryAI,
-    galleryPhotoUpload,
-    showToast,
   };
 }

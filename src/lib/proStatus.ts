@@ -4,6 +4,7 @@ import {
   getGrantedSlotCount,
   getGrantedTierId,
   getTierById,
+  hasReceiptForTier,
   parseUntilValue,
 } from "./monetization";
 
@@ -85,7 +86,12 @@ export function readProPackage(): ProPackageStatus {
     const proAdFreeRaw = localStorage.getItem("weather:pro_adfree");
     const proUntil = localStorage.getItem("weather:pro_until");
     const adFreeRaw = localStorage.getItem("weather:adfree");
-    const proLifetime = localStorage.getItem("weather:pro_lifetime") === "true";
+    // 2026-12-21 (item 6): the lifetime flag is a benefit of a Party Pack grant,
+    // not of the raw key - a hand-written `weather:pro_lifetime = "true"` with no
+    // ledger entry no longer stands on its own.
+    const proLifetime =
+      localStorage.getItem("weather:pro_lifetime") === "true" &&
+      hasReceiptForTier("party_pack_root_beer_tier");
 
     // P2 fix: `weather:pro_until` is written in two formats by two different
     // code paths - epoch milliseconds by unlockTierDirectly(), an ISO calendar
@@ -98,7 +104,14 @@ export function readProPackage(): ProPackageStatus {
     // Ad-free starts from the stored flag and is then DECIDED by the expiry when
     // one exists. It used to be: flag true -> ad-free forever, because the tier
     // rules below re-set adFree = true regardless of the date.
-    let adFree = expiryActive || (adFreeRaw === "true" && !hasExpiry);
+    //
+    // 2026-12-21 (item 6): ad-free is a benefit of a Medium-or-higher grant, not
+    // of the raw flags. A hand-written `weather:adfree = "true"` /
+    // `weather:pro_until` pair - or a Small receipt, which is ad-supported by
+    // design - must not switch ads off on its own. The gate only READS the
+    // ledger; the revoke pass below clears an expired grant's flags as before.
+    const adFreeBacked = hasReceiptForTier("medium_root_beer_tier");
+    let adFree = (expiryActive || (adFreeRaw === "true" && !hasExpiry)) && adFreeBacked;
     if (adFreeRaw === "true" && hasExpiry && !expiryActive) {
       // The period has run out but the flag is still set: revoke it in storage so
       // monetization.isAdFreeActive() and this reader cannot disagree.
@@ -221,10 +234,12 @@ export function useProStatus() {
     };
 
     window.addEventListener("weather:pro-unlocked", handleUnlock);
+    window.addEventListener("weather:pro-revoked", handleUnlock);
     window.addEventListener("storage", handleUnlock);
 
     return () => {
       window.removeEventListener("weather:pro-unlocked", handleUnlock);
+      window.removeEventListener("weather:pro-revoked", handleUnlock);
       window.removeEventListener("storage", handleUnlock);
     };
   }, [refresh]);

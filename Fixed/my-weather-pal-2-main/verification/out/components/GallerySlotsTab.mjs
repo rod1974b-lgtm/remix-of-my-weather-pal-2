@@ -26,7 +26,7 @@ export function GallerySlotsTab({ slotLimits, savedArtworks, targetSlotIndex, se
     // interpolating a live count into an aria-label makes a screen reader announce
     // "Your Slots (0)" and re-read it on every save, which is noise, not information.
     _jsxs("div", { className: "space-y-4", role: "list", "aria-label": t("tab_your_slots", "Your Slots"), children: [_jsxs("div", { className: "flex items-center justify-between p-3 rounded-2xl bg-white/10", children: [_jsxs("div", { children: [_jsx("h4", { className: "text-xs font-bold", children: t("your_slots", "Your Slots ({{count}})", { count: savedArtworks.length }) }), _jsx("p", { className: "text-[11px] text-white/60", children: slotLimits.isUnlimited
-                                    ? t("unlimited_slots_desc", "Unlimited Party Pack Slots")
+                                    ? `${savedArtworks.length} / ∞ ${t("slots_used", "Slots Used")} — ${t("unlimited_slots_desc", "Unlimited Slots")}`
                                     : `${savedArtworks.length} / ${slotLimits.totalAllowed} ${t("slots_used", "Slots Used")}` })] }), !slotLimits.isUnlimited && (_jsxs("button", { type: "button", onClick: () => {
                             if (onOpenPaymentModal)
                                 onOpenPaymentModal();

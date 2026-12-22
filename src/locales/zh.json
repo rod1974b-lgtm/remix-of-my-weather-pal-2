@@ -644,5 +644,18 @@
   "outfit_chip_thick_scarf": "加厚围巾",
   "outfit_chip_mittens": "连指手套",
   "outfit_chip_insulated_boots": "保暖靴",
-  "outfit_chip_face_mask": "面罩"
+  "outfit_chip_face_mask": "面罩",
+  "wallpaper_preview_label": "壁纸预览",
+  "btn_remove_wallpaper": "移除",
+  "wallpaper_full_screen": "全屏",
+  "wallpaper_preview_compact": "紧凑",
+  "wallpaper_preview_tall": "高",
+  "wallpaper_preview_full": "全屏",
+  "wallpaper_hidden_by_sky": "你的天空主题选择正覆盖着壁纸。把它设为自动，即可全屏显示壁纸。",
+  "gallery_condition_preview": "晴朗天气预览",
+  "dnd_day": "白天",
+  "dnd_night": "夜间",
+  "dnd_up_to": "最高 {{temp}}°",
+  "dnd_down_to": "最低 {{temp}}°",
+  "dnd_rain": "预计降雨 {{amount}} {{unit}}"
 }

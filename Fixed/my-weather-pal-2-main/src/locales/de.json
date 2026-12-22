@@ -644,5 +644,18 @@
   "outfit_chip_thick_scarf": "Dicker Schal",
   "outfit_chip_mittens": "Fäustlinge",
   "outfit_chip_insulated_boots": "Isolierte Stiefel",
-  "outfit_chip_face_mask": "Balaklava"
+  "outfit_chip_face_mask": "Balaklava",
+  "wallpaper_preview_label": "Hintergrund-Vorschau",
+  "btn_remove_wallpaper": "Entfernen",
+  "wallpaper_full_screen": "Vollbild",
+  "wallpaper_preview_compact": "Kompakt",
+  "wallpaper_preview_tall": "Hoch",
+  "wallpaper_preview_full": "Vollbild",
+  "wallpaper_hidden_by_sky": "Dein Himmelsthema überdeckt das Hintergrundbild. Stelle es auf Automatisch, um es im Vollbild zu sehen.",
+  "gallery_condition_preview": "Vorschau: Klarer Himmel",
+  "dnd_day": "Tag",
+  "dnd_night": "Nacht",
+  "dnd_up_to": "max. {{temp}}°",
+  "dnd_down_to": "min. {{temp}}°",
+  "dnd_rain": "{{amount}} {{unit}} Regen erwartet"
 }

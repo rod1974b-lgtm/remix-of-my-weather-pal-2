@@ -254,6 +254,63 @@
     background-color: #0f172a;
     pointer-events: none;
   }
+
+  /* ==========================================================================
+   * Item 4 (2026-12-21) — the wallpaper preview strip's height.
+   *
+   * These used to be Tailwind utilities written inline in
+   * src/components/WeatherWallpaper.tsx: SIZE_CONFIG gave the artwork row
+   * `h-24 sm:h-28` / `h-36 sm:h-40` / `h-48 sm:h-56`, i.e. 96 / 144 / 192 px
+   * fixed. On a phone that is a band across a ~740 px screen, which is why an
+   * applied wallpaper looked like "a bounded card" even though .app-wallpaper
+   * above had always painted the whole viewport behind it.
+   *
+   * Now viewport-relative, and written here rather than as arbitrary Tailwind
+   * values for two reasons:
+   *   1. Progressive enhancement. Each size declares `vh` first and `dvh`
+   *      second. A browser that does not understand `dvh` keeps the `vh` line;
+   *      one that does replaces it. An arbitrary utility like h-[52dvh] emits
+   *      ONE declaration, so on an older engine the whole height is dropped and
+   *      the strip collapses to the image's intrinsic height. Same pattern as
+   *      .app-wallpaper replacing background-attachment.
+   *   2. `dvh` is the dynamic viewport: on a phone, `vh` measures the screen
+   *      including the area under a translucent browser toolbar, so "full" with
+   *      vh is not actually full and puts the strip's own controls under the
+   *      toolbar. Tailwind v4 knows dvh (h-full/dvh maps to 100dvh) but these
+   *      are calc() heights, which is the other reason they live in CSS.
+   *
+   * 7rem off "full" ≈ the sticky header (py-3 + text) plus room for the strip's
+   * caption, so choosing "full" still leaves the Size/Save/Remove row reachable
+   * without scrolling the artwork away.
+   * ========================================================================== */
+  .wp-preview-compact {
+    height: 28vh;
+    height: 28dvh;
+  }
+
+  .wp-preview-tall {
+    height: 52vh;
+    height: 52dvh;
+  }
+
+  /* Just over half the screen on a phone, a little less on a tall desktop
+   * window, where 52% of 1200px would push the forecast below the fold. */
+  @media (min-width: 640px) {
+    .wp-preview-compact {
+      height: 24vh;
+      height: 24dvh;
+    }
+
+    .wp-preview-tall {
+      height: 46vh;
+      height: 46dvh;
+    }
+  }
+
+  .wp-preview-full {
+    height: calc(100vh - 7rem);
+    height: calc(100dvh - 7rem);
+  }
 }
 
 @layer base {
@@ -350,6 +407,25 @@
   }
   100% {
     transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ============================================================================
+ * ITEM 9 (2026-12-22) — Tailwind's `scrollbar-none` only emits
+ * `scrollbar-width: none` (Firefox). It does NOT hide the scrollbar in
+ * WebKit/Blink (Chrome, Safari, Edge). Those need `::-webkit-scrollbar {
+ * display: none }`. The project uses `scrollbar-none` on HourlyForecastStrip
+ * and GuideTopicTabs; without the WebKit rule those surfaces show a visible
+ * scrollbar on phones, which is the defect this rule fixes.
+ * Defined here so it exists in the compiled CSS without depending on a
+ * Tailwind plugin that may not be present in the build. */
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE 10+ */
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge, newer Opera */
   }
 }
 

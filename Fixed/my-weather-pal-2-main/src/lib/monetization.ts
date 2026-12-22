@@ -280,17 +280,22 @@ export function slotsForTierId(tierId: string | null | undefined): number | "Unl
 }
 
 /**
- * Which tier this device actually holds, resolved to a real tier id.
+ * THE UNGATED read of the raw pro keys, resolved to a real tier id.
  *
  * Reads, in order: the id written at grant time, the tier NAME (so installs that
  * predate `weather:pro_tier_id` still resolve - "Small Root Beer" matches
  * `small_root_beer_tier`), then the per-tier `weather:monetization:*` flags.
  *
+ * Private on purpose: this is the pre-gate answer - what the keys CLAIM. The
+ * public reader (getGrantedTierId) applies the receipt gate on top of it, and
+ * the downgrade pass (revokeUnsupportedProState) reads through it so the two
+ * never loop into each other.
+ *
  * The old reader accepted a tier name as proof of entitlement without ever
  * resolving it. Now a name that does not match a real tier resolves to null, which
  * is what makes "any string containing 'large' gets 10 slots" impossible.
  */
-export function getGrantedTierId(): string | null {
+function readStoredTierId(): string | null {
   if (typeof window === "undefined") return null;
   try {
     const storedId = localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID);
@@ -298,8 +303,134 @@ export function getGrantedTierId(): string | null {
     if (byId) return byId;
     const byName = resolveTierId(localStorage.getItem(STORAGE_KEYS.PRO_TIER));
     if (byName) return byName;
-    return getPaidTier();
+    // Per-tier `weather:monetization:*` flags, newest tier first. Inlined here
+    // (not delegated to the GATED getPaidTier) so the raw claim is readable even
+    // when the ledger does not support it - that is exactly the case the
+    // downgrade pass must see in order to act.
+    for (let i = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1; i >= 0; i--) {
+      const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[i]!;
+      if (localStorage.getItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${tier.id}`) === "true") {
+        return tier.id;
+      }
+    }
+    return null;
   } catch {
+    return null;
+  }
+}
+
+/**
+ * Which tier this device actually holds, resolved to a real tier id.
+ *
+ * 2026-12-21 (item 6, "free without paying"): the raw keys only ANSWER WHAT
+ * THE DEVICE CLAIMS - entitlement comes from the receipt ledger. A stored tier
+ * with no ledger entry (or only lower ones) reads as "no tier": the reader
+ * gate makes that so here, and the verification pass
+ * (revokeUnsupportedProState, run at app start) downgrades the stored keys
+ * themselves. The ledger and the thank-you backgrounds are never touched by
+ * either - a receipt for ANY real tier is kept even when the keys of the
+ * tier it belongs to are revoked.
+ */
+export function getGrantedTierId(): string | null {
+  const stored = readStoredTierId();
+  if (!stored) return null;
+  if (!receiptSupportsTier(stored)) return null;
+  return stored;
+}
+
+/**
+ * The 2026-12-21 receipt gate (item 6, "free without paying").
+ *
+ * Every grant path (unlockTierDirectly - which the URL return, the modal's
+ * "I Contributed" button and the promo redemption all funnel through) writes a
+ * receipt to the local ledger. The READERS of the pro keys, however, trusted
+ * whatever a raw `localStorage.setItem` put in `weather:pro_tier`,
+ * `weather:pro_tier_id`, the per-tier flags, the ad-free flags or
+ * `weather:pro_lifetime`: a hand-written key granted the full entitlement
+ * with no receipt anywhere. The URL bypass and the promo ledger are closed;
+ * this closes the last side of the loop - the raw keys.
+ *
+ * A stored tier is honoured only when the receipt ledger supports it: a
+ * receipt supports a tier when it is for that tier or a strictly HIGHER one.
+ * The ledger keeps the most recent grants first, so a Medium receipt that
+ * followed a Party Pack grant means the lifetime entitlement is spent, and
+ * the stored keys of the lower tier must not keep it alive.
+ *
+ * The gate only READS the ledger. It never removes receipts, so a supporter
+ * who has both a receipt and the keys keeps the grant; a raw key write
+ * cannot invent entitlement out of nothing. The rank table is the single
+ * source of the tier order the gate and the readers agree on.
+ */
+export const PRO_TIER_RANK: Record<string, number> = {
+  small_root_beer_tier: 1,
+  medium_root_beer_tier: 2,
+  large_root_beer_tier: 3,
+  party_pack_root_beer_tier: 4,
+};
+
+/**
+ * Does the receipt ledger support this tier (a receipt for it or a higher one)?
+ * `receipts` defaults to the live ledger; callers that already hold a parsed
+ * list can pass it to avoid a second read.
+ */
+export function receiptSupportsTier(
+  tierId: string | null | undefined,
+  receipts: DonationReceipt[] = getDonationReceipts(),
+): boolean {
+  const required = tierId ? PRO_TIER_RANK[tierId] : undefined;
+  if (required === undefined) return false;
+  return receipts.some((r) => (PRO_TIER_RANK[r.tierId] ?? 0) >= required);
+}
+
+/** Cheap predicate: does ANY receipt exist that supports this tier? */
+export function hasReceiptForTier(tierId: string | null | undefined): boolean {
+  return receiptSupportsTier(tierId);
+}
+
+/**
+ * THE downgrade. A pro state with no matching ledger entry is free: every raw
+ * grant key is cleared (tier name + id, the per-tier flags, the ad-free
+ * booleans, the expiry, the lifetime flag, the decorative slots string), the
+ * receipt ledger itself is left untouched - a receipt that exists for some
+ * tier still stands, and the thank-you backgrounds are preserved - and one
+ * event is dispatched so the already-mounted readers refresh instead of
+ * showing the grant until the next page load.
+ *
+ * Returns the tier that was revoked, or null when there was nothing to revoke
+ * (which is the state a raw key write in a clean profile leaves behind).
+ */
+export function revokeUnsupportedProState(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    // The RAW claim, not the gated answer: getGrantedTierId() returns null exactly
+    // when the claim is unsupported, which would make this pass a no-op.
+    const stored = readStoredTierId();
+    if (!stored || receiptSupportsTier(stored)) return null;
+
+    const keys = [
+      STORAGE_KEYS.PRO_TIER,
+      STORAGE_KEYS.PRO_TIER_ID,
+      STORAGE_KEYS.PRO_SLOTS,
+      STORAGE_KEYS.PRO_ADFREE,
+      STORAGE_KEYS.ADFREE,
+      STORAGE_KEYS.PRO_UNTIL,
+      "weather:pro_lifetime",
+      "weather:pro_plan",
+    ];
+    for (const tier of ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE) {
+      keys.push(`${STORAGE_KEYS.MONETIZATION_PREFIX}${tier.id}`);
+    }
+    for (const key of keys) {
+      localStorage.removeItem(key);
+    }
+    window.dispatchEvent(
+      new CustomEvent("weather:pro-revoked", {
+        detail: { tierId: stored, at: Date.now() },
+      }),
+    );
+    return stored;
+  } catch (err) {
+    logError("monetization:revokeUnsupportedProState", err);
     return null;
   }
 }
@@ -548,16 +679,25 @@ export const getAllUnlockedThankYouBackgrounds = (): string[] => {
   }
 };
 
+/**
+ * Which tier the raw keys claim to be paid. GATED by the 2026-12-21 receipt
+ * check: a `weather:pro_tier_id` / per-tier `weather:monetization:*` claim with
+ * no matching ledger entry is answered as "no tier", so it cannot feed a
+ * slot count or an entitlement. (The ungated claim is still reachable through
+ * readStoredTierId(), which the downgrade pass and the support tooling use.)
+ */
 export const getPaidTier = (): string | null => {
   if (typeof window === "undefined") return null;
   try {
     const directTier = localStorage.getItem(STORAGE_KEYS.PRO_TIER_ID);
-    if (directTier && isValidTierId(directTier)) return directTier;
+    if (directTier && isValidTierId(directTier)) {
+      return receiptSupportsTier(directTier) ? directTier : null;
+    }
 
     for (let i = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.length - 1; i >= 0; i--) {
       const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE[i]!;
       if (localStorage.getItem(`${STORAGE_KEYS.MONETIZATION_PREFIX}${tier.id}`) === "true") {
-        return tier.id;
+        return receiptSupportsTier(tier.id) ? tier.id : null;
       }
     }
     return null;
@@ -631,6 +771,14 @@ export const getPaidTierExpiry = (): number | null => {
 export const isAdFreeActive = (): boolean => {
   if (typeof window === "undefined") return false;
   try {
+    // 2026-12-21 (item 6): ad-free is a benefit of a real tier grant, not of the
+    // raw flags. A `weather:adfree` / `weather:pro_until` pair with no ledger
+    // entry - or only a Small one, which is ad-supported - must not turn ads off
+    // for free. The gate only READS the ledger; it revokes nothing here (the
+    // expiry branch below still clears an EXPIRED grant's flags as before).
+    const adFreeBacked = getDonationReceipts().some((r) => (PRO_TIER_RANK[r.tierId] ?? 0) >= 2);
+    if (!adFreeBacked) return false;
+
     const expiry = getPaidTierExpiry();
 
     if (expiry !== null) {

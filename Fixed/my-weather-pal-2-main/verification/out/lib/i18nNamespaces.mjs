@@ -188,6 +188,7 @@ export const NAMESPACE_KEY_MAP = {
         "compare_cities",
         "hide_comparison",
         "gallery_title",
+        "gallery_condition_preview",
         "gallery_filter_all",
         "toast_copy_prompt_success",
         "toast_copy_prompt_fail",
@@ -318,6 +319,17 @@ export const NAMESPACE_KEY_MAP = {
         // A new key here moves gallery's count, so i18n.test.ts EXPECTED_KEY_COUNTS
         // and EXPECTED_TOTAL_KEYS were bumped in the same commit.
         "tag_atmospheric",
+        // Item 4 (2026-12-21): the wallpaper strip's own labels, filed here next to
+        // wallpaper_controls_aria / size_label / active_wallpaper / save_wallpaper so all
+        // of the wallpaper UI lives in one namespace. Adding them moved gallery 161 -> 168
+        // and the total 1,184 -> 1,191, which is what i18n.test.ts snapshots.
+        "wallpaper_preview_label",
+        "btn_remove_wallpaper",
+        "wallpaper_full_screen",
+        "wallpaper_preview_compact",
+        "wallpaper_preview_tall",
+        "wallpaper_preview_full",
+        "wallpaper_hidden_by_sky",
         "landmark_style_real",
         "real_photos_loading",
         "real_photos_empty",

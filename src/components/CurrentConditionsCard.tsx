@@ -89,15 +89,20 @@ export function CurrentConditionsCard({
     >
       {/* Row 1 — city, favourite, icon, temperature, condition */}
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h1 className={cn("text-2xl font-bold tracking-tight truncate", theme.text)}>
+            <h1
+              className={cn(
+                "text-2xl font-bold tracking-tight truncate max-w-[150px] sm:max-w-none",
+                theme.text,
+              )}
+            >
               {place.name}
             </h1>
             <button
               type="button"
               onClick={onToggleFavorite}
-              className="touch-tiny text-lg hover:scale-125 transition-transform active:scale-95 cursor-pointer"
+              className="touch-tiny text-lg hover:scale-125 transition-transform active:scale-95 cursor-pointer shrink-0"
               aria-label={
                 isFavorite ? t("unfavorite", "Remove favorite") : t("favorite", "Add favorite")
               }
@@ -105,7 +110,11 @@ export function CurrentConditionsCard({
               {isFavorite ? "⭐" : "☆"}
             </button>
           </div>
-          {place.country ? <p className={cn("text-xs", theme.muted)}>{place.country}</p> : null}
+          {place.country ? (
+            <p className={cn("text-xs truncate max-w-[150px] sm:max-w-none", theme.muted)}>
+              {place.country}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-3 shrink-0">

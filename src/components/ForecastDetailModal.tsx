@@ -27,8 +27,13 @@ export interface DailyDetailItem {
   sunrise?: string | undefined;
   sunset?: string | undefined;
   uvMax?: number | undefined;
+  /** Daily rain total in the active unit (mm / inches). Absent when dry. */
   rainSum?: number | undefined;
   windMax?: number | undefined;
+  /** Representative daytime WMO code; absent when the hourly data had no day hour. */
+  codeDay?: number | undefined;
+  /** Representative night WMO code; absent when the hourly data had no night hour. */
+  codeNight?: number | undefined;
 }
 
 export interface ForecastDetailModalProps {
@@ -135,6 +140,8 @@ export function ForecastDetailModal({
         if (typeof extra.uvMax === "number") item.uvMax = extra.uvMax;
         if (typeof extra.rainSum === "number") item.rainSum = extra.rainSum;
         if (typeof extra.windMax === "number") item.windMax = extra.windMax;
+        if (typeof extra.codeDay === "number") item.codeDay = extra.codeDay;
+        if (typeof extra.codeNight === "number") item.codeNight = extra.codeNight;
         return item;
       });
     }
@@ -197,6 +204,12 @@ export function ForecastDetailModal({
       })();
 
   const tempUnit = unit === "imperial" ? "°F" : "°C";
+  // Rain totals arrive in the requested unit; a short number + unit reads better
+  // than a bare value ("12mm rain expected", "0.4in rain expected"). Whole
+  // numbers when >= 10, one decimal below, mirroring the 7-day card.
+  const rainUnit = unit === "imperial" ? "in" : "mm";
+  const fmtRainAmt = (v: number) =>
+    v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
 
   return (
     <div
@@ -296,6 +309,57 @@ export function ForecastDetailModal({
               />
             </div>
           </div>
+
+          {/* Day / Night summary (daily mode only). Reads the hourly `is_day`
+              split that weather.ts derives into `codeDay` / `codeNight`. Either
+              can be absent when the hourly window had no hours of that period,
+              so each falls back to the day's overall `code` - never 0, which
+              would print "Clear Sky" for a rainy night. `rainSum` is in the
+              active unit and only shown when it is a positive amount. */}
+          {!isHourly && currentDaily && (
+            <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+              {(() => {
+                const dayCode = currentDaily.codeDay ?? currentDaily.code;
+                const nightCode = currentDaily.codeNight ?? currentDaily.code;
+                const dayCond = getConditionLabel
+                  ? getConditionLabel(dayCode)
+                  : describe(dayCode, t).label;
+                const nightCond = getConditionLabel
+                  ? getConditionLabel(nightCode)
+                  : describe(nightCode, t).label;
+                const maxT = Math.round(currentDaily.max);
+                const minT = Math.round(currentDaily.min);
+                const rain =
+                  typeof currentDaily.rainSum === "number" && currentDaily.rainSum > 0
+                    ? currentDaily.rainSum
+                    : null;
+                return (
+                  <>
+                    <span className="font-semibold text-foreground">{t("dnd_day", "Day")}</span>{" "}
+                    {dayCond}
+                    {t("dnd_up_to", "up to {{temp}}°", { temp: maxT })}
+                    {" · "}
+                    <span className="font-semibold text-foreground">
+                      {t("dnd_night", "Night")}
+                    </span>{" "}
+                    {nightCond}
+                    {t("dnd_down_to", "down to {{temp}}°", { temp: minT })}
+                    {rain !== null && (
+                      <>
+                        {" · "}
+                        <span className="text-foreground">
+                          {t("dnd_rain", "{{amount}} {{unit}} rain expected", {
+                            amount: fmtRainAmt(rain),
+                            unit: rainUnit,
+                          })}
+                        </span>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
+            </p>
+          )}
 
           {/* Detailed Metrics Grid */}
           <div className="grid grid-cols-2 gap-2 text-xs">

@@ -4,7 +4,7 @@ import { readProPackage } from "@/lib/proStatus";
 import { getActiveAdSlotGrants } from "@/lib/monetization";
 import { getSavedArtworks, saveSavedArtworks } from "@/lib/wallpaperStorage";
 import type { SavedItem } from "@/lib/wallpaperStorage";
-import type { UserSlotLimits } from "@/components/AiGalleryModal";
+import type { UserSlotLimits } from "./galleryTypes";
 
 export function useGallerySlots(isOpen: boolean) {
   // Defined first: the useState initialiser below calls it.
@@ -60,11 +60,16 @@ export function useGallerySlots(isOpen: boolean) {
       getSavedArtworks().then((items) => setSavedArtworks(items || []));
     };
     // "weather:ad-slot-bonus" is dispatched by grantAdSlotBonus() when one slot's
-    // ad completes; "weather:pro-unlocked" when a tier lands.
+    // ad completes; "weather:pro-unlocked" when a tier lands; and
+    // "weather:pro-revoked" when the item-6 verification pass downgrades a grant
+    // that has no receipt in the ledger - the grid must drop back to the free
+    // slots then, not keep the paid tiles.
     window.addEventListener("weather:pro-unlocked", handleUnlock);
+    window.addEventListener("weather:pro-revoked", handleUnlock);
     window.addEventListener("weather:ad-slot-bonus", handleUnlock);
     return () => {
       window.removeEventListener("weather:pro-unlocked", handleUnlock);
+      window.removeEventListener("weather:pro-revoked", handleUnlock);
       window.removeEventListener("weather:ad-slot-bonus", handleUnlock);
     };
   }, [isOpen, getUserSlotLimits]);

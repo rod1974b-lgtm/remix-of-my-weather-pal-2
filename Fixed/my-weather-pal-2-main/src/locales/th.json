@@ -649,5 +649,18 @@
   "adfree_status_title": "สถานะไร้โฆษณา",
   "art_gallery_meta_title": "แกลเลอรีภาพสีน้ำ | My Weather Pal",
   "art_gallery_meta_desc": "สำรวจแนวศิลปะน้ำที่คัดสรรแลนด์มาร์ก กราฟิกบรรยากาศ และศิลปะ AI ที่สร้างขึ้นเอง. สำรวจภาพวาดสีน้ำ AI ที่สร้างขึ้นสำหรับเมืองต่างๆ รอบโลก",
-  "tag_atmospheric": "บรรยากาศ"
+  "tag_atmospheric": "บรรยากาศ",
+  "wallpaper_preview_label": "ตัวอย่างภาพพื้นหลัง",
+  "btn_remove_wallpaper": "นำออก",
+  "wallpaper_full_screen": "เต็มจอ",
+  "wallpaper_preview_compact": "กระชับ",
+  "wallpaper_preview_tall": "สูง",
+  "wallpaper_preview_full": "เต็มจอ",
+  "wallpaper_hidden_by_sky": "ธีมท้องฟ้าที่คุณเลือกกำลังบังภาพพื้นหลังไว้ ตั้งเป็นอัตโนมัติเพื่อดูภาพพื้นหลังเต็มจอ",
+  "gallery_condition_preview": "ตัวอย่างท้องฟ้าแจ่มใส",
+  "dnd_day": "กลางวัน",
+  "dnd_night": "กลางคืน",
+  "dnd_up_to": "สูงสุด {{temp}}°",
+  "dnd_down_to": "ต่ำสุด {{temp}}°",
+  "dnd_rain": "คาดว่าจะมีฝน {{amount}} {{unit}}"
 }

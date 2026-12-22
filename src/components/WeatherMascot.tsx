@@ -93,18 +93,24 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
   return (
     <div
       className={`inline-flex items-center ${
-        stationary ? "fixed top-16 right-3 sm:top-18 sm:right-6 z-40" : "relative"
+        // 2026-12-21: on phones the badge sits BOTTOM-right, where nothing else
+        // is pinned. Top-right collided with the sticky header (z-30, ~56px) and
+        // with the settings panel (AppMenu opens from the header corner and, at
+        // w-80, spans the whole mascot x-range on a 360px screen; the 210px
+        // bubble overlapped the panel's rows too). Desktop (sm:) keeps the
+        // original top-right anchor, where no element competes for that corner.
+        stationary ? "fixed bottom-4 right-4 sm:top-18 sm:right-6 sm:bottom-auto z-40" : "relative"
       } ${className}`}
     >
       {/* Interactive Mascot Avatar Badge */}
       <div className="relative group cursor-pointer" onClick={handleTapMascot}>
         <div
-          className={`w-13 h-13 sm:w-15 sm:h-15 rounded-full bg-gradient-to-br ${
+          className={`w-18 h-18 sm:w-15 sm:h-15 rounded-full bg-gradient-to-br ${
             activeMascot.avatarBg || "from-amber-600 to-amber-800"
-          } p-1 flex items-center justify-center shadow-2xl border-2 border-white/50 backdrop-blur-md transition-all duration-300 hover:scale-110 active:scale-95 select-none ring-2 ring-black/20`}
+          } p-1.5 sm:p-1 flex items-center justify-center shadow-2xl border-2 border-white/50 backdrop-blur-md transition-all duration-300 hover:scale-110 active:scale-95 select-none ring-2 ring-black/20`}
           title={`${activeMascot.name} (${activeMascot.species}) — ${t("tap_to_chat", "Tap to speak!")}`}
         >
-          <span className="text-2xl sm:text-3xl filter drop-shadow-md select-none">
+          <span className="text-3xl sm:text-3xl filter drop-shadow-md select-none">
             {activeMascot.emoji}
           </span>
         </div>
@@ -116,21 +122,22 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
             e.stopPropagation();
             setModalOpen(true);
           }}
-          className="absolute -bottom-1 -right-1 bg-amber-500 hover:bg-amber-600 text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center text-[10px] sm:text-[11px] font-bold shadow-md transition hover:scale-110 cursor-pointer border-2 border-white/80"
+          className="absolute -bottom-0.5 -right-0.5 bg-amber-500 hover:bg-amber-600 text-white rounded-full w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center text-xs sm:text-[11px] font-bold shadow-md transition hover:scale-110 cursor-pointer border-2 border-white/80"
           title={t("change_mascot", "Choose Companion Mascot")}
         >
           🐾
         </button>
       </div>
 
-      {/* Floating Downward Speech Bubble */}
+      {/* Speech Bubble: above the avatar on phones (badge at bottom-right),
+          below the avatar on desktop (badge at top-right). */}
       {speechBubble && (
         <div
-          className="absolute top-full mt-2.5 right-0 z-50 min-w-[210px] max-w-[270px] sm:max-w-[310px] rounded-2xl border border-border/80 bg-card/95 px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 cursor-pointer"
+          className="absolute sm:top-full sm:mt-2.5 bottom-full mb-2.5 right-0 z-50 min-w-[210px] max-w-[calc(100vw-4.5rem)] sm:max-w-[310px] rounded-2xl border border-border/80 bg-card/95 px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 cursor-pointer"
           onClick={() => setSpeechBubble(null)}
         >
-          {/* Triangular Bubble Tail pointing UP toward the avatar */}
-          <div className="absolute -top-1.5 right-5 w-3 h-3 rotate-45 bg-card/95 border-l border-t border-border/80" />
+          {/* Triangular Bubble Tail: DOWN on phones, UP on desktop. */}
+          <div className="absolute sm:-top-1.5 bottom-full sm:bottom-auto mb-2.5 right-5 w-3 h-3 rotate-45 bg-card/95 border-l border-t border-border/80" />
 
           <div className="relative z-10 flex items-start justify-between gap-1.5">
             <p className="leading-snug">{speechBubble}</p>

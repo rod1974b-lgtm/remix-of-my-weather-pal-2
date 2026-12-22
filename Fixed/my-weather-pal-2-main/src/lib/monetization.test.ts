@@ -17,6 +17,12 @@ import {
   unlockTierDirectly,
   saveThankYouBackgroundForever,
   processPaymentReturnParams,
+  getGrantedTierId,
+  receiptSupportsTier,
+  hasReceiptForTier,
+  revokeUnsupportedProState,
+  getDonationReceipts,
+  recordDonationReceipt,
   ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE,
   TIER_PAYMENT_CONFIG,
   STORAGE_KEYS,
@@ -192,15 +198,36 @@ describe("monetization module", () => {
   });
 
   describe("getPaidTier", () => {
-    it("should return tier ID from PRO_TIER_ID", () => {
+    // 2026-12-21 item 6: a raw key is a CLAIM, not an entitlement. Every raw
+    // claim below reads as "no tier" until the receipt ledger backs it.
+
+    it("returns null for a raw PRO_TIER_ID claim with no receipt (negative control)", () => {
+      localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
+      expect(getPaidTier()).toBeNull();
+    });
+
+    it("returns null for raw per-tier flags with no receipt (negative control)", () => {
+      localStorage.setItem("weather:monetization:large_root_beer_tier", "true");
+      localStorage.setItem("weather:monetization:small_root_beer_tier", "true");
+      expect(getPaidTier()).toBeNull();
+    });
+
+    it("honours a receipt-backed claim for the same tier", () => {
+      recordDonationReceipt("medium_root_beer_tier", "buymeacoffee", "self_reported");
       localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
       expect(getPaidTier()).toBe("medium_root_beer_tier");
     });
 
-    it("should return highest unlocked tier", () => {
-      localStorage.setItem("weather:monetization:large_root_beer_tier", "true");
-      localStorage.setItem("weather:monetization:small_root_beer_tier", "true");
-      expect(getPaidTier()).toBe("large_root_beer_tier");
+    it("honours a claim backed by a HIGHER receipt (a Medium claim under a Large grant)", () => {
+      recordDonationReceipt("large_root_beer_tier", "paypal", "url_return");
+      localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
+      expect(getPaidTier()).toBe("medium_root_beer_tier");
+    });
+
+    it("rejects a claim ABOVE any receipt (a Party claim under a Small receipt)", () => {
+      recordDonationReceipt("small_root_beer_tier", "promo", "promo_code");
+      localStorage.setItem("weather:pro_tier_id", "party_pack_root_beer_tier");
+      expect(getPaidTier()).toBeNull();
     });
 
     it("should return null when no paid tier", () => {
@@ -231,23 +258,47 @@ describe("monetization module", () => {
   });
 
   describe("isAdFreeActive", () => {
-    it("should return true when ADFREE is true", () => {
+    // 2026-12-21 item 6: ad-free is a benefit of a receipt-backed Medium-or-
+    // higher grant. Raw flags alone are the "free without paying" case and now
+    // read as false.
+
+    it("returns false for a raw ADFREE flag with no receipt (negative control)", () => {
       localStorage.setItem("weather:adfree", "true");
-      expect(isAdFreeActive()).toBe(true);
+      expect(isAdFreeActive()).toBe(false);
     });
 
-    it("should return true when PRO_ADFREE is true", () => {
+    it("returns false for a raw PRO_ADFREE flag with no receipt (negative control)", () => {
       localStorage.setItem("weather:pro_adfree", "true");
-      expect(isAdFreeActive()).toBe(true);
+      expect(isAdFreeActive()).toBe(false);
     });
 
-    it("should return true when tier has valid expiry", () => {
+    it("returns false for a raw expiry with no receipt (negative control)", () => {
+      localStorage.setItem("weather:pro_until", String(Date.now() + 86400000));
+      localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
+      expect(isAdFreeActive()).toBe(false);
+    });
+
+    it("returns false for a Small receipt (Small stays ad-supported)", () => {
+      recordDonationReceipt("small_root_beer_tier", "buymeacoffee", "self_reported");
+      localStorage.setItem("weather:adfree", "true");
+      expect(isAdFreeActive()).toBe(false);
+    });
+
+    it("should return true when a receipt backs a valid expiry", () => {
+      recordDonationReceipt("medium_root_beer_tier", "buymeacoffee", "url_return");
       localStorage.setItem("weather:pro_until", String(Date.now() + 86400000));
       localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
       expect(isAdFreeActive()).toBe(true);
     });
 
+    it("honours a lifetime flag only when a receipt exists", () => {
+      recordDonationReceipt("party_pack_root_beer_tier", "paypal", "url_return");
+      localStorage.setItem("weather:adfree", "true");
+      expect(isAdFreeActive()).toBe(true);
+    });
+
     it("should return false when expired", () => {
+      recordDonationReceipt("medium_root_beer_tier", "buymeacoffee", "url_return");
       localStorage.setItem("weather:pro_until", String(Date.now() - 86400000));
       localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
       expect(isAdFreeActive()).toBe(false);
@@ -423,6 +474,107 @@ describe("monetization module", () => {
       );
       expect(result.success).toBe(true);
       expect(result.tierId).toBe("medium_root_beer_tier");
+    });
+  });
+
+  // ============================================================================
+  // 2026-12-21 item 6 — "free without paying". The whole grant loop (URL return,
+  // "I Contributed", promo) mints a ledger receipt; the READERS below are the
+  // side that used to trust raw keys alone. These are the negative controls:
+  // every one starts from a raw key write with NO ledger entry and must read as
+  // free. The matching positive controls (a receipt present) must still grant.
+  // ============================================================================
+  describe("item 6: receipt gate (free without paying)", () => {
+    it("getGrantedTierId reads raw PRO_TIER_ID as free when the ledger is empty", () => {
+      localStorage.setItem("weather:pro_tier_id", "party_pack_root_beer_tier");
+      expect(getGrantedTierId()).toBeNull();
+    });
+
+    it("getGrantedTierId honours a receipt-backed tier", () => {
+      recordDonationReceipt("party_pack_root_beer_tier", "paypal", "url_return");
+      localStorage.setItem("weather:pro_tier_id", "party_pack_root_beer_tier");
+      expect(getGrantedTierId()).toBe("party_pack_root_beer_tier");
+    });
+
+    it("getGrantedTierId rejects a tier ABOVE the highest receipt (no up-grading)", () => {
+      // A genuine Small supporter whose ledger holds only a Small receipt must not
+      // read a hand-edited Large key.
+      recordDonationReceipt("small_root_beer_tier", "promo", "promo_code");
+      localStorage.setItem("weather:pro_tier_id", "large_root_beer_tier");
+      expect(getGrantedTierId()).toBeNull();
+    });
+
+    it("getGrantedTierId still resolves a legacy tier NAME when a receipt backs it", () => {
+      recordDonationReceipt("medium_root_beer_tier", "buymeacoffee", "self_reported");
+      localStorage.setItem("weather:pro_tier", "Medium Root Beer");
+      expect(getGrantedTierId()).toBe("medium_root_beer_tier");
+    });
+
+    it("receiptSupportsTier: a receipt for the same or a higher tier supports; lower does not", () => {
+      expect(receiptSupportsTier("small_root_beer_tier", [])).toBe(false);
+      expect(
+        receiptSupportsTier("small_root_beer_tier", [
+          {
+            tierId: "small_root_beer_tier",
+            provider: "promo",
+            method: "promo_code",
+            at: Date.now(),
+          },
+        ]),
+      ).toBe(true);
+      expect(
+        receiptSupportsTier("party_pack_root_beer_tier", [
+          {
+            tierId: "small_root_beer_tier",
+            provider: "promo",
+            method: "promo_code",
+            at: Date.now(),
+          },
+        ]),
+      ).toBe(false);
+    });
+
+    it("hasReceiptForTier mirrors the live ledger", () => {
+      expect(hasReceiptForTier("medium_root_beer_tier")).toBe(false);
+      recordDonationReceipt("large_root_beer_tier", "paypal", "url_return");
+      expect(hasReceiptForTier("medium_root_beer_tier")).toBe(true);
+      expect(hasReceiptForTier("party_pack_root_beer_tier")).toBe(false);
+    });
+
+    it("revokeUnsupportedProState downgrades an unsupported raw grant and keeps the legit receipt", () => {
+      // A real receipt that the downgrade must NOT wipe.
+      recordDonationReceipt("large_root_beer_tier", "paypal", "url_return");
+      // A hand-edited raw grant that NO receipt backs (the Party keys above a
+      // Large receipt - the ledger says Large, the keys claim Party).
+      localStorage.setItem("weather:pro_tier_id", "party_pack_root_beer_tier");
+      localStorage.setItem("weather:adfree", "true");
+
+      const revoked = revokeUnsupportedProState();
+      expect(revoked).toBe("party_pack_root_beer_tier");
+      // The raw grant keys are cleared...
+      expect(localStorage.getItem("weather:pro_tier_id")).toBeNull();
+      expect(localStorage.getItem("weather:adfree")).toBeNull();
+      // ...but the legitimate receipt survives - it is not wiped to make the
+      // downgrade happen.
+      const receipts = getDonationReceipts();
+      expect(receipts.map((r) => r.tierId)).toContain("large_root_beer_tier");
+    });
+
+    it("revokeUnsupportedProState is a no-op when a higher receipt supports the stored tier", () => {
+      recordDonationReceipt("large_root_beer_tier", "paypal", "url_return");
+      localStorage.setItem("weather:pro_tier_id", "medium_root_beer_tier");
+      expect(revokeUnsupportedProState()).toBeNull();
+      expect(localStorage.getItem("weather:pro_tier_id")).toBe("medium_root_beer_tier");
+    });
+
+    it("revokeUnsupportedProState is a no-op when the stored tier is backed by a receipt", () => {
+      unlockTierDirectly("medium_root_beer_tier", {
+        provider: "buymeacoffee",
+        method: "self_reported",
+      });
+      expect(revokeUnsupportedProState()).toBeNull();
+      // The grant survives intact.
+      expect(getGrantedTierId()).toBe("medium_root_beer_tier");
     });
   });
 });

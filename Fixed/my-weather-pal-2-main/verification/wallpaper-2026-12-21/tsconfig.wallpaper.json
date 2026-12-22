@@ -1,0 +1,17 @@
+{
+  "_comment": "Compiles the item-4 wallpaper fixtures (frozen pre-fix copy used as the negative control) to ESM so plain Node can import them. Same shape as verification/group-c/tsconfig.groupc.json: no `paths`, because the fixtures inline their helpers and must not reach into src/.",
+  "include": ["fixtures/**/*.ts", "fixtures/**/*.tsx"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "outDir": "build",
+    "rootDir": "fixtures",
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmitOnError": false,
+    "esModuleInterop": true
+  }
+}

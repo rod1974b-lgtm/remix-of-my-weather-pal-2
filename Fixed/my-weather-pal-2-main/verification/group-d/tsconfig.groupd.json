@@ -1,0 +1,17 @@
+{
+  "_comment": "Compiles the Group D negative-control fixtures (frozen pre-fix copies of the slot rule) to ESM so the slots-tab-ladder harness can import them and prove the new rule actually differs from the old one. Run from <project>/: node node_modules/typescript/bin/tsc -p verification/group-d/tsconfig.groupd.json",
+  "include": ["fixtures/**/*.ts", "fixtures/**/*.tsx"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "outDir": "build",
+    "rootDir": "fixtures",
+    "skipLibCheck": true,
+    "strict": false,
+    "noEmitOnError": false,
+    "esModuleInterop": true
+  }
+}

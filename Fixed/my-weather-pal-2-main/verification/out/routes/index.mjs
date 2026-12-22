@@ -3,13 +3,16 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { fetchWeather, loadLastPlace, saveLastPlace, loadFavorites, saveFavorites, loadUnitPref, saveUnitPref, describe, skyKey, } from "../lib/weather.mjs";
+import { fetchWeather, loadLastPlace, saveLastPlace, loadFavorites, saveFavorites, loadUnitPref, saveUnitPref, skyKey, } from "../lib/weather.mjs";
 import { WeatherView } from "../components/WeatherView.mjs";
 import { LanguageSelector } from "../components/LanguageSelector.mjs";
 import { AppMenu } from "../components/AppMenu.mjs";
 import { CityComparison } from "../components/CityComparison.mjs";
 import { ThankYouModal } from "../components/ThankYouModal.mjs";
-import AiGalleryModal from "../components/AiGalleryModal.mjs";
+// Item 5 (2026-12-21): AiGalleryModal is no longer mounted here. This page used to
+// render a SECOND instance of it under a state flag that nothing could ever set
+// true (see the note where the block used to be). The gallery this page offers is
+// the one WeatherView mounts in place, plus the /gallery route in the footer below.
 import { ErrorBoundary } from "../components/ErrorBoundary.mjs";
 import { WeatherMascot } from "../components/WeatherMascot.mjs";
 import i18nSingleton, { applyPersistedLanguage } from "../lib/i18n.mjs";
@@ -18,8 +21,11 @@ import { normalizeSkyPref, readSkyPref, skyValueFromWeatherKey } from "../lib/sk
 import { logError } from "../lib/errorHandling.mjs";
 import { processPaymentReturnParams } from "../lib/monetization.mjs";
 import { getWallpaperItem } from "../lib/wallpaperStorage.mjs";
+// 2026-12-21 (item 4): the applied-wallpaper keys, the change event and the single
+// "may the wallpaper paint the screen" rule, all from lib/wallpaperState.ts.
+import { APPLIED_WALLPAPER_KEYS, WALLPAPER_CHANGE_EVENT, wallpaperBackdropVisible, } from "../lib/wallpaperState.mjs";
 import { searchPlaces, reverseGeocode } from "../lib/geocoding.mjs";
-import { getCanonicalUrl, STORAGE_KEYS } from "../lib/constants.mjs";
+import { getCanonicalUrl } from "../lib/constants.mjs";
 import { preloadCriticalAssets } from "../lib/cdn.mjs";
 const BANGKOK_DEFAULT = {
     name: "Bangkok",
@@ -183,13 +189,19 @@ function WeatherHomePage() {
         // `background-image: linear-gradient(...), url(${customBgUrl})`, so it must be
         // a relative path, blob:, data:image/* or https: - never javascript: or a
         // value containing ")" that could close url(...) early. See lib/storageSchema.
+        //
+        // 2026-12-21 (item 4): the three key names now come from APPLIED_WALLPAPER_KEYS, the same
+        // object wallpaperStorage.applyCustomWallpaper writes with. They used to be written by hand
+        // here and spelled again there, with nothing checking that a key the writer wrote was a key
+        // the reader read.
         try {
-            const bg = readImageRef(STORAGE_KEYS.CUSTOM_BG) ?? readImageRef(STORAGE_KEYS.CUSTOM_HERO_ART);
+            const bg = readImageRef(APPLIED_WALLPAPER_KEYS.legacyMirror) ??
+                readImageRef(APPLIED_WALLPAPER_KEYS.legacyHero);
             if (bg) {
                 setCustomBgUrl(bg);
             }
             else {
-                getWallpaperItem("weather:custom-bg:current").then((val) => {
+                getWallpaperItem(APPLIED_WALLPAPER_KEYS.current).then((val) => {
                     // IndexedDB is the same trust level as localStorage here - anything on the
                     // device can write it - so it gets the same check.
                     if (val && isSafeImageRef(val))
@@ -205,13 +217,20 @@ function WeatherHomePage() {
         const handleCustomBgChange = (e) => {
             const customEvent = e;
             const url = customEvent.detail?.url;
+            // 2026-12-21: `url: null` is removeCustomWallpaper() saying "no wallpaper any more".
+            // Before this, a removal event with no url fell through the `if` and the page kept
+            // painting a wallpaper whose storage had just been deleted - it came back on reload.
+            if (url === null) {
+                setCustomBgUrl(null);
+                return;
+            }
             if (url && isSafeImageRef(url)) {
                 setCustomBgUrl(url);
             }
         };
-        window.addEventListener("weather:custom-bg-change", handleCustomBgChange);
+        window.addEventListener(WALLPAPER_CHANGE_EVENT, handleCustomBgChange);
         return () => {
-            window.removeEventListener("weather:custom-bg-change", handleCustomBgChange);
+            window.removeEventListener(WALLPAPER_CHANGE_EVENT, handleCustomBgChange);
         };
         // loadWeatherData is useCallback([], …) above, so its identity never changes.
         // Listing it satisfies exhaustive-deps without re-running this effect — it
@@ -356,6 +375,12 @@ function WeatherHomePage() {
         "mist-day": "linear-gradient(180deg, #cbd5e1 0%, #94a3b8 60%, #64748b 100%)",
         "mist-night": "linear-gradient(180deg, #1e293b 0%, #334155 60%, #1e293b 100%)",
     };
+    // Item 4 (2026-12-21): one boolean decides the wallpaper question for the whole
+    // page, computed here and reused by the JSX below and by the wallpaper card.
+    // Before this it was written twice — `skyPref !== "auto"` in this function and
+    // `skyPref === "auto" || !skyPref` in the JSX — while WeatherWallpaper advertised
+    // "Atmospheric Wallpaper" whichever way they came out.
+    const wallpaperVisible = wallpaperBackdropVisible(skyPref, customBgUrl);
     const getSkyBackgroundStyle = () => {
         // 1. An explicit sky selection always wins — even over an applied wallpaper.
         if (skyPref && skyPref !== "auto") {
@@ -410,9 +435,9 @@ function WeatherHomePage() {
         const timer = setTimeout(() => setPaymentToast(null), 6000);
         return () => clearTimeout(timer);
     }, [paymentToast]);
-    return (_jsxs("div", { style: getSkyBackgroundStyle(), className: "app-page min-h-screen text-white font-sans transition-all duration-700 relative overflow-x-hidden", children: [generalToast && (_jsx("div", { className: "fixed top-4 left-4 right-4 z-50 animate-in slide-in-from-top-2", role: "status", "aria-live": "polite", children: _jsx("div", { className: "max-w-md mx-auto px-4", children: _jsx("div", { className: "bg-black/80 backdrop-blur-md border border-white/20 rounded-xl p-3 text-xs text-white", children: generalToast }) }) })), customBgUrl && (skyPref === "auto" || !skyPref) ? (_jsx("div", { "aria-hidden": "true", className: "app-wallpaper", style: {
+    return (_jsxs("div", { style: getSkyBackgroundStyle(), className: "app-page min-h-screen text-white font-sans transition-all duration-700 relative overflow-x-hidden", children: [generalToast && (_jsx("div", { className: "fixed top-4 left-4 right-4 z-50 animate-in slide-in-from-top-2", role: "status", "aria-live": "polite", children: _jsx("div", { className: "max-w-md mx-auto px-4", children: _jsx("div", { className: "bg-black/80 backdrop-blur-md border border-white/20 rounded-xl p-3 text-xs text-white", children: generalToast }) }) })), wallpaperVisible ? (_jsx("div", { "aria-hidden": "true", className: "app-wallpaper", style: {
                     backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.45)), url(${customBgUrl})`,
-                } })) : null, _jsxs("header", { className: "sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-black/20 backdrop-blur-md border-b border-white/10", children: [_jsxs("div", { className: "flex items-center gap-2", children: [_jsx("span", { className: "text-xl", children: "\uD83C\uDF24\uFE0F" }), _jsx("span", { className: "font-bold text-sm sm:text-base tracking-wide drop-shadow-xs", children: "My Weather Pal" })] }), _jsxs("div", { className: "flex items-center gap-2", children: [_jsxs("button", { type: "button", onClick: () => setShowSearch((prev) => !prev), className: "p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-xs flex items-center gap-1.5 cursor-pointer", title: t("search_city", "Search city"), children: [_jsx("span", { children: "\uD83D\uDD0D" }), _jsx("span", { className: "hidden sm:inline font-medium", children: t("search", "Search") })] }), _jsx("button", { type: "button", onClick: handleUseCurrentLocation, className: "p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-xs flex items-center gap-1.5 cursor-pointer", title: t("use_gps", "Use GPS location"), children: _jsx("span", { children: "\uD83D\uDCCD" }) }), _jsx(LanguageSelector, {}), _jsx(AppMenu, { unit: unit, onUnitChange: handleUnitChange, onToggleUnit: () => handleUnitChange(unit === "metric" ? "imperial" : "metric") })] })] }), showSearch && (_jsx("div", { className: "relative z-30 px-4 py-3 bg-black/40 backdrop-blur-md border-b border-white/10 animate-in slide-in-from-top-2", children: _jsxs("div", { className: "max-w-md mx-auto", children: [_jsxs("form", { onSubmit: (e) => {
+                } })) : null, _jsxs("header", { "aria-label": "My Weather Pal", className: "sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-black/20 backdrop-blur-md border-b border-white/10", children: [_jsxs("div", { className: "flex items-center gap-2 min-w-0", children: [_jsx("span", { className: "text-xl", "aria-hidden": "true", children: "\uD83C\uDF24\uFE0F" }), _jsx("span", { className: "hidden sm:inline font-bold text-base tracking-wide drop-shadow-xs", children: "My Weather Pal" })] }), _jsxs("div", { className: "flex items-center gap-2 shrink-0", children: [_jsxs("button", { type: "button", onClick: () => setShowSearch((prev) => !prev), className: "p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-xs flex items-center gap-1.5 cursor-pointer", title: t("search_city", "Search city"), children: [_jsx("span", { children: "\uD83D\uDD0D" }), _jsx("span", { className: "hidden sm:inline font-medium", children: t("search", "Search") })] }), _jsx("button", { type: "button", onClick: handleUseCurrentLocation, className: "p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-xs flex items-center gap-1.5 cursor-pointer", title: t("use_gps", "Use GPS location"), children: _jsx("span", { children: "\uD83D\uDCCD" }) }), _jsx(LanguageSelector, {}), _jsx(AppMenu, { unit: unit, onUnitChange: handleUnitChange, onToggleUnit: () => handleUnitChange(unit === "metric" ? "imperial" : "metric") })] })] }), showSearch && (_jsx("div", { className: "relative z-30 px-4 py-3 bg-black/40 backdrop-blur-md border-b border-white/10 animate-in slide-in-from-top-2", children: _jsxs("div", { className: "max-w-md mx-auto", children: [_jsxs("form", { onSubmit: (e) => {
                                 e.preventDefault();
                                 if (suggestions.length > 0) {
                                     // Enter picks the first suggestion (array is non-empty)
@@ -420,15 +445,17 @@ function WeatherHomePage() {
                                 }
                             }, className: "flex items-center gap-2", children: [_jsx("input", { type: "text", value: query, onChange: (e) => handleSearchInput(e.target.value), placeholder: t("search_placeholder", "Search city (e.g. Tokyo, Paris, Chiang Mai)..."), autoFocus: true, className: "flex-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-xs text-white placeholder-white/50 focus:outline-hidden focus:border-sky-300" }), _jsx("button", { type: "button", onClick: () => setShowSearch(false), className: "px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white/80 cursor-pointer", children: "\u2715" })] }), searching && (_jsx("div", { className: "text-center py-2 text-xs text-white/60", children: t("searching", "Searching...") })), !searching && query.trim().length >= 2 && suggestions.length === 0 && (_jsx("div", { className: "text-center py-2 text-xs text-white/60", children: searchError
                                 ? t("search_failed", "Search failed. Check your connection.")
-                                : t("no_results", "No cities found. Try a different name.") })), suggestions.length > 0 && (_jsx("div", { className: "mt-2 divide-y divide-white/10 rounded-xl bg-black/60 border border-white/10 max-h-56 overflow-y-auto", children: suggestions.map((s, idx) => (_jsxs("button", { type: "button", onClick: () => selectPlace(s), className: "w-full text-left px-3 py-2 text-xs hover:bg-white/15 transition flex items-center justify-between cursor-pointer", children: [_jsx("span", { className: "font-medium text-white", children: s.name }), _jsx("span", { className: "text-[11px] text-white/60", children: s.country })] }, `${s.name}-${s.lat}-${s.lon}-${idx}`))) }))] }) })), _jsxs("main", { className: "max-w-md mx-auto px-4 py-4 pb-24", children: [_jsx(ErrorBoundary, { section: "Weather Forecast", children: _jsx(WeatherView, { place: place, weather: weather, loading: loading, unit: unit, isFavorite: isFavorite(place), onToggleFavorite: () => toggleFavorite(place), onAlertsDiscovered: handleAlertsDiscovered, tickerAlerts: _tickerAlerts, customBgUrl: customBgUrl, onOpenSettings: () => {
-                                const menuBtn = document.querySelector("button[aria-label='App settings']");
+                                : t("no_results", "No cities found. Try a different name.") })), suggestions.length > 0 && (_jsx("div", { className: "mt-2 divide-y divide-white/10 rounded-xl bg-black/60 border border-white/10 max-h-56 overflow-y-auto", children: suggestions.map((s, idx) => (_jsxs("button", { type: "button", onClick: () => selectPlace(s), className: "w-full text-left px-3 py-2 text-xs hover:bg-white/15 transition flex items-center justify-between cursor-pointer", children: [_jsx("span", { className: "font-medium text-white", children: s.name }), _jsx("span", { className: "text-[11px] text-white/60", children: s.country })] }, `${s.name}-${s.lat}-${s.lon}-${idx}`))) }))] }) })), _jsxs("main", { className: "max-w-md mx-auto px-4 py-4 pr-5 pb-24", children: [_jsx(ErrorBoundary, { section: "Weather Forecast", children: _jsx(WeatherView, { place: place, weather: weather, loading: loading, unit: unit, isFavorite: isFavorite(place), onToggleFavorite: () => toggleFavorite(place), onAlertsDiscovered: handleAlertsDiscovered, tickerAlerts: _tickerAlerts, customBgUrl: customBgUrl, 
+                            // Item 4: the same boolean the wallpaper layer above is gated on, so the
+                            // card can say whether the art it is showing is covering the screen.
+                            wallpaperOnScreen: wallpaperVisible, onOpenSettings: () => {
+                                // 2026-12-21: this used to query "button[aria-label='App
+                                // settings']", but the gear's aria-label has always been "Menu" —
+                                // so the click never found the button and the Settings button in
+                                // the content did nothing. The gear now carries a stable
+                                // data-app-settings-menu attribute (AppMenu.tsx).
+                                const menuBtn = document.querySelector("button[data-app-settings-menu]");
                                 if (menuBtn)
                                     menuBtn.click();
-                            } }) }), _jsx("div", { className: "mt-6", children: _jsx(ErrorBoundary, { section: "City Comparison", children: _jsx(CityComparison, { favorites: favorites, currentPlace: place, unit: unit, onSelectPlace: selectPlace }) }) }), _jsxs("footer", { className: "mt-12 text-center text-[11px] text-white/50 pb-6 space-y-1", children: [_jsx("p", { children: t("footer_credits", "Weather data by Open-Meteo • 100% Client-Side & Private") }), _jsxs("div", { className: "flex items-center justify-center gap-3 text-white/60", children: [_jsx(Link, { to: "/privacy", className: "hover:underline", children: t("nav_privacy", "Privacy") }), _jsx("span", { children: "\u2022" }), _jsx(Link, { to: "/gallery", className: "hover:underline", children: t("nav_gallery", "Watercolor Gallery") })] })] })] }), _jsx(WeatherMascot, { weather: weather, stationary: true }), isGalleryModalOpen && weather && (_jsx(AiGalleryModal, { isOpen: isGalleryModalOpen, onClose: () => setIsGalleryModalOpen(false), cityName: place.name, currentWeather: {
-                    temp: weather.current.temp ?? 0,
-                    weatherCode: weather.current.code,
-                    description: describe(weather.current.code, t).label,
-                    windSpeed: weather.current.wind,
-                    humidity: weather.current.humidity ?? 0,
-                }, currentPlace: place, onOpenPaymentModal: () => { } })), thankYouTier && _jsx(ThankYouModal, { tier: thankYouTier, onClose: () => setThankYouTier(null) }), paymentToast && (_jsx("div", { className: "fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 bg-red-600/90 backdrop-blur-md rounded-xl text-white text-sm shadow-xl animate-in slide-in-from-bottom-2", role: "alert", "aria-live": "polite", children: paymentToast }))] }));
+                            } }) }), _jsx("div", { className: "mt-6", children: _jsx(ErrorBoundary, { section: "City Comparison", children: _jsx(CityComparison, { favorites: favorites, currentPlace: place, unit: unit, onSelectPlace: selectPlace }) }) }), _jsxs("footer", { className: "mt-12 text-center text-[11px] text-white/50 pb-6 space-y-1", children: [_jsx("p", { children: t("footer_credits", "Weather data by Open-Meteo • 100% Client-Side & Private") }), _jsxs("div", { className: "flex items-center justify-center gap-3 text-white/60", children: [_jsx(Link, { to: "/privacy", className: "hover:underline", children: t("nav_privacy", "Privacy") }), _jsx("span", { children: "\u2022" }), _jsx(Link, { to: "/gallery", className: "hover:underline", children: t("art_gallery", "Art Gallery") })] })] })] }), _jsx(WeatherMascot, { weather: weather, stationary: true }), thankYouTier && _jsx(ThankYouModal, { tier: thankYouTier, onClose: () => setThankYouTier(null) }), paymentToast && (_jsx("div", { className: "fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 bg-red-600/90 backdrop-blur-md rounded-xl text-white text-sm shadow-xl animate-in slide-in-from-bottom-2", role: "alert", "aria-live": "polite", children: paymentToast }))] }));
 }

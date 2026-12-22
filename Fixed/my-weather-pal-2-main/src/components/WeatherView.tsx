@@ -55,6 +55,16 @@ interface WeatherViewProps {
   onAlertsDiscovered?: (items: TickerAlertItem[]) => void;
   tickerAlerts?: TickerAlertItem[];
   customBgUrl?: string | null;
+  /**
+   * Item 4 (2026-12-21): whether the applied wallpaper is actually painting the
+   * screen (true only while Sky Background is "auto"). Computed by
+   * wallpaperBackdropVisible() in src/routes/index.tsx, which owns the sky
+   * preference. Passed down rather than read inside the card so the app has ONE
+   * decision — before this, the gradient and the JSX layer each had their own
+   * copy of the rule and the card had none at all.
+   * Optional so a caller with no sky preference still renders the card.
+   */
+  wallpaperOnScreen?: boolean;
   onOpenSettings?: () => void;
 }
 
@@ -67,6 +77,7 @@ export function WeatherView({
   onToggleFavorite,
   tickerAlerts,
   customBgUrl,
+  wallpaperOnScreen,
   onOpenSettings,
   onAlertsDiscovered,
 }: WeatherViewProps) {
@@ -170,7 +181,12 @@ export function WeatherView({
         theme={theme}
       />
 
-      {/* 2. Hero Atmospheric Wallpaper Card with AI Gallery tap (B2: controls above image). */}
+      {/* 2. Hero wallpaper strip with AI Gallery tap (B2: controls above image;
+          item 4 2026-12-21: full-bleed, viewport-sized preview, Remove).
+          `?? true` because exactOptionalPropertyTypes is on: an absent
+          wallpaperOnScreen must not be handed to the card as `undefined`, and a
+          host that has no sky preference should not make the card claim the
+          wallpaper is hidden. */}
       <WeatherWallpaper
         place={place}
         weather={weather}
@@ -178,6 +194,7 @@ export function WeatherView({
         customBgUrl={customBgUrl}
         onOpenGallery={() => setGalleryOpen(true)}
         cardStyle={theme.style}
+        wallpaperOnScreen={wallpaperOnScreen ?? true}
       />
 
       {/* 3. Quick Action Buttons: 2 Lines (3 buttons top, 2 buttons bottom) */}

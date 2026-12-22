@@ -16,9 +16,16 @@
  *   this keeps the decision.
  *
  * THE RULE
- *   unlimited  -> one tile per saved artwork, plus one empty tile to add another.
- *                 999 tiles is not a renderable grid; showing "unlimited" honestly is
- *                 better than drawing a thousand squares or claiming six.
+ *   unlimited  -> the whole MAX_SLOTS ladder, used tiles first and the rest empty.
+ *                 (UPDATED 2026-12-22.) The rule used to be "saved + 1", which meant a
+ *                 Party Pack subscriber holding one artwork saw exactly two tiles: one
+ *                 photo and one "Upload Photo". The tier that sells unlimited slots was
+ *                 shown a smaller grid than the Large tier, and the ladder the gallery
+ *                 advertises was invisible. saved + 1 also made the grid shrink every
+ *                 time an artwork was deleted, so the shape of the grid changed under
+ *                 the user's cursor. "Unlimited" is now shown as the ladder plus a
+ *                 ceiling that grows past MAX_SLOTS (up to MAX_TILES) when more artwork
+ *                 is already saved than the ladder has tiles, so nothing is hidden.
  *   limited    -> every entitled slot.
  *   always     -> never fewer tiles than the artwork actually saved, and never fewer
  *                 than the highest occupied slot + 1. SavedItem.slotIndex is optional,
@@ -98,15 +105,21 @@ export function computeSlotTileCount(input: SlotLayoutInput): number {
   const saved = Number.isInteger(savedCount) && savedCount > 0 ? savedCount : 0;
   const highest = highestSavedSlot(savedSlotIndexes);
 
-  const entitlement = isUnlimited ? saved + 1 : totalAllowed;
+  // Unlimited renders the advertised ladder rather than saved+1 (see the header note),
+  // but never fewer tiles than the artwork already on screen.
+  const entitlement = isUnlimited ? Math.max(MAX_SLOTS, highest + 1) : totalAllowed;
   // Free users keep the locked ad slots on screen: they carry the Watch-Ad buttons.
   const teaser = unlockedVia === "free" ? 3 : 1;
   // A 24h ad grant widens the grid above the tier entitlement, up to MAX_SLOTS.
   const adBonus = unlockedVia === "free" ? adReach(input.adUnlockedSlots) : 0;
 
   const wanted = Math.max(entitlement, teaser, saved, highest + 1, 1);
-  // The grid never advertises more than the 10-slot ladder even with both ad grants.
-  return Math.min(Math.max(wanted, entitlement + adBonus), MAX_SLOTS, MAX_TILES);
+  // For a limited tier the grid never advertises more than the 10-slot ladder, even
+  // with both ad grants. Unlimited is the exception: its entitlement can pass MAX_SLOTS
+  // when more artwork is saved than the ladder has tiles, and hiding it would read as
+  // data loss. MAX_TILES is the hard render ceiling for every case.
+  const ceiling = isUnlimited ? MAX_TILES : Math.min(MAX_SLOTS, MAX_TILES);
+  return Math.min(Math.max(wanted, entitlement + adBonus), ceiling);
 }
 
 /**

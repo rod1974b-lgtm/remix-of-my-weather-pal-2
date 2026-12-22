@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import i18n from "../lib/i18n.mjs";
 import { logError } from "../lib/errorHandling.mjs";
+import { revokeUnsupportedProState } from "../lib/monetization.mjs";
 import { resolveAssetUrl } from "../lib/cdn.mjs";
 import { buildCspMeta } from "../lib/securityHeaders.mjs";
 import { readFontSize } from "../lib/storageSchema.mjs";
@@ -109,6 +110,22 @@ function RootComponent() {
         return () => {
             i18n.off("languageChanged", onLangChanged);
         };
+    }, []);
+    // 2026-12-21 (item 6, "free without paying"): verification pass at app start.
+    // Every pro reader is already receipt-gated on read, but the RAW stored keys can
+    // still hold a grant that has no receipt in the ledger (a hand-edited
+    // `weather:pro_tier`, an old app build that wrote keys without a ledger entry,
+    // or devtools). This downgrades the stored keys to free - the ledger itself is
+    // left untouched, so a supporter with a real receipt keeps their grant - and
+    // dispatches `weather:pro-revoked` so the mounted readers refresh. Runs once,
+    // before any route body, and is a no-op when the keys are already backed.
+    useEffect(() => {
+        try {
+            revokeUnsupportedProState();
+        }
+        catch {
+            /* the readers are gated on read regardless; a failed downgrade is safe */
+        }
     }, []);
     // FIXED BUG 5: Apply persisted font size on every page, not only home.
     useEffect(() => {

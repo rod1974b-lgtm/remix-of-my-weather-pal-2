@@ -1,0 +1,18 @@
+{
+  "_comment": "Compiles the item-5 negative-control fixtures to ESM (mirrors group-c's tsconfig).",
+  "include": ["fixtures/**/*.tsx", "fixtures/**/*.ts"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "outDir": "build",
+    "rootDir": "fixtures",
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmitOnError": false,
+    "esModuleInterop": true,
+    "paths": { "@/*": ["./src/*"] }
+  }
+}

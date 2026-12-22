@@ -89,6 +89,30 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   const startOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Actual container dimensions (responsive, replaces hardcoded 460x300).
+  // 2026-12-22 (360px pass): the slippy-map math used fixed 460x300 but the
+  // rendered container is `w-full h-[280px]` / `sm:h-[320px]` (324px wide at a
+  // 360px viewport with px-4). Without measuring, the city pin was placed at the
+  // 460px center (230px) instead of the actual center (162px), and the
+  // marker-in-view test below used the wrong bounds. We now read the container's
+  // offsetWidth/Height after first paint and fall back to the Tailwind heights
+  // while loading.
+  const [containerDims, setContainerDims] = useState<{ w: number; h: number }>({ w: 460, h: 300 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.offsetWidth || 460;
+      const h = el.offsetHeight || 300;
+      setContainerDims({ w, h });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   // Reset pan offset whenever city or coordinates change
   useEffect(() => {
     setCenterOffset({ x: 0, y: 0 });
@@ -165,8 +189,7 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   };
 
   // Slippy Map Math: compute which 256x256 tiles cover the container
-  const containerW = 460;
-  const containerH = 300;
+  const { w: containerW, h: containerH } = containerDims;
   const tileSize = 256;
 
   // Center tile coordinates for the city
@@ -374,15 +397,26 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
             zoom,
             viewLeft,
             viewTop,
-            // The container's own size, already in this file as constants — not a
-            // ref measurement, which is why SSR can render the overlay at all.
+            // The container's own size. This is React state, not a ref read, so
+            // SSR renders the overlay at the 460x300 initial value and a client
+            // render re-computes it from the measured box.
             viewWidth: containerW,
             viewHeight: containerH,
             tileSize,
             hourIndex: outlookHour,
           })
         : [],
-    [outlookOnMap, outlookGrid, zoom, viewLeft, viewTop, tileSize, outlookHour],
+    [
+      outlookOnMap,
+      outlookGrid,
+      zoom,
+      viewLeft,
+      viewTop,
+      containerW,
+      containerH,
+      tileSize,
+      outlookHour,
+    ],
   );
 
   const overlayButtonText = outlookOnMap ? dict.outlookOverlayOff : dict.outlookOverlayOn;

@@ -1,7 +1,7 @@
 // src/components/GalleryTabs.tsx
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { UserSlotLimits } from "./AiGalleryModal";
+import type { UserSlotLimits } from "./gallery-hooks";
 
 type GalleryTab = "city" | "slots" | "studio";
 
@@ -44,15 +44,17 @@ export function GalleryTabs({ activeTab, onTabChange, slotLimits }: GalleryTabsP
           aria-controls={`gallery-panel-${tab.id}`}
           id={`gallery-tab-${tab.id}`}
           onClick={() => onTabChange(tab.id)}
-          className={`flex-1 py-2 px-3 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`flex-1 min-w-0 py-2 px-3 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === tab.id ? "bg-white/20 text-white" : "text-white/60 hover:text-white"
           }`}
         >
-          <span aria-hidden="true">{tab.icon}</span>
-          <span>
+          <span aria-hidden="true" className="shrink-0">
+            {tab.icon}
+          </span>
+          <span className="truncate">
             {tab.label}
             {tab.count !== undefined && (
-              <span className="text-[10px] opacity-75"> ({tab.count})</span>
+              <span className="text-[10px] opacity-75 shrink-0"> ({tab.count})</span>
             )}
           </span>
         </button>

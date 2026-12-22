@@ -644,5 +644,18 @@
   "outfit_chip_thick_scarf": "Bufanda gruesa",
   "outfit_chip_mittens": "Manoplas",
   "outfit_chip_insulated_boots": "Botas térmicas",
-  "outfit_chip_face_mask": "Pasamontañas"
+  "outfit_chip_face_mask": "Pasamontañas",
+  "wallpaper_preview_label": "Vista previa del fondo",
+  "btn_remove_wallpaper": "Quitar",
+  "wallpaper_full_screen": "Pantalla completa",
+  "wallpaper_preview_compact": "Compacto",
+  "wallpaper_preview_tall": "Alto",
+  "wallpaper_preview_full": "Pantalla completa",
+  "wallpaper_hidden_by_sky": "Tu elección de Fondo del Cielo está tapando el fondo aplicado. Cámbialo a Automático para verlo a pantalla completa.",
+  "gallery_condition_preview": "Vista previa de cielo despejado",
+  "dnd_day": "Día",
+  "dnd_night": "Noche",
+  "dnd_up_to": "máximo {{temp}}°",
+  "dnd_down_to": "mínimo {{temp}}°",
+  "dnd_rain": "{{amount}} {{unit}} de lluvia previstos"
 }

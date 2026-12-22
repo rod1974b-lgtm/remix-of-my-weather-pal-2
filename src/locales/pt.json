@@ -644,5 +644,18 @@
   "outfit_chip_thick_scarf": "cachecol grosso",
   "outfit_chip_mittens": "Luvas de mitena",
   "outfit_chip_insulated_boots": "Botas térmicas",
-  "outfit_chip_face_mask": "Balaclava"
+  "outfit_chip_face_mask": "Balaclava",
+  "wallpaper_preview_label": "Pré-visualização do papel de parede",
+  "btn_remove_wallpaper": "Remover",
+  "wallpaper_full_screen": "Tela cheia",
+  "wallpaper_preview_compact": "Compacto",
+  "wallpaper_preview_tall": "Alto",
+  "wallpaper_preview_full": "Tela cheia",
+  "wallpaper_hidden_by_sky": "A sua escolha de Tema do Céu está cobrindo o papel de parede. Defina como Automático para vê-lo em tela cheia.",
+  "gallery_condition_preview": "Pré-visualização de céu limpo",
+  "dnd_day": "Dia",
+  "dnd_night": "Noite",
+  "dnd_up_to": "máx. {{temp}}°",
+  "dnd_down_to": "mín. {{temp}}°",
+  "dnd_rain": "{{amount}} {{unit}} de chuva previstos"
 }

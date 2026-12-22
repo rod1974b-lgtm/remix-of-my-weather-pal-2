@@ -1,65 +1,101 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // src/routes/gallery.tsx
+//
+// ITEM 5 (2026-12-21) — THE canonical Art Gallery.
+//
+// This is now the one surface "Art Gallery" means. AppMenu's 🎨 link, the home
+// page's footer link and (via the wallpaper strip / quick-action tile) everything
+// else lands on a gallery with the SAME three tabs:
+//
+//   🏛️ Landmarks   watercolor curated art + real Wikimedia Commons photographs
+//   🖼️ Slots       saved wallpaper slots, upload, watch-an-ad, tier upsell
+//   ✨ AI Painter  custom watercolor generation
+//
+// The body is src/components/GallerySurface.tsx. The in-place modal
+// (components/AiGalleryModal.tsx) renders the same body, so "AI Gallery" cannot
+// mean two different things any more: one implementation, two frames.
+//
+// THEME: dark, deliberately. Every gallery component was written against a dark
+// surface — GalleryTabs (`bg-black/20`, `bg-white/20` selected chips, `text-white`),
+// GalleryCityTab (`bg-black/40` cards), GallerySlotsTab (`bg-black/40` slots),
+// GalleryStudioTab (`bg-white/10` inputs, `bg-black/40` textareas) — and the rest of
+// the app is white text over a sky gradient or a wallpaper: routes/index.tsx renders
+// `.app-page text-white`. The old route page was the only light surface in the app,
+// built on theme tokens whose light values are `--background: oklch(1 0 0)` (pure
+// white) and `--foreground: oklch(0.129 …)` (near-black). So the light/dark split
+// was an artefact of which file you entered from, not a design decision.
+//
+// WHAT THIS PAGE NOW SUPPLIES THAT THE OLD ONE DID NOT
+//   1. The real weather condition. The old page called
+//        getAllAvailableArtworks(curatedCity, 0, "clear", curatedCountry)
+//      — a hardcoded WMO code 0 and description "clear". getAllAvailableArtworks
+//      (src/lib/aiWatercolorGenerator.ts) selects the rain / snow / fog / thunder
+//      set from that code, so a user standing in a Bangkok downpour opened the
+//      gallery and got clear-sky art, while the modal — mounted by WeatherView,
+//      which knows the live forecast — correctly asked for the rain set. Two doors,
+//      two different pictures of the same city. resolveWeatherContext() below reads
+//      the forecast cache the home page already wrote (findCachedWeatherFor), so
+//      this adds no request and no latency.
+//   2. The coordinates. GalleryCityTab enables the Commons geosearch — the whole
+//      "Real Photos" half of the Landmarks tab — only when lat and lon are finite.
+//      The old page had neither, so half the tab was unreachable from the route.
+//   3. The tab you left on. lib/gallerySession.ts persists it, so Slots stays Slots.
+//
+// WHAT WAS DELETED FROM THIS FILE
+// Its own curated-card markup, its own apply/download handlers, its own toast
+// state, and its own `SlotLimitInfo` maths. Two implementations of "how many slots
+// do I have" is how this page rendered "My Slots (0/999)" for EVERY visitor: its
+// `base` fell through to the 999 "unlimited" sentinel for a free user with no paid
+// tier. The gallery has one slot model — gallery-hooks/useGallerySlots.ts →
+// UserSlotLimits — and that is what GalleryTabs, GallerySlotsTab,
+// slotLayout.test.ts and monetization.test.ts all use.
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18nSingleton, { applyPersistedLanguage } from "../lib/i18n.mjs";
 import { getCanonicalUrl } from "../lib/constants.mjs";
-import { getSavedArtworks, applyCustomWallpaper, saveArtImageToDevice, migrateLegacyLocalStorage, } from "../lib/wallpaperStorage.mjs";
-import { saveCustomArtChoice, getAllAvailableArtworks } from "../lib/aiWatercolorGenerator.mjs";
-import { PaymentModal } from "../components/PaymentModal.mjs";
+import { migrateLegacyLocalStorage } from "../lib/wallpaperStorage.mjs";
 import { getLocalizedCity, getLocalizedCountry } from "../lib/placeLocalization.mjs";
-import { loadLastPlace } from "../lib/weather.mjs";
-import { getPaidTier, hasActiveAdSlotBonus, TIER_PAYMENT_CONFIG } from "../lib/monetization.mjs";
-import { MAX_SLOTS } from "../lib/slotLayout.mjs";
-import { useProStatus } from "../lib/proStatus.mjs";
+import { BANGKOK_DEFAULT, describe, findCachedWeatherFor, loadLastPlace, loadUnitPref, } from "../lib/weather.mjs";
 import { ErrorBoundary } from "../components/ErrorBoundary.mjs";
-const LOCAL_FALLBACK_IMAGE = "/backgrounds/vibrant/ratchaburi_haze.jpg";
+import { PaymentModal } from "../components/PaymentModal.mjs";
+import { GallerySurface } from "../components/GallerySurface.mjs";
+import { readGalleryTab, setGalleryTab } from "../lib/gallerySession.mjs";
 /**
- * i18n keys for the two labels shown under every curated artwork. Named here so
- * the data-building memo and the JSX that renders it agree on one spelling.
- */
-const GALLERY_TAG_KEYS = {
-    watercolor: "landmark_style_watercolor",
-    atmosphere: "tag_atmospheric",
-};
-/**
- * The header used to render `saved / totalSlots`, and `totalSlots` was built from
- * a `999` sentinel meaning "no ceiling". That sentinel was not only shown to Party
- * Pack supporters - a FREE visitor has no paid tier, so `tierConfig` is null and
- * `base` fell through to 999 as well. Every visitor of this page therefore saw
- * "My Slots (0/999)" or "My Slots (1/999)": a made-up number that is neither the
- * ladder's real ceiling (MAX_SLOTS = 10, lib/slotLayout.ts) nor anything the user
- * owns, and it is the same number regardless of what they paid for.
+ * The city the gallery shows.
  *
- * "Unlimited" is now a flag rather than a fake count, and the free case gets its
- * actual entitlement (1 permanent slot, matching useGallerySlots.ts) instead of
- * borrowing the unlimited sentinel.
+ * loadLastPlace() is the app's single owner of "the city the user is looking at":
+ * routes/index.tsx writes it on every city change (selectPlace). The old page
+ * defaulted to "Bangkok" and only replaced it after an async mount, while the modal
+ * took the city from WeatherView — so the two surfaces really could show different
+ * cities for the same person. Keeping the page on the same source removes the fork.
  */
-function getUserSlotLimits() {
-    const paidTier = getPaidTier();
-    const tierConfig = paidTier ? TIER_PAYMENT_CONFIG[paidTier] : null;
-    const isUnlimited = tierConfig?.slots === "Unlimited";
-    const base = isUnlimited
-        ? MAX_SLOTS
-        : typeof tierConfig?.slots === "number"
-            ? tierConfig.slots
-            : 1;
-    const hasBonus = hasActiveAdSlotBonus();
-    const bonus = hasBonus ? 1 : 0;
-    return {
-        baseSlots: base,
-        bonusSlots: bonus,
-        totalSlots: Math.min(base + bonus, MAX_SLOTS),
-        adHoursLeft: hasBonus ? 24 : 0,
-        unlockedTierName: tierConfig?.name ?? "Free",
-        isUnlimited,
-    };
+function resolveGalleryPlace() {
+    const last = loadLastPlace();
+    return last && last.name ? last : BANGKOK_DEFAULT;
+}
+/**
+ * The condition that selects the watercolor set.
+ *
+ * findCachedWeatherFor() reads the forecast cache the home page already wrote, so
+ * this costs no network. With no cache for this city (a fresh visit, or a city the
+ * user has never opened) the gallery falls back to code 0 / "clear" — the same
+ * answer the old hardcoded page gave everyone — but now as an explicit fallback the
+ * header admits out loud, instead of an assumption that made the page look wrong in
+ * the rain.
+ */
+function resolveWeatherContext(place, t) {
+    const hit = findCachedWeatherFor(place, loadUnitPref());
+    if (hit) {
+        const code = hit.weather.current.code;
+        return { code, description: describe(code, t).label, live: true };
+    }
+    return { code: 0, description: "clear", live: false };
 }
 export const Route = createFileRoute("/gallery")({
     head: () => {
-        let title = "Atmospheric Art Gallery | My Weather Pal";
-        let desc = "Explore curated watercolor landmarks, atmospheric landscapes, and custom AI artwork. Browse AI-generated watercolor scenes for cities worldwide.";
+        let title = "Art Gallery | My Weather Pal";
+        let desc = "Browse watercolor landmarks and real city photographs, manage your wallpaper slots, and paint custom AI artwork.";
         const canonicalUrl = getCanonicalUrl("/gallery");
         const ogImageUrl = `${getCanonicalUrl("")}/backgrounds/vibrant/bangkok_sunny.jpg`;
         if (typeof window !== "undefined") {
@@ -127,99 +163,31 @@ export const Route = createFileRoute("/gallery")({
 });
 function ArtGalleryPage() {
     const { t, i18n } = useTranslation();
-    const proStatus = useProStatus();
-    const [activeTab, setActiveTab] = useState("curated");
-    const [curatedCity, setCuratedCity] = useState("Bangkok");
-    const [curatedCountry, setCuratedCountry] = useState("Thailand");
-    const [slotLimits, setSlotLimits] = useState(getUserSlotLimits());
-    const [savedArtworks, setSavedArtworks] = useState([]);
+    const place = useMemo(() => resolveGalleryPlace(), []);
+    const weather = useMemo(() => resolveWeatherContext(place, t), [place, t]);
+    const [activeTab, setActiveTab] = useState(() => readGalleryTab());
     const [isPayModalOpen, setIsPayModalOpen] = useState(false);
-    const [toastMsg, setToastMsg] = useState(null);
-    const showToast = (text, type = "success") => {
-        setToastMsg({ text, type });
-        setTimeout(() => {
-            setToastMsg((cur) => (cur?.text === text ? null : cur));
-        }, 3200);
-    };
     useEffect(() => {
+        // The gallery reads the legacy keys once per visit. The old page did this and the
+        // modal never did; keeping it here preserves the migration for anyone whose
+        // slots or wallpapers are still under the pre-IndexedDB names.
         try {
             migrateLegacyLocalStorage();
-            const last = loadLastPlace();
-            if (last && last.name) {
-                setCuratedCity(last.name);
-                setCuratedCountry(last.country || "Thailand");
-            }
-            getSavedArtworks()
-                .then((items) => setSavedArtworks(items))
-                .catch(() => { });
         }
         catch {
             /* intentionally ignored */
         }
     }, []);
-    useEffect(() => {
-        const handleProUnlocked = () => {
-            setSlotLimits(getUserSlotLimits());
-            proStatus.refresh();
-        };
-        window.addEventListener("weather:pro-unlocked", handleProUnlocked);
-        window.addEventListener("storage", handleProUnlocked);
-        return () => {
-            window.removeEventListener("weather:pro-unlocked", handleProUnlocked);
-            window.removeEventListener("storage", handleProUnlocked);
-        };
-    }, [proStatus]);
-    const curatedList = useMemo(() => {
-        try {
-            const urls = getAllAvailableArtworks(curatedCity, 0, "clear", curatedCountry);
-            return urls.map((url, idx) => ({
-                id: `curated-${idx}-${url.slice(-12)}`,
-                url,
-                title: `${curatedCity} #${idx + 1}`,
-                city: curatedCity,
-                // Translatable KEYS, not display strings. This array was the literal
-                // ["Watercolor", "Atmospheric"] joined for the card subtitle, so the two
-                // words stayed English in all 13 locales no matter what the dictionaries
-                // said - `landmark_style_watercolor` and `atmosphere_label` were already
-                // fully translated and simply were not used here. Storing keys (rather than
-                // calling t() inside the memo) keeps the memo language-independent, so
-                // switching language re-renders the labels without re-reading the gallery.
-                tags: [GALLERY_TAG_KEYS.watercolor, GALLERY_TAG_KEYS.atmosphere],
-                timestamp: Date.now(),
-            }));
-        }
-        catch {
-            return [];
-        }
-    }, [curatedCity, curatedCountry]);
-    const handleApply = (url) => {
-        try {
-            applyCustomWallpaper(curatedCity, curatedCity, url);
-            saveCustomArtChoice(curatedCity, url);
-            showToast(t("wallpaper_applied", "Wallpaper updated successfully!"), "success");
-        }
-        catch {
-            showToast(t("wallpaper_apply_failed", "Could not apply wallpaper"), "error");
-        }
+    const changeTab = (tab) => {
+        setActiveTab(tab);
+        setGalleryTab(tab);
     };
-    const handleDownload = async (url, filename) => {
-        try {
-            await saveArtImageToDevice(url, filename);
-            showToast(t("wallpaper_saved_success", "Saved to your downloads!"), "success");
-        }
-        catch {
-            showToast(t("wallpaper_save_failed", "Failed to save image"), "error");
-        }
-    };
-    return (_jsxs("div", { className: "min-h-screen bg-background text-foreground flex flex-col", children: [_jsxs("header", { className: "sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border/60 px-4 py-3 flex items-center justify-between", children: [_jsxs("div", { className: "flex items-center gap-3", children: [_jsx(Link, { to: "/", className: "p-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground transition flex items-center justify-center text-sm font-bold", title: t("back_to_forecast", "Back to Forecast"), children: "\u2190" }), _jsxs("div", { children: [_jsxs("h1", { className: "text-base sm:text-lg font-extrabold flex items-center gap-1.5", children: [_jsx("span", { children: "\uD83C\uDFA8" }), _jsx("span", { children: t("art_gallery_title", "Atmospheric Art Gallery") })] }), _jsxs("p", { className: "text-xs text-muted-foreground", children: [getLocalizedCity(curatedCity, i18n.language), ",", " ", getLocalizedCountry(curatedCountry, i18n.language)] })] })] }), _jsxs("button", { type: "button", onClick: () => setIsPayModalOpen(true), className: "px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-105 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer", children: ["\u26A1 ", t("gallery_upgrade_slots", "Upgrade Slots")] })] }), _jsxs("div", { className: "border-b border-border/60 px-4 flex gap-4 overflow-x-auto scrollbar-none bg-card/30", children: [_jsxs("button", { type: "button", onClick: () => setActiveTab("curated"), className: `py-3 text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap cursor-pointer ${activeTab === "curated"
-                            ? "border-primary text-primary"
-                            : "border-transparent text-muted-foreground hover:text-foreground"}`, children: ["\uD83C\uDFDB\uFE0F ", t("tab_curated", "Curated Landmarks"), " (", curatedList.length, ")"] }), _jsxs("button", { type: "button", onClick: () => setActiveTab("my_slots"), className: `py-3 text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap cursor-pointer ${activeTab === "my_slots"
-                            ? "border-primary text-primary"
-                            : "border-transparent text-muted-foreground hover:text-foreground"}`, children: ["\uD83D\uDDBC\uFE0F ", t("tab_my_slots", "My Wallpaper Slots"), " (", savedArtworks.filter(Boolean).length, "/", slotLimits.totalSlots, ")"] })] }), _jsx("main", { className: "flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6", children: _jsx(ErrorBoundary, { section: "Art Gallery", children: activeTab === "curated" && (_jsx("div", { className: "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4", children: curatedList.map((art) => (_jsxs("div", { className: "rounded-2xl border border-border/70 overflow-hidden bg-card shadow-xs flex flex-col", children: [_jsx("div", { className: "aspect-16/10 w-full overflow-hidden bg-muted relative", children: _jsx("img", { src: art.url, alt: art.title, className: "w-full h-full object-cover hover:scale-105 transition-transform duration-500", loading: "lazy", onError: (e) => {
-                                            const target = e.currentTarget;
-                                            if (!target.src.includes("/backgrounds/vibrant/")) {
-                                                target.src = LOCAL_FALLBACK_IMAGE;
-                                            }
-                                        } }) }), _jsxs("div", { className: "p-3.5 flex flex-col justify-between flex-1 gap-2", children: [_jsxs("div", { children: [_jsx("h3", { className: "text-sm font-bold truncate", children: art.title }), _jsx("p", { className: "text-[11px] text-muted-foreground truncate", children: (art.tags || []).map((key) => t(key)).join(" • ") ||
-                                                        t("watercolor_artwork", "Watercolor Artwork") })] }), _jsxs("div", { className: "flex items-center gap-2 pt-1", children: [_jsx("button", { type: "button", onClick: () => handleApply(art.url), className: "flex-1 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition cursor-pointer", children: t("btn_set_wallpaper", "Apply") }), _jsx("button", { type: "button", onClick: () => handleDownload(art.url, `${art.title}.png`), className: "p-1.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-bold transition cursor-pointer", title: t("btn_download", "Save to device"), children: "\u2B07\uFE0F" })] })] })] }, art.id))) })) }) }), isPayModalOpen && (_jsx(PaymentModal, { tierId: "party_pack_root_beer_tier", onClose: () => setIsPayModalOpen(false) })), toastMsg && (_jsx("div", { className: "fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-foreground text-background font-semibold text-xs shadow-xl animate-in fade-in slide-in-from-bottom-2", children: toastMsg.text }))] }));
+    const localizedName = getLocalizedCity(place.name, i18n.language);
+    const localizedCountry = getLocalizedCountry(place.country ?? "", i18n.language);
+    return (
+    // Dark, full-height. Matches .app-page on the home screen (white text over sky
+    // or wallpaper) and matches the frame every gallery component is drawn against.
+    _jsxs("div", { className: "min-h-screen bg-zinc-950 text-white flex flex-col", children: [_jsx("header", { className: "border-b border-white/10 px-4 py-3", children: _jsxs("div", { className: "mx-auto max-w-5xl flex items-center justify-between gap-3", children: [_jsxs("div", { className: "flex items-center gap-3 min-w-0", children: [_jsx(Link, { to: "/", className: "shrink-0 w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-base font-bold transition cursor-pointer", title: t("back_to_forecast", "Back to Forecast"), "aria-label": t("back_to_forecast", "Back to Forecast"), children: _jsx("span", { "aria-hidden": "true", children: "\u2190" }) }), _jsxs("div", { className: "min-w-0", children: [_jsxs("h1", { className: "text-base sm:text-lg font-extrabold flex items-center gap-1.5", children: [_jsx("span", { "aria-hidden": "true", children: "\uD83C\uDFA8" }), _jsx("span", { children: t("art_gallery_title", "Art Gallery") })] }), _jsxs("p", { className: "text-xs text-white/60 truncate", children: [localizedName, localizedCountry ? `, ${localizedCountry}` : "", _jsxs("span", { className: "text-white/40", children: [" · ", weather.live
+                                                            ? weather.description
+                                                            : t("gallery_condition_preview", "Clear-sky preview")] })] })] })] }), _jsxs("button", { type: "button", onClick: () => setIsPayModalOpen(true), className: "shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-105 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer", children: ["\u26A1 ", t("gallery_upgrade_slots", "Upgrade Slots")] })] }) }), _jsx(ErrorBoundary, { section: "Art Gallery", children: _jsx(GallerySurface, { activeCity: place.name, activeCountry: place.country ?? "", activeLat: Number.isFinite(place.lat) ? place.lat : undefined, activeLon: Number.isFinite(place.lon) ? place.lon : undefined, weather: weather, activeTab: activeTab, onTabChange: changeTab, variant: "page" }) }), _jsxs("footer", { className: "mt-auto border-t border-white/10 px-4 py-3 text-center text-[11px] text-white/45", children: [_jsx(Link, { to: "/", className: "inline-link hover:underline", children: t("back_to_forecast", "Back to Forecast") }), _jsx("span", { "aria-hidden": "true", children: " \u00B7 " }), _jsx(Link, { to: "/privacy", className: "inline-link hover:underline", children: t("nav_privacy", "Privacy") })] }), isPayModalOpen && (_jsx(PaymentModal, { tierId: "party_pack_root_beer_tier", onClose: () => setIsPayModalOpen(false) }))] }));
 }

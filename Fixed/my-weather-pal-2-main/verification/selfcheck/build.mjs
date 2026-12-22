@@ -169,10 +169,16 @@ let rewritten = 0;
       /import\s+"(@\/[^"]+)"/g,
       (_, spec) => 'import "' + (relTarget(p, spec) ?? spec) + '"',
     );
-    s = s.replace(/(from|import)\s+"(\.\/[^"]+)"/g, (m, kw, spec) => {
-      if (spec.endsWith(".mjs")) return m;
-      const abs = normalize(join(dirname(p), spec + ".mjs"));
-      if (existsSync(abs)) {
+    s = s.replace(/(from|import)\s+"(\.[^"]+)"/g, (m, kw, spec) => {
+      if (spec.endsWith(".mjs") || spec.endsWith(".json")) return m;
+      // A file target first, then a DIRECTORY target: src/components/WeatherGuideModal.tsx
+      // imports "./guide-hooks", which tsc emits unchanged and plain Node ESM cannot
+      // resolve (ERR_UNSUPPORTED_DIR_IMPORT). Without this the harness below dies on a
+      // module graph problem instead of reporting anything about the app.
+      const asFile = normalize(join(dirname(p), spec + ".mjs"));
+      const asDir = normalize(join(dirname(p), spec, "index.mjs"));
+      const abs = existsSync(asFile) ? asFile : existsSync(asDir) ? asDir : null;
+      if (abs) {
         let r = relative(dirname(p), abs).split("\\").join("/");
         if (!r.startsWith(".")) r = "./" + r;
         return `${kw} "${r}"`;
