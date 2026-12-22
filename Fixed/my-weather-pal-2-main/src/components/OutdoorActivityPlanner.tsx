@@ -142,7 +142,7 @@ export const OutdoorActivityPlanner: React.FC<OutdoorActivityPlannerProps> = ({
               id={ACTIVITY_PANEL_ID}
               role="tabpanel"
               aria-live="polite"
-              className="grid grid-cols-1 md:grid-cols-2 gap-3"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-3"
             >
               {filtered.map((item) => (
                 <ActivityCard key={item.id} item={item} />

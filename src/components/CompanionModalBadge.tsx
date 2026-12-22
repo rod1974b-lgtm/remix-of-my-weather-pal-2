@@ -62,7 +62,7 @@ export const CompanionModalBadge: React.FC<CompanionModalBadgeProps> = ({
             e.stopPropagation();
             setSpeechOpen(false);
           }}
-          className="absolute top-9 left-0 sm:left-auto sm:right-0 z-50 min-w-[200px] max-w-[260px] p-2.5 rounded-2xl bg-card/95 border border-border text-foreground shadow-xl backdrop-blur-md text-xs leading-relaxed animate-in fade-in zoom-in-95 cursor-pointer"
+          className="absolute top-9 left-0 sm:left-auto sm:right-0 z-50 min-w-[160px] max-w-[calc(100vw-2rem)] sm:max-w-[260px] p-2 rounded-2xl bg-card/95 border border-border text-foreground shadow-xl backdrop-blur-md text-xs leading-relaxed animate-in fade-in zoom-in-95 cursor-pointer"
         >
           <div className="flex items-center justify-between font-bold text-[10px] text-amber-500 mb-1">
             <span>🐾 {mascot.name}</span>

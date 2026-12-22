@@ -143,7 +143,7 @@ export function AiGalleryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 lg:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gallery-modal-title"
@@ -158,19 +158,22 @@ export function AiGalleryModal({
         )}
         closeOnOutsideClick
       >
-        <div className="relative w-full max-w-2xl bg-zinc-900 border border-white/20 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-white">
+        <div className="relative w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl bg-zinc-900 border border-white/20 rounded-3xl shadow-2xl flex flex-col max-h-[95vh] lg:max-h-[90vh] overflow-hidden text-white">
           {/* Header — identical copy to the page header, so the frame reads as the
               same feature whichever way you entered it. */}
-          <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
+          <div className="p-3 sm:p-4 lg:p-5 border-b border-white/10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-2xl" aria-hidden="true">
+              <span className="text-xl sm:text-2xl shrink-0" aria-hidden="true">
                 🎨
               </span>
               <div className="min-w-0">
-                <h2 id="gallery-modal-title" className="font-extrabold text-base sm:text-lg">
+                <h2
+                  id="gallery-modal-title"
+                  className="font-extrabold text-sm sm:text-base lg:text-lg truncate"
+                >
                   {t("gallery_title", "Watercolor Art Gallery — My Weather Pal")}
                 </h2>
-                <p className="text-xs text-white/60">
+                <p className="text-xs text-white/60 truncate">
                   {getLocalizedCity(activeCity, i18n.language)},{" "}
                   {getLocalizedCountry(activeCountry, i18n.language)}
                 </p>
@@ -180,7 +183,7 @@ export function AiGalleryModal({
               type="button"
               ref={closeButtonRef}
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-zinc-900"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold transition cursor-pointer shrink-0 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-zinc-900"
               aria-label={t("close", "Close")}
             >
               <span aria-hidden="true">✕</span>

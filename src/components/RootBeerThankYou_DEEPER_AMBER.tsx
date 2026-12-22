@@ -136,7 +136,7 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
   };
 
   return (
-    <div className="relative w-full max-w-md mx-auto rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-800/30">
+    <div className="relative w-full max-w-sm sm:max-w-md mx-auto rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-800/30">
       {/* Background Video overlay (Large and Party Pack tiers) — Preload None & Zero Idle Data */}
       {assets.video && !videoError && (
         <video
@@ -155,7 +155,7 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
       )}
 
       {/* Mascot & Mug Graphic — lazy, async-decoded, smallest supported format */}
-      <div className="p-6 flex items-center justify-center min-h-[220px]">
+      <div className="p-4 sm:p-6 flex items-center justify-center min-h-[180px] sm:min-h-[220px]">
         <picture>
           <source srcSet={resolveAssetUrl(`${assets.imageBase}.avif`)} type="image/avif" />
           <source srcSet={resolveAssetUrl(`${assets.imageBase}.webp`)} type="image/webp" />
@@ -181,10 +181,10 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
       </div>
 
       {/* Keep background forever action */}
-      <div className="px-6 pb-6 text-center">
+      <div className="px-4 sm:px-6 pb-4 sm:pb-6 text-center">
         <button
           onClick={handleUnlock}
-          className="w-full bg-white/95 hover:bg-white text-amber-950 px-4 py-2.5 rounded-full text-xs font-semibold shadow-md transition active:scale-95 border border-amber-200 cursor-pointer"
+          className="w-full bg-white/95 hover:bg-white text-amber-950 px-4 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold shadow-md transition active:scale-95 border border-amber-200 cursor-pointer min-h-[44px]"
         >
           {unlocked
             ? t("bg_kept_forever", "✓ Background Kept Forever ✨")
@@ -193,7 +193,7 @@ export function RootBeerThankYou({ tierId, onClose }: ThankYouProps) {
       </div>
 
       {/* Deeper Amber Ribbon Tag */}
-      <div className="bg-gradient-to-r from-[#7a3b0e] via-[#8B4513] to-[#7a3b0e] text-amber-100 px-6 py-2.5 text-center shadow-inner">
+      <div className="bg-gradient-to-r from-[#7a3b0e] via-[#8B4513] to-[#7a3b0e] text-amber-100 px-4 sm:px-6 py-2 text-center shadow-inner">
         <p className="text-xs sm:text-sm font-bold tracking-wide">{thankYouText}</p>
       </div>
     </div>

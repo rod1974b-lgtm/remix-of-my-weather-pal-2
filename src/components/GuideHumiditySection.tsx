@@ -15,10 +15,10 @@ export function GuideHumiditySection({ topic, i18nLanguage }: GuideHumiditySecti
   if (topic !== "all" && topic !== "humidity") return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-        <span>💧</span>
-        <span>
+        <span className="shrink-0">💧</span>
+        <span className="truncate">
           {tDict(
             {
               en: "Relative Humidity & Dew Point Comfort Scale",
@@ -40,8 +40,8 @@ export function GuideHumiditySection({ topic, i18nLanguage }: GuideHumiditySecti
           )}
         </span>
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-xs sm:text-sm">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <h4 className="font-bold text-foreground flex items-center gap-1.5">
             <span>💧</span>
             <span>{t("humidity_relative_label", "Relative Humidity (%)")}</span>
@@ -53,7 +53,7 @@ export function GuideHumiditySection({ topic, i18nLanguage }: GuideHumiditySecti
           </p>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <h4 className="font-bold text-foreground flex items-center gap-1.5">
             <span>🌡️</span>
             <span>{t("humidity_dew_point_label", "Dew Point Temperature")}</span>

@@ -15,10 +15,10 @@ export function GuideWindSection({ topic, i18nLanguage }: GuideWindSectionProps)
   if (topic !== "all" && topic !== "wind") return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-        <span>💨</span>
-        <span>
+        <span className="shrink-0">💨</span>
+        <span className="truncate">
           {tDict(
             {
               en: "Beaufort Wind Force Scale",
@@ -40,7 +40,7 @@ export function GuideWindSection({ topic, i18nLanguage }: GuideWindSectionProps)
           )}
         </span>
       </h3>
-      <div className="space-y-2">
+      <div className="space-y-1.5 sm:space-y-2">
         {[
           {
             force: "0 - 1",
@@ -99,17 +99,21 @@ export function GuideWindSection({ topic, i18nLanguage }: GuideWindSectionProps)
         ].map((b) => (
           <div
             key={b.force}
-            className="p-3 rounded-2xl bg-card border border-border/60 flex items-center gap-3 text-xs"
+            className="p-2.5 sm:p-3 rounded-2xl bg-card border border-border/60 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm min-h-[44px]"
           >
-            <span className="bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold px-2 py-1 rounded-xl text-center w-16 shrink-0 text-[11px]">
+            <span className="bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold px-2 py-1 rounded-xl text-center w-14 sm:w-16 shrink-0 text-[10px] sm:text-[11px]">
               Force {b.force}
             </span>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-bold text-foreground">{b.name}</p>
-                <span className="text-[10px] text-muted-foreground font-mono">{b.speed}</span>
+              <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                <p className="font-bold text-foreground truncate">{b.name}</p>
+                <span className="text-[9px] sm:text-[10px] text-muted-foreground font-mono shrink-0">
+                  {b.speed}
+                </span>
               </div>
-              <p className="text-muted-foreground text-[11px] leading-relaxed mt-0.5">{b.desc}</p>
+              <p className="text-muted-foreground text-[10px] sm:text-[11px] leading-relaxed mt-0.5">
+                {b.desc}
+              </p>
             </div>
           </div>
         ))}

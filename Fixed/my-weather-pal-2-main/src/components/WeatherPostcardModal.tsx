@@ -346,7 +346,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 lg:p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <FocusTrap active={true} onDeactivate={onClose} initialFocusRef={closeButtonRef}>
@@ -354,30 +354,30 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="postcard-modal-title"
-          className="relative w-full max-w-3xl rounded-3xl bg-card border border-border shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+          className="relative w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl rounded-3xl bg-card border border-border shadow-2xl overflow-hidden flex flex-col max-h-[95vh] sm:max-h-[92vh]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="p-4 sm:p-5 border-b border-border/60 flex items-center justify-between bg-muted/20">
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl" aria-hidden="true">
+          <div className="p-3 sm:p-4 lg:p-5 border-b border-border/60 flex items-center justify-between gap-2 bg-muted/20">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-lg sm:text-xl shrink-0" aria-hidden="true">
                 💌
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="postcard-modal-title"
-                  className="text-base sm:text-lg font-bold text-foreground"
+                  className="text-sm sm:text-base lg:text-lg font-bold text-foreground truncate"
                 >
                   {t("title")}
                 </h2>
-                <p className="text-xs text-muted-foreground">{t("subtitle")}</p>
+                <p className="text-xs text-muted-foreground truncate">{t("subtitle")}</p>
               </div>
             </div>
             <button
               type="button"
               ref={closeButtonRef}
               onClick={onClose}
-              className="w-8 h-8 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition cursor-pointer shrink-0"
               aria-label={t("close", "Close")}
             >
               <span aria-hidden="true">✕</span>
@@ -385,15 +385,17 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
           </div>
 
           {/* Content Body: Scrollable */}
-          <div className="p-4 sm:p-6 overflow-y-auto space-y-5">
+          <div className="p-2.5 sm:p-4 lg:p-6 overflow-y-auto space-y-3 sm:space-y-4 lg:space-y-5">
             {/* Style Selector */}
             <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
-              <span className="font-semibold text-muted-foreground">{t("styleLabel")}:</span>
-              <div className="inline-flex rounded-xl bg-muted/50 p-1 border border-border/50">
+              <span className="font-semibold text-muted-foreground shrink-0">
+                {t("styleLabel")}:
+              </span>
+              <div className="flex flex-wrap rounded-xl bg-muted/50 p-1 border border-border/50 gap-0.5">
                 <button
                   type="button"
                   onClick={() => setStyle("vintage")}
-                  className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[44px] ${
                     style === "vintage"
                       ? "bg-background text-foreground shadow-xs font-semibold"
                       : "text-muted-foreground hover:text-foreground"
@@ -404,7 +406,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStyle("polaroid")}
-                  className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[44px] ${
                     style === "polaroid"
                       ? "bg-background text-foreground shadow-xs font-semibold"
                       : "text-muted-foreground hover:text-foreground"
@@ -415,7 +417,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStyle("minimal")}
-                  className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer min-h-[44px] ${
                     style === "minimal"
                       ? "bg-background text-foreground shadow-xs font-semibold"
                       : "text-muted-foreground hover:text-foreground"
@@ -428,7 +430,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
 
             {/* Interactive Live Postcard Preview Card */}
             <div
-              className={`relative rounded-2xl border p-4 sm:p-6 transition-all duration-300 shadow-sm overflow-hidden ${
+              className={`relative rounded-2xl border p-2.5 sm:p-4 lg:p-6 transition-all duration-300 shadow-sm overflow-hidden ${
                 style === "vintage"
                   ? "bg-[#FAF7F0] text-[#1E293B] border-[#E2D9C8]"
                   : style === "polaroid"
@@ -438,62 +440,64 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
             >
               {/* Air Mail Border Accent */}
               {style === "vintage" && (
-                <div className="absolute top-2 right-4 text-[10px] font-mono tracking-widest text-sky-600 font-bold">
+                <div className="absolute top-2 right-3 sm:right-4 text-[9px] sm:text-[10px] font-mono tracking-widest text-sky-600 font-bold">
                   {t("airMail")}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 items-center">
                 {/* Artwork Side */}
-                <div className="relative rounded-xl overflow-hidden shadow-md aspect-4/3 border-4 border-white">
+                <div className="relative rounded-xl overflow-hidden shadow-md aspect-4/3 border-3 sm:border-4 border-white">
                   <div
                     className="absolute inset-0 bg-cover bg-center"
                     style={{ backgroundImage: `url(${resolveAssetUrl(backgroundUrl)})` }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                  <div className="absolute bottom-2.5 left-3 text-white">
-                    <span className="text-base font-extrabold drop-shadow-sm">{cityName}</span>
-                    <span className="text-xs opacity-90 block">{countryName}</span>
+                  <div className="absolute bottom-2 left-2.5 text-white">
+                    <span className="text-sm sm:text-base font-extrabold drop-shadow-sm truncate block max-w-[200px]">
+                      {cityName}
+                    </span>
+                    <span className="text-[9px] sm:text-xs opacity-90 block">{countryName}</span>
                   </div>
                 </div>
 
                 {/* Postal Stamp & Message Side */}
-                <div className="space-y-3 text-xs">
+                <div className="space-y-2.5 sm:space-y-3 text-xs sm:text-sm">
                   {/* Stamp & Postmark Row */}
-                  <div className="flex items-start justify-between gap-2 border-b border-dashed border-slate-300 pb-3">
+                  <div className="flex items-start justify-between gap-2 border-b border-dashed border-slate-300 pb-2.5 sm:pb-3">
                     {/* Round Postmark */}
-                    <div className="w-16 h-16 rounded-full border-2 border-slate-400 border-dashed flex flex-col items-center justify-center text-[9px] text-slate-600 font-mono text-center p-1 rotate-[-6deg]">
-                      <span className="font-bold">{cityName.slice(0, 8).toUpperCase()}</span>
-                      <span>{todayDate.slice(0, 6)}</span>
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-slate-400 border-dashed flex flex-col items-center justify-center text-[8px] sm:text-[9px] font-mono text-center p-1 rotate-[-6deg] shrink-0">
+                      <span className="font-bold truncate max-w-[60px]">
+                        {cityName.slice(0, 8).toUpperCase()}
+                      </span>
+                      <span className="truncate max-w-[60px]">{todayDate.slice(0, 6)}</span>
                     </div>
 
                     {/* Stamp */}
-                    <div className="p-2 rounded-lg bg-amber-50 border-2 border-amber-500 text-amber-900 flex flex-col items-center text-center shadow-xs">
-                      <span className="text-base font-black">
+                    <div className="p-2 rounded-lg bg-amber-50 border-2 border-amber-500 text-amber-900 flex flex-col items-center text-center shadow-xs shrink-0">
+                      <span className="text-sm sm:text-base font-black">
                         {tempVal}
                         {tempUnitStr}
                       </span>
-                      <span className="text-[9px] uppercase font-bold tracking-tight">
+                      <span className="text-[8px] sm:text-[9px] uppercase font-bold tracking-tight truncate max-w-[60px]">
                         {cityName.slice(0, 8)}
                       </span>
                     </div>
                   </div>
 
                   {/* Greeting Note */}
-                  <div className="font-serif italic text-sm text-slate-700 leading-relaxed min-h-[48px]">
+                  <div className="font-serif italic text-sm leading-relaxed min-h-[44px]">
                     "{greeting}"
                   </div>
 
                   {/* Sender signature */}
                   {senderName.trim() && (
-                    <div className="text-right font-serif font-bold italic text-slate-800">
-                      — {senderName}
-                    </div>
+                    <div className="text-right font-serif font-bold italic">— {senderName}</div>
                   )}
 
                   {/* Companion Footnote */}
                   {mascot && (
-                    <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-500 flex items-center gap-1.5">
+                    <div className="pt-2 border-t border-slate-200 text-[10px] sm:text-[11px] text-slate-500 flex items-center gap-1.5">
                       <span>🐾</span>
                       <span className="truncate">
                         <strong>{mascot.name}:</strong> "{mascot.quote}"
@@ -508,14 +512,16 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
             <div className="space-y-2">
               <label className="text-xs font-semibold text-foreground flex items-center justify-between">
                 <span>✏️ {t("messageLabel")}</span>
-                <span className="text-[10px] text-muted-foreground">{greeting.length}/120</span>
+                <span className="text-[9px] sm:text-[10px] text-muted-foreground">
+                  {greeting.length}/120
+                </span>
               </label>
               <input
                 type="text"
                 maxLength={120}
                 value={greeting}
                 onChange={(e) => setGreeting(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border focus:outline-hidden focus:ring-2 focus:ring-primary text-foreground"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border focus:outline-hidden focus:ring-2 focus:ring-primary text-foreground min-h-[44px]"
                 placeholder={t("defaultGreetings")}
                 aria-label={t("messageLabel")}
               />
@@ -525,7 +531,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
                 maxLength={30}
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border focus:outline-hidden focus:ring-2 focus:ring-primary text-foreground"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-muted/40 border border-border focus:outline-hidden focus:ring-2 focus:ring-primary text-foreground min-h-[44px]"
                 placeholder={t("senderPlaceholder")}
                 aria-label={t("senderPlaceholder")}
               />
@@ -533,23 +539,23 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
           </div>
 
           {/* Footer Action Buttons */}
-          <div className="p-4 sm:p-5 border-t border-border/60 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="p-2.5 sm:p-4 lg:p-5 border-t border-border/60 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleCopyLink}
-              className="w-full sm:w-auto px-4 py-2 text-xs font-semibold rounded-xl bg-muted/60 hover:bg-muted text-foreground transition cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto px-3.5 sm:px-4 py-2.5 text-xs font-semibold rounded-xl bg-muted/60 hover:bg-muted text-foreground transition cursor-pointer flex items-center justify-center gap-1.5 min-h-[44px]"
               aria-label={copyFeedback ? t("copied") : t("copyBtn")}
             >
               <span>🔗</span>
               <span>{copyFeedback ? t("copied") : t("copyBtn")}</span>
             </button>
 
-            <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={handleDownload}
                 disabled={isExporting}
-                className="flex-1 sm:flex-none px-4 py-2.5 text-xs font-semibold rounded-xl bg-muted hover:bg-muted/80 text-foreground transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50"
+                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2.5 text-xs font-semibold rounded-xl bg-muted hover:bg-muted/80 text-foreground transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 min-h-[44px]"
                 aria-label={isExporting ? t("generating") : t("downloadBtn")}
               >
                 <span>📥</span>
@@ -560,7 +566,7 @@ export const WeatherPostcardModal: React.FC<WeatherPostcardModalProps> = ({
                 type="button"
                 onClick={handleShare}
                 disabled={isExporting}
-                className="flex-1 sm:flex-none px-5 py-2.5 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-50"
+                className="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-50 min-h-[44px]"
                 aria-label={isExporting ? t("generating") : t("shareBtn")}
               >
                 <span>💌</span>

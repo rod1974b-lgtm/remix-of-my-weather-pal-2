@@ -231,7 +231,7 @@ export function CityComparison({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
         {entries.map(({ place, weather, loading, error }) => {
           const isCurrent = isSamePlace(place, currentPlace);
           const isBestWeather = bestWeatherPlace ? isSamePlace(bestWeatherPlace, place) : false;
@@ -318,7 +318,7 @@ export function CityComparison({
                     </span>
                   )}
                   {!isCurrent && !isBestWeather && !isCleanestAir && (
-                    <span className="text-[10px] text-muted-foreground font-medium truncate max-w-[120px]">
+                    <span className="text-[10px] text-muted-foreground font-medium truncate max-w-[80px] sm:max-w-[120px]">
                       {localizedCountry}
                     </span>
                   )}

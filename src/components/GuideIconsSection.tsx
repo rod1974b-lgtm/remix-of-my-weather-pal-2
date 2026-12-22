@@ -30,11 +30,11 @@ export function GuideIconsSection({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-          <span>🌤️</span>
-          <span>
+          <span className="shrink-0">🌤️</span>
+          <span className="truncate">
             {tDict(
               {
                 en: "WMO Global Icon Standard & Watercolor Legend",
@@ -60,7 +60,7 @@ export function GuideIconsSection({
           ({iconCatalog.length} {tDict({ en: "conditions", th: "สภาพอากาศ" }, lang)})
         </span>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
         {iconCatalog.map((item) => {
           const isSelected =
             selectedWeatherCode !== undefined && item.wmoCodes?.includes(selectedWeatherCode);

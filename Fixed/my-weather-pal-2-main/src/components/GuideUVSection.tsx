@@ -15,10 +15,10 @@ export function GuideUVSection({ topic, i18nLanguage }: GuideUVSectionProps) {
   if (topic !== "all" && topic !== "uv") return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-        <span>🧴</span>
-        <span>
+        <span className="shrink-0">🧴</span>
+        <span className="truncate">
           {tDict(
             {
               en: "WHO UV Index Scale & Photoprotection Guidelines",
@@ -40,7 +40,7 @@ export function GuideUVSection({ topic, i18nLanguage }: GuideUVSectionProps) {
           )}
         </span>
       </h3>
-      <div className="space-y-2">
+      <div className="space-y-1.5 sm:space-y-2">
         {[
           {
             range: "0 – 2",
@@ -90,16 +90,18 @@ export function GuideUVSection({ topic, i18nLanguage }: GuideUVSectionProps) {
         ].map((uv) => (
           <div
             key={uv.range}
-            className="p-3 rounded-2xl bg-card border border-border/60 flex items-center gap-3 text-xs"
+            className="p-2.5 sm:p-3 rounded-2xl bg-card border border-border/60 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm min-h-[44px]"
           >
             <span
-              className={`${uv.color} text-white font-bold px-2.5 py-1 rounded-xl text-center w-16 shrink-0`}
+              className={`${uv.color} text-white font-bold px-2 py-1 rounded-xl text-center w-14 sm:w-16 shrink-0`}
             >
               {uv.range}
             </span>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-foreground">{uv.level}</p>
-              <p className="text-muted-foreground text-[11px] leading-relaxed">{uv.text}</p>
+              <p className="text-muted-foreground text-[10px] sm:text-[11px] leading-relaxed">
+                {uv.text}
+              </p>
             </div>
           </div>
         ))}

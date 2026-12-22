@@ -133,7 +133,7 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
           below the avatar on desktop (badge at top-right). */}
       {speechBubble && (
         <div
-          className="absolute sm:top-full sm:mt-2.5 bottom-full mb-2.5 right-0 z-50 min-w-[210px] max-w-[calc(100vw-4.5rem)] sm:max-w-[310px] rounded-2xl border border-border/80 bg-card/95 px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 cursor-pointer"
+          className="absolute sm:top-full sm:mt-2.5 bottom-full mb-2.5 right-0 z-50 min-w-[180px] max-w-[calc(100vw-4rem)] sm:max-w-[310px] rounded-2xl border border-border/80 bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 cursor-pointer"
           onClick={() => setSpeechBubble(null)}
         >
           {/* Triangular Bubble Tail: DOWN on phones, UP on desktop. */}
@@ -157,7 +157,7 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
       {/* Mascot Companion Selector Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="relative w-full max-w-lg rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+          <div className="relative w-full max-w-md rounded-3xl border border-border bg-card p-4 sm:p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border/60 pb-3 mb-4">
               <div>
                 <h3 className="text-lg font-bold text-foreground flex items-center gap-2">

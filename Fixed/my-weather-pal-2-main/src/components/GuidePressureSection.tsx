@@ -15,10 +15,10 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
   if (topic !== "all" && topic !== "pressure") return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-        <span>🧭</span>
-        <span>
+        <span className="shrink-0">🧭</span>
+        <span className="truncate">
           {tDict(
             {
               en: "Barometric Pressure Dynamics (hPa)",
@@ -40,8 +40,8 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
           )}
         </span>
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-xs sm:text-sm">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <div className="flex items-center gap-1.5 text-blue-500 font-bold">
             <span>⬇️</span>
             <span>{t("pressure_low_label", "Low Pressure (< 1008 hPa)")}</span>
@@ -52,7 +52,7 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
           </p>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <div className="flex items-center gap-1.5 text-emerald-500 font-bold">
             <span>↔️</span>
             <span>{t("pressure_mean_label", "Standard Mean (1013.25 hPa)")}</span>
@@ -63,7 +63,7 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
           </p>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5">
           <div className="flex items-center gap-1.5 text-amber-500 font-bold">
             <span>⬆️</span>
             <span>{t("pressure_high_label", "High Pressure (> 1020 hPa)")}</span>

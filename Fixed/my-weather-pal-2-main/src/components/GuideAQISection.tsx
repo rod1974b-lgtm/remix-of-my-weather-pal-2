@@ -15,10 +15,10 @@ export function GuideAQISection({ topic, i18nLanguage }: GuideAQISectionProps) {
   if (topic !== "all" && topic !== "aqi") return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-        <span>🍃</span>
-        <span>
+        <span className="shrink-0">🍃</span>
+        <span className="truncate">
           {tDict(
             {
               en: "Air Quality Index (AQI) & PM2.5 Particulate Guide",
@@ -40,7 +40,7 @@ export function GuideAQISection({ topic, i18nLanguage }: GuideAQISectionProps) {
           )}
         </span>
       </h3>
-      <div className="space-y-2">
+      <div className="space-y-1.5 sm:space-y-2">
         {[
           {
             aqi: "0 – 50",
@@ -105,19 +105,23 @@ export function GuideAQISection({ topic, i18nLanguage }: GuideAQISectionProps) {
         ].map((row) => (
           <div
             key={row.aqi}
-            className="p-3 rounded-2xl bg-card border border-border/60 flex items-center gap-3 text-xs"
+            className="p-2.5 sm:p-3 rounded-2xl bg-card border border-border/60 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm min-h-[44px]"
           >
             <span
-              className={`${row.color} text-white font-bold px-2 py-1 rounded-xl text-center w-20 shrink-0 text-[11px]`}
+              className={`${row.color} text-white font-bold px-2 py-1 rounded-xl text-center w-16 sm:w-20 shrink-0 text-[10px] sm:text-[11px]`}
             >
               {row.aqi}
             </span>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-bold text-foreground">{row.grade}</p>
-                <span className="text-[10px] text-muted-foreground font-mono">{row.pm}</span>
+              <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                <p className="font-bold text-foreground truncate">{row.grade}</p>
+                <span className="text-[9px] sm:text-[10px] text-muted-foreground font-mono shrink-0">
+                  {row.pm}
+                </span>
               </div>
-              <p className="text-muted-foreground text-[11px] leading-relaxed mt-0.5">{row.desc}</p>
+              <p className="text-muted-foreground text-[10px] sm:text-[11px] leading-relaxed mt-0.5">
+                {row.desc}
+              </p>
             </div>
           </div>
         ))}

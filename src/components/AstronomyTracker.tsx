@@ -73,20 +73,20 @@ export const AstronomyTracker: React.FC<AstronomyTrackerProps> = ({
           </h3>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {/* Live lighting badge */}
           {sunInfo.currentLightState === "golden_hour" && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-400 animate-pulse">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-400 animate-pulse flex-shrink-0">
               🌅 {texts.golden_hour} • {texts.active_now}
             </span>
           )}
           {sunInfo.currentLightState === "blue_hour" && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 animate-pulse">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 animate-pulse flex-shrink-0">
               🌌 {texts.blue_hour} • {texts.active_now}
             </span>
           )}
           {sunInfo.currentLightState === "daylight" && (
-            <span className="text-[11px] font-semibold text-muted-foreground hidden sm:flex items-center gap-1">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground hidden sm:flex items-center gap-1 flex-shrink-0">
               ☀️ {texts.daylight} ({sunInfo.daylightDurationStr})
             </span>
           )}
@@ -108,7 +108,7 @@ export const AstronomyTracker: React.FC<AstronomyTrackerProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         {/* 1. Solar Parabolic Arc Card */}
         <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-medium text-muted-foreground mb-1">

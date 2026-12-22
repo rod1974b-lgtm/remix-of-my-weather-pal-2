@@ -15,10 +15,10 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
   if (topic !== "all" && topic !== "astronomy") return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-        <span>☀️🌙</span>
-        <span>
+        <span className="shrink-0">☀️🌙</span>
+        <span className="truncate">
           {tDict(
             {
               en: "Solar Arch, Daylight Arc & Lunar Cycles",
@@ -40,8 +40,8 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           )}
         </span>
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-xs sm:text-sm">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5 sm:space-y-2">
           <div className="flex items-center gap-2 text-amber-500 font-bold">
             <span>🌅</span>
             <span>
@@ -65,7 +65,7 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           </p>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-2">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5 sm:space-y-2">
           <div className="flex items-center gap-2 text-amber-600 font-bold">
             <span>🌇</span>
             <span>
@@ -89,7 +89,7 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           </p>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-2">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5 sm:space-y-2">
           <div className="flex items-center gap-2 text-indigo-400 font-bold">
             <span>🌕</span>
             <span>
@@ -113,7 +113,7 @@ export function GuideAstronomySection({ topic, i18nLanguage }: GuideAstronomySec
           </p>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-card border border-border/60 space-y-2">
+        <div className="p-3 sm:p-3.5 rounded-2xl bg-card border border-border/60 space-y-1.5 sm:space-y-2">
           <div className="flex items-center gap-2 text-sky-400 font-bold">
             <span>⏱️</span>
             <span>

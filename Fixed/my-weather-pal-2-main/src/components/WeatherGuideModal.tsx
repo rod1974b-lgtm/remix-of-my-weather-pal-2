@@ -44,24 +44,24 @@ export function WeatherGuideModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 lg:p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
       <FocusTrap active={true} onDeactivate={onClose} initialFocusRef={closeButtonRef}>
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="guide-modal-title"
-          className="relative w-full max-w-4xl max-h-[90vh] bg-background border border-border/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+          className="relative w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-4xl max-h-[95vh] sm:max-h-[90vh] bg-background border border-border/80 rounded-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
         >
           {/* Header */}
-          <div className="px-5 py-4 border-b border-border/60 flex items-center justify-between bg-card/40">
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl" aria-hidden="true">
+          <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-border/60 flex items-center justify-between bg-card/40 flex-shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-xl sm:text-2xl shrink-0" aria-hidden="true">
                 📘
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="guide-modal-title"
-                  className="text-base sm:text-lg font-bold text-foreground"
+                  className="text-sm sm:text-base lg:text-lg font-bold text-foreground truncate"
                 >
                   {tDict(
                     {
@@ -83,7 +83,7 @@ export function WeatherGuideModal({
                     lang,
                   )}
                 </h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs sm:text-sm text-muted-foreground truncate">
                   {tDict(
                     {
                       en: "Official standards, scientific definitions, and protective recommendations",
@@ -125,7 +125,10 @@ export function WeatherGuideModal({
           />
 
           {/* Scrollable content body */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-6" role="tabpanel">
+          <div
+            className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 lg:space-y-6"
+            role="tabpanel"
+          >
             {/* C3: the "Currently Selected Condition" spotlight renders only where it
                 is relevant — the Overview and the Icons & WMO tab. It used to render
                 on every topic, so tapping "UV Index Scale" put a wide condition card

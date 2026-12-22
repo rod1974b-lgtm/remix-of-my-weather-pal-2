@@ -102,7 +102,7 @@ export function ThankYouModal({ tier, onClose }: ThankYouModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm"
       onClick={onClose}
     >
       <FocusTrap
@@ -115,13 +115,13 @@ export function ThankYouModal({ tier, onClose }: ThankYouModalProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="thank-you-title"
-          className="w-full max-w-md rounded-3xl bg-card text-card-foreground border border-border shadow-2xl p-6 text-center space-y-4"
+          className="w-full max-w-sm sm:max-w-md rounded-3xl bg-card text-card-foreground border border-border shadow-2xl p-4 sm:p-6 text-center space-y-3 sm:space-y-4 max-h-[95vh] sm:max-h-[92vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="text-5xl">🍺</div>
+          <div className="text-4xl sm:text-5xl">🍺</div>
 
           <div>
-            <h2 id="thank-you-title" className="text-xl font-black tracking-tight">
+            <h2 id="thank-you-title" className="text-lg sm:text-xl font-black tracking-tight">
               {t("thank_you_title", "Thank You!")}
             </h2>
             <p className="text-sm font-bold text-primary mt-1">{label}</p>
@@ -147,7 +147,7 @@ export function ThankYouModal({ tier, onClose }: ThankYouModalProps) {
             type="button"
             ref={closeButtonRef}
             onClick={onClose}
-            className="w-full rounded-2xl bg-primary text-primary-foreground py-3 text-sm font-bold hover:opacity-90 transition cursor-pointer"
+            className="w-full rounded-2xl bg-primary text-primary-foreground py-2.5 sm:py-3 text-sm font-bold hover:opacity-90 transition cursor-pointer min-h-[44px]"
           >
             {t("continue_to_weather", "Continue to Weather")}
           </button>

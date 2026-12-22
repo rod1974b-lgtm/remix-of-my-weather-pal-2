@@ -213,7 +213,7 @@ export function ForecastDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <FocusTrap active={true} onDeactivate={onClose} initialFocusRef={closeButtonRef}>
@@ -221,19 +221,19 @@ export function ForecastDetailModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="forecast-detail-title"
-          className="relative w-full max-w-md rounded-3xl bg-card border border-border/80 p-5 sm:p-6 shadow-2xl text-card-foreground space-y-4 max-h-[92vh] overflow-y-auto"
+          className="relative w-full max-w-md rounded-3xl bg-card border border-border/80 p-3.5 sm:p-6 shadow-2xl text-card-foreground space-y-3 sm:space-y-4 max-h-[95vh] sm:max-h-[92vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header & Mode Switcher */}
-          <div className="flex items-center justify-between border-b border-border/50 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-lg" aria-hidden="true">
+          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-lg shrink-0" aria-hidden="true">
                 📊
               </span>
-              <div>
+              <div className="min-w-0">
                 <h3
                   id="forecast-detail-title"
-                  className="font-bold text-sm sm:text-base leading-tight"
+                  className="font-bold text-sm sm:text-base leading-tight truncate"
                 >
                   {weather?.place?.name ?? t("forecast", "Forecast")}
                 </h3>
@@ -272,36 +272,36 @@ export function ForecastDetailModal({
           </div>
 
           {/* Hero Card */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/20 flex items-center justify-between">
-            <div>
+          <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/20 flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <span className="text-xs font-bold text-primary tracking-wide uppercase">
                 {titleTime}
               </span>
-              <div className="text-3xl sm:text-4xl font-black mt-0.5 tracking-tight">
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-black mt-0.5 tracking-tight">
                 {isHourly ? (
                   <span>
                     {Math.round(currentHourly?.temp ?? 0)}
                     {tempUnit}
                   </span>
                 ) : (
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex items-baseline gap-1.5 sm:gap-2">
                     <span>
                       {Math.round(currentDaily?.max ?? 0)}
                       {tempUnit}
                     </span>
-                    <span className="text-lg sm:text-xl font-semibold text-muted-foreground">
+                    <span className="text-base sm:text-lg lg:text-xl font-semibold text-muted-foreground">
                       / {Math.round(currentDaily?.min ?? 0)}
                       {tempUnit}
                     </span>
                   </div>
                 )}
               </div>
-              <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-0.5">
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-0.5 truncate">
                 {conditionText}
               </p>
             </div>
 
-            <div className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 shrink-0 flex items-center justify-center">
               <WeatherIcon
                 code={activeCode}
                 isDay={isHourly ? (currentHourly?.is_day ?? 1) : 1}
@@ -362,24 +362,24 @@ export function ForecastDetailModal({
           )}
 
           {/* Detailed Metrics Grid */}
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-xs sm:text-sm">
             {/* Rain / POP */}
-            <div className="p-3 rounded-xl bg-muted/40 border border-border/50">
-              <span className="text-muted-foreground flex items-center gap-1 font-medium text-[11px]">
+            <div className="p-2.5 sm:p-3 rounded-xl bg-muted/40 border border-border/50 min-h-[44px]">
+              <span className="text-muted-foreground flex items-center gap-1 font-medium text-[10px] sm:text-[11px]">
                 💧 {t("rain_chance", "Precipitation")}
               </span>
-              <p className="text-sm font-bold text-foreground mt-1">
+              <p className="text-sm font-bold text-foreground mt-0.5">
                 {isHourly ? (currentHourly?.pop ?? 0) : (currentDaily?.pop ?? 0)}%
               </p>
             </div>
 
             {/* Feels Like (Hourly only, when caller provides it) */}
             {isHourly && typeof currentHourly?.feels === "number" && (
-              <div className="p-3 rounded-xl bg-muted/40 border border-border/50">
-                <span className="text-muted-foreground flex items-center gap-1 font-medium text-[11px]">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/40 border border-border/50 min-h-[44px]">
+                <span className="text-muted-foreground flex items-center gap-1 font-medium text-[10px] sm:text-[11px]">
                   🌡 {t("feels_like", "Feels Like")}
                 </span>
-                <p className="text-sm font-bold text-foreground mt-1">
+                <p className="text-sm font-bold text-foreground mt-0.5">
                   {Math.round(currentHourly.feels)}
                   {tempUnit}
                 </p>
@@ -389,20 +389,20 @@ export function ForecastDetailModal({
             {/* Sunrise / Sunset (Daily only) */}
             {!isHourly && (
               <>
-                <div className="p-3 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-muted-foreground flex items-center gap-1 font-medium text-[11px]">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-muted/40 border border-border/50 min-h-[44px]">
+                  <span className="text-muted-foreground flex items-center gap-1 font-medium text-[10px] sm:text-[11px]">
                     🌅 {t("sunrise", "Sunrise")}
                   </span>
-                  <p className="text-sm font-bold text-foreground mt-1">
+                  <p className="text-sm font-bold text-foreground mt-0.5">
                     {currentDaily?.sunrise || "--:--"}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-muted-foreground flex items-center gap-1 font-medium text-[11px]">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-muted/40 border border-border/50 min-h-[44px]">
+                  <span className="text-muted-foreground flex items-center gap-1 font-medium text-[10px] sm:text-[11px]">
                     🌇 {t("sunset", "Sunset")}
                   </span>
-                  <p className="text-sm font-bold text-foreground mt-1">
+                  <p className="text-sm font-bold text-foreground mt-0.5">
                     {currentDaily?.sunset || "--:--"}
                   </p>
                 </div>
@@ -411,21 +411,23 @@ export function ForecastDetailModal({
 
             {/* Humidity if present */}
             {isHourly && typeof currentHourly?.humidity === "number" && (
-              <div className="p-3 rounded-xl bg-muted/40 border border-border/50">
-                <span className="text-muted-foreground flex items-center gap-1 font-medium text-[11px]">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/40 border border-border/50 min-h-[44px]">
+                <span className="text-muted-foreground flex items-center gap-1 font-medium text-[10px] sm:text-[11px]">
                   💦 {t("humidity", "Humidity")}
                 </span>
-                <p className="text-sm font-bold text-foreground mt-1">{currentHourly.humidity}%</p>
+                <p className="text-sm font-bold text-foreground mt-0.5">
+                  {currentHourly.humidity}%
+                </p>
               </div>
             )}
 
             {/* Wind if present */}
             {isHourly && typeof currentHourly?.windSpeed === "number" && (
-              <div className="p-3 rounded-xl bg-muted/40 border border-border/50">
-                <span className="text-muted-foreground flex items-center gap-1 font-medium text-[11px]">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-muted/40 border border-border/50 min-h-[44px]">
+                <span className="text-muted-foreground flex items-center gap-1 font-medium text-[10px] sm:text-[11px]">
                   💨 {t("wind", "Wind")}
                 </span>
-                <p className="text-sm font-bold text-foreground mt-1">
+                <p className="text-sm font-bold text-foreground mt-0.5">
                   {Math.round(currentHourly.windSpeed)} {unit === "imperial" ? "mph" : "km/h"}
                 </p>
               </div>
@@ -438,12 +440,12 @@ export function ForecastDetailModal({
               type="button"
               disabled={activeIndex <= 0}
               onClick={() => setActiveIndex(activeIndex - 1)}
-              className="flex-1 py-2 px-3 rounded-xl bg-muted hover:bg-muted/80 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs transition cursor-pointer"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-muted hover:bg-muted/80 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs transition cursor-pointer min-h-[44px]"
             >
               ← {t("prev", "Previous")}
             </button>
 
-            <span className="text-xs text-muted-foreground font-mono">
+            <span className="text-xs text-muted-foreground font-mono shrink-0 px-2">
               {activeIndex + 1} / {totalItems}
             </span>
 
@@ -451,7 +453,7 @@ export function ForecastDetailModal({
               type="button"
               disabled={activeIndex >= totalItems - 1}
               onClick={() => setActiveIndex(activeIndex + 1)}
-              className="flex-1 py-2 px-3 rounded-xl bg-muted hover:bg-muted/80 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs transition cursor-pointer"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-muted hover:bg-muted/80 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs transition cursor-pointer min-h-[44px]"
             >
               {t("next", "Next")} →
             </button>

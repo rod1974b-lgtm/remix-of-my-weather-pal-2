@@ -279,7 +279,7 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-3 lg:p-4 animate-in fade-in duration-200"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -297,37 +297,37 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
       >
         <div
           ref={modalRef}
-          className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-amber-900/10 dark:border-amber-500/20 overflow-hidden max-h-[92vh] flex flex-col"
+          className="relative w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-amber-900/10 dark:border-amber-500/20 overflow-hidden max-h-[95vh] sm:max-h-[92vh] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-amber-700 via-amber-600 to-amber-800 text-white p-5 text-center relative">
+          <div className="bg-gradient-to-r from-amber-700 via-amber-600 to-amber-800 text-white p-4 sm:p-5 text-center relative">
             <button
               type="button"
               ref={closeButtonRef}
               onClick={onClose}
               aria-label={t("close", "Close")}
-              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/20 hover:bg-black/30 text-white flex items-center justify-center text-sm font-bold transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-offset-2 focus:ring-offset-amber-800"
+              className="absolute top-2.5 right-2.5 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/20 hover:bg-black/30 text-white flex items-center justify-center text-sm font-bold transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-offset-2 focus:ring-offset-amber-800"
             >
               <span aria-hidden="true">✕</span>
               <span className="sr-only">{t("close", "Close")}</span>
             </button>
-            <div className="text-3xl mb-1" aria-hidden="true">
+            <div className="text-2xl sm:text-3xl mb-1" aria-hidden="true">
               🍺
             </div>
-            <h2 id="payment-modal-title" className="text-xl font-bold tracking-tight">
+            <h2 id="payment-modal-title" className="text-lg sm:text-xl font-bold tracking-tight">
               {t(`tier_name_${tierSuffix}`, (tier.name as string) ?? "Supporter")}
             </h2>
-            <p className="text-xs text-amber-100/90 mt-1">
+            <p className="text-xs sm:text-sm text-amber-100/90 mt-1">
               {config.displayPrice} •{" "}
               {t(`tier_tagline_${tierSuffix}`, (tier.tagline as string) ?? "Unlock perks")}
             </p>
           </div>
 
           {/* Tier Selector: Small $1, Medium $3, Large $5, Party Pack $10 */}
-          <div className="p-3 bg-amber-100/40 dark:bg-amber-950/40 border-b border-amber-200/50 dark:border-amber-800/30">
+          <div className="p-2.5 sm:p-3 bg-amber-100/40 dark:bg-amber-950/40 border-b border-amber-200/50 dark:border-amber-800/30">
             <div
-              className="grid grid-cols-4 gap-1.5 text-center"
+              className="grid grid-cols-4 gap-1 sm:gap-1.5 text-center"
               role="radiogroup"
               aria-label={t("select_tier", "Select tier")}
             >
@@ -359,14 +359,16 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                       clearPendingDonationTier();
                       setErrorMessage(null);
                     }}
-                    className={`py-1.5 px-1 rounded-xl text-xs font-semibold transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900 ${
+                    className={`py-2 sm:py-1.5 px-1 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900 ${
                       isSelected
                         ? "bg-amber-600 text-white shadow-sm scale-102"
                         : "bg-white/80 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 hover:bg-amber-200/70"
                     }`}
                   >
                     <div className="leading-tight">{shortLabel}</div>
-                    <div className="text-[11px] opacity-90">{cfg?.displayPrice ?? ""}</div>
+                    <div className="text-[10px] sm:text-[11px] opacity-90">
+                      {cfg?.displayPrice ?? ""}
+                    </div>
                   </button>
                 );
               })}
@@ -374,15 +376,18 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
           </div>
 
           {/* Body */}
-          <div className="p-5 overflow-y-auto space-y-4 text-zinc-800 dark:text-zinc-200 text-sm">
+          <div className="p-3 sm:p-4 lg:p-5 overflow-y-auto space-y-3 sm:space-y-4 text-zinc-800 dark:text-zinc-200 text-xs sm:text-sm">
             {/* Perks Summary */}
-            <div className="bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 rounded-2xl p-4 space-y-2">
-              <h3 className="font-semibold text-amber-900 dark:text-amber-300 text-xs uppercase tracking-wider">
+            <div className="bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 rounded-2xl p-3 sm:p-4 space-y-1.5 sm:space-y-2">
+              <h3 className="font-semibold text-amber-900 dark:text-amber-300 text-xs sm:text-sm uppercase tracking-wider">
                 {t("pay_modal_perks_title", "What You Unlock Forever")}
               </h3>
-              <ul className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300" role="list">
+              <ul
+                className="space-y-1 sm:space-y-1.5 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300"
+                role="list"
+              >
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                  <span className="text-amber-600 font-bold shrink-0" aria-hidden="true">
                     ✓
                   </span>
                   <span>
@@ -393,7 +398,7 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                  <span className="text-amber-600 font-bold shrink-0" aria-hidden="true">
                     ✓
                   </span>
                   <span>
@@ -404,13 +409,13 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                  <span className="text-amber-600 font-bold shrink-0" aria-hidden="true">
                     ✓
                   </span>
                   <span>{t(`tier_adfree_${tierSuffix}`, config.adFreeDesc)}</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold" aria-hidden="true">
+                  <span className="text-amber-600 font-bold shrink-0" aria-hidden="true">
                     ✓
                   </span>
                   <span>
@@ -424,7 +429,7 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
             </div>
 
             {/* Payment Providers */}
-            <div className="space-y-2.5">
+            <div className="space-y-2 sm:space-y-2.5">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 {isAndroidMedian
                   ? t("pay_modal_or_web", "Select Payment Option")
@@ -436,10 +441,10 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                 type="button"
                 onClick={handleGooglePay}
                 disabled={gpayLoading}
-                className="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-black hover:bg-zinc-800 text-white shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-zinc-700 disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
+                className="w-full py-3 sm:py-3.5 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-black hover:bg-zinc-800 text-white shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-zinc-700 disabled:opacity-50 cursor-pointer min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
                 aria-busy={gpayLoading}
               >
-                <span className="font-bold tracking-tight text-base" aria-hidden="true">
+                <span className="font-bold tracking-tight text-sm" aria-hidden="true">
                   GPay
                 </span>
                 <span className="text-xs opacity-90">({config.displayPrice})</span>
@@ -450,7 +455,7 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
               <button
                 type="button"
                 onClick={() => handleOpenWebPayment("buymeacoffee", "Buy Me a Coffee")}
-                className="w-full py-3 px-4 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-600 text-amber-950 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
+                className="w-full py-2.5 sm:py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-amber-500 hover:bg-amber-600 text-amber-950 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
               >
                 <span aria-hidden="true">☕</span>
                 <span>
@@ -462,7 +467,7 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
               <button
                 type="button"
                 onClick={() => handleOpenWebPayment("paypal", "PayPal")}
-                className="w-full py-2.5 px-4 rounded-xl font-medium text-xs bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition-all flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
+                className="w-full py-2 sm:py-2.5 px-4 rounded-xl font-medium text-xs bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition-all flex items-center justify-center gap-2 cursor-pointer min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
               >
                 <span aria-hidden="true">🅿</span>
                 <span>

@@ -30,11 +30,11 @@ export function GuideSpotlightCard({
   };
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl border-2 border-sky-500/40 bg-sky-500/10 dark:bg-sky-500/5 space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
+    <div className="p-3 sm:p-4 lg:p-5 rounded-2xl border-2 border-sky-500/40 bg-sky-500/10 dark:bg-sky-500/5 space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider flex items-center gap-1.5 flex-shrink-0">
           <span>🎯</span>
-          <span>
+          <span className="hidden sm:inline">
             {tDict(
               {
                 en: "Currently Selected Weather Condition",
@@ -56,26 +56,26 @@ export function GuideSpotlightCard({
             )}
           </span>
         </span>
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold">
+        <span className="text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold shrink-0">
           WMO #{selectedWeatherCode}
         </span>
       </div>
 
-      <div className="flex items-center gap-3.5 pt-1">
+      <div className="flex items-center gap-3 pt-1">
         <LocalImage
           src={matchedItem.dayIcon}
           alt={getItemName(matchedItem)}
-          width={56}
-          height={56}
-          className="w-14 h-14 object-contain filter drop-shadow-md"
+          width={48}
+          height={48}
+          className="w-12 h-12 object-contain filter drop-shadow-md shrink-0"
           fallbackGlyph={matchedItem.emoji}
         />
-        <div>
-          <h3 className="text-base sm:text-lg font-extrabold text-foreground flex items-center gap-2">
+        <div className="min-w-0">
+          <h3 className="text-base font-extrabold text-foreground flex items-center gap-2">
             <span>{matchedItem.emoji}</span>
-            <span>{getItemName(matchedItem)}</span>
+            <span className="truncate">{getItemName(matchedItem)}</span>
           </h3>
-          <p className="text-xs text-sky-600 dark:text-sky-300 font-medium">
+          <p className="text-xs text-sky-600 dark:text-sky-300 font-medium truncate">
             {tDict(matchedItem.categories, lang)}
           </p>
         </div>

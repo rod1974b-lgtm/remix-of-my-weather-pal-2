@@ -209,7 +209,7 @@ export function LanguageSelector({ variant = "dropdown" }: { variant?: LanguageS
           {current.flag}
         </span>
         {showNativeText && (
-          <span className="hidden sm:inline font-medium text-xs truncate max-w-[65px]">
+          <span className="hidden sm:inline font-medium text-xs truncate max-w-[80px] sm:max-w-[65px]">
             {current.native}
           </span>
         )}
@@ -233,7 +233,7 @@ export function LanguageSelector({ variant = "dropdown" }: { variant?: LanguageS
           id="language-selector-menu"
           role="menu"
           aria-label={t("languages", "Languages")}
-          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-11 z-50 w-auto sm:w-64 max-h-[75dvh] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card/95 p-2 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95"
+          className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-16 sm:top-11 z-50 w-full sm:w-64 max-w-[calc(100vw-2rem)] max-h-[75dvh] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card/95 p-2 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95"
         >
           <div className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border/60 mb-1.5 flex items-center justify-between">
             {/* FIX: Old header was hardcoded English "🌐 Languages" — Thai users
