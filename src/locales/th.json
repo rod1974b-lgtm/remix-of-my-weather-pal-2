@@ -32,6 +32,7 @@
   "cond_clear": "ท้องฟ้าแจ่มใส",
   "cond_partly_cloudy": "มีเมฆเป็นบางส่วน",
   "cond_overcast": "มีเมฆมาก",
+  "cond_hazy": "อากาศมัว",
   "cond_fog": "หมอกหนา",
   "cond_drizzle": "ฝนตกปรอยๆ",
   "cond_rain": "ฝนตก",
@@ -662,5 +663,11 @@
   "dnd_night": "กลางคืน",
   "dnd_up_to": "สูงสุด {{temp}}°",
   "dnd_down_to": "ต่ำสุด {{temp}}°",
-  "dnd_rain": "คาดว่าจะมีฝน {{amount}} {{unit}}"
+  "dnd_rain": "คาดว่าจะมีฝน {{amount}} {{unit}}",
+  "dnd_period_morning": "เช้า",
+  "dnd_period_afternoon": "บ่าย",
+  "dnd_period_evening": "เย็น",
+  "dnd_period_night": "กลางคืน",
+  "dnd_wear": "ควรแต่งกาย",
+  "daily_summary": "สรุปรายวันและควรแต่งกาย"
 }

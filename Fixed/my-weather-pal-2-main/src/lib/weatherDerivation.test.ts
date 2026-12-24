@@ -218,6 +218,165 @@ describe("day/night derivation (pure)", () => {
   });
 });
 
+// --- per-period replication (added 2026-12-23, matches lib/weather.ts) ---
+type PeriodName = "morning" | "afternoon" | "evening" | "night";
+
+function periodOfHour(h: number): PeriodName {
+  return h < 6 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
+}
+
+function derivePeriods(
+  hourlyTimes: string[],
+  hourlyCodes: number[],
+  hourlyTemps: number[],
+  hourlyRain: number[],
+  dailyDates: string[],
+): Map<
+  number,
+  Map<
+    PeriodName,
+    { codes: Map<number, number>; tempLow: number | null; tempHigh: number | null; rain: number }
+  >
+> {
+  const out = new Map<
+    number,
+    Map<
+      PeriodName,
+      { codes: Map<number, number>; tempLow: number | null; tempHigh: number | null; rain: number }
+    >
+  >();
+  const nDays = dailyDates.length;
+  for (let hi = 0; hi < hourlyTimes.length; hi++) {
+    const t = hourlyTimes[hi];
+    if (typeof t !== "string" || t.length < 10) continue;
+    const localDayPrefix = t.slice(0, 10);
+    let dayIdx = -1;
+    for (let k = 0; k < nDays; k++) {
+      if (dailyDates[k] === localDayPrefix) {
+        dayIdx = k;
+        break;
+      }
+    }
+    if (dayIdx === -1) continue;
+    const c = hourlyCodes[hi];
+    const validCode = typeof c === "number" && Number.isFinite(c) && c >= 0 ? c : null;
+    const hourNum = parseInt(t.slice(11, 13), 10);
+    if (Number.isNaN(hourNum)) continue;
+    let dayBuckets = out.get(dayIdx);
+    if (!dayBuckets) {
+      dayBuckets = new Map();
+      out.set(dayIdx, dayBuckets);
+    }
+    const pn = periodOfHour(hourNum);
+    let acc = dayBuckets.get(pn);
+    if (!acc) {
+      acc = { codes: new Map(), tempLow: null, tempHigh: null, rain: 0 };
+      dayBuckets.set(pn, acc);
+    }
+    if (validCode !== null) acc.codes.set(validCode, (acc.codes.get(validCode) ?? 0) + 1);
+    const tv = hourlyTemps[hi];
+    if (typeof tv === "number" && Number.isFinite(tv)) {
+      const rounded = Math.round(tv);
+      if (acc.tempLow === null || rounded < acc.tempLow) acc.tempLow = rounded;
+      if (acc.tempHigh === null || rounded > acc.tempHigh) acc.tempHigh = rounded;
+    }
+    const rv = hourlyRain[hi];
+    if (typeof rv === "number" && Number.isFinite(rv) && rv > 0) acc.rain += rv;
+  }
+  return out;
+}
+
+describe("per-period derivation (pure)", () => {
+  it("classifies hours into the AccuWeather periods (00-05 night, 06-11 morning, 12-17 afternoon, 18-23 evening)", () => {
+    const times = [
+      "2026-12-28T03:00:00", // night
+      "2026-12-28T08:00:00", // morning
+      "2026-12-28T14:00:00", // afternoon
+      "2026-12-28T20:00:00", // evening
+    ];
+    const out = derivePeriods(
+      times,
+      [0, 0, 1, 2],
+      [30, 33, 36, 32],
+      [0, 0, 0.4, 0.6],
+      ["2026-12-28"],
+    );
+    const day = out.get(0)!;
+    expect([...day.keys()].sort()).toEqual(["afternoon", "evening", "morning", "night"]);
+    // boundary: 05:00 is night, 06:00 is morning, 12:00 is afternoon, 18:00 is evening
+    const boundary = derivePeriods(
+      ["2026-12-28T05:00:00", "2026-12-28T06:00:00", "2026-12-28T12:00:00", "2026-12-28T18:00:00"],
+      [0, 0, 0, 0],
+      [25, 26, 27, 28],
+      [0, 0, 0, 0],
+      ["2026-12-28"],
+    );
+    const bday = boundary.get(0)!;
+    expect(bday.get("night")).toBeDefined(); // 05:00
+    expect(bday.get("morning")).toBeDefined(); // 06:00
+    expect(bday.get("afternoon")).toBeDefined(); // 12:00
+    expect(bday.get("evening")).toBeDefined(); // 18:00
+  });
+
+  it("sums rain across a period and keeps the modal code and the temperature range", () => {
+    const times = ["2026-12-28T12:00:00", "2026-12-28T13:00:00", "2026-12-28T14:00:00"];
+    // afternoon: codes 2,2,3 -> modal 2; temps 34,35,35 -> range 34..35; rain 1.2+0.8+0 = 2.0
+    const out = derivePeriods(times, [2, 2, 3], [34, 35, 35], [1.2, 0.8, 0], ["2026-12-28"]);
+    const acc = out.get(0)!.get("afternoon")!;
+    expect(modalCode(acc.codes)).toBe(2);
+    expect(acc.tempLow).toBe(34);
+    expect(acc.tempHigh).toBe(35);
+    expect(acc.rain).toBeCloseTo(2.0);
+  });
+
+  // NC: the range is order-independent - a period that trends down stores
+  // both its coolest and warmest hour, so the summary reads "30…31", not a
+  // single modal value. Proves the new shape carries more than the old one.
+  it("NC: temp range is order-independent (31 then 30 -> 30..31)", () => {
+    const times = ["2026-12-28T20:00:00", "2026-12-28T21:00:00"];
+    // evening: temps 31 then 30 -> range 30..31 regardless of order
+    const out = derivePeriods(times, [1, 1], [31, 30], [0, 0], ["2026-12-28"]);
+    const acc = out.get(0)!.get("evening")!;
+    expect(acc.tempLow).toBe(30);
+    expect(acc.tempHigh).toBe(31);
+    // reversed order gives the same range
+    const out2 = derivePeriods(times, [1, 1], [30, 31], [0, 0], ["2026-12-28"]);
+    const acc2 = out2.get(0)!.get("evening")!;
+    expect(acc2.tempLow).toBe(30);
+    expect(acc2.tempHigh).toBe(31);
+  });
+
+  it("zero rain stays 0 (the 'no data' vs 'dry' distinction is the caller's, via absence of the period)", () => {
+    const times = ["2026-12-28T08:00:00"];
+    const out = derivePeriods(times, [0], [30], [0], ["2026-12-28"]);
+    const acc = out.get(0)!.get("morning")!;
+    expect(acc.rain).toBe(0);
+  });
+
+  it("an hour with no valid code still counts its temp and rain", () => {
+    const times = ["2026-12-28T09:00:00"];
+    // c < 0 is treated as invalid exactly like the day/night block
+    const out = derivePeriods(times, [-1], [31], [0.5], ["2026-12-28"]);
+    const acc = out.get(0)!.get("morning")!;
+    expect(acc.codes.size).toBe(0);
+    expect(acc.tempLow).toBe(31);
+    expect(acc.tempHigh).toBe(31);
+    expect(acc.rain).toBeCloseTo(0.5);
+  });
+
+  it("hours whose local date is not in dailyDates are ignored", () => {
+    const times = [
+      "2026-12-27T14:00:00", // day -1
+      "2026-12-28T14:00:00", // day 0
+    ];
+    const out = derivePeriods(times, [95, 1], [20, 35], [5, 0], ["2026-12-28"]);
+    expect(out.has(-1)).toBe(false);
+    const acc = out.get(0)!.get("afternoon")!;
+    expect(modalCode(acc.codes)).toBe(1);
+    expect(acc.rain).toBe(0);
+  });
+});
+
 describe("modalCode edge cases", () => {
   it("empty bucket -> undefined", () => {
     expect(modalCode(undefined)).toBeUndefined();

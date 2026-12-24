@@ -47,6 +47,7 @@ export default {
   cond_clear: "Trời quang",
   cond_partly_cloudy: "Có mây từng đợt",
   cond_overcast: "U ám",
+  cond_hazy: "Mờ sương",
   cond_fog: "Sương mù",
   cond_drizzle: "Mưa phùn",
   cond_rain: "Mưa",
@@ -714,4 +715,10 @@ export default {
   "dnd_up_to": "cao {{temp}}°",
   "dnd_down_to": "thấp {{temp}}°",
   "dnd_rain": "dự báo mưa {{amount}} {{unit}}",
+  "dnd_period_morning": "Buổi sáng",
+  "dnd_period_afternoon": "Buổi chiều",
+  "dnd_period_evening": "Buổi tối",
+  "dnd_period_night": "Ban đêm",
+  "dnd_wear": "Nên mặc gì",
+  "daily_summary": "Tóm tắt hàng ngày và nên mặc gì",
 } as const;

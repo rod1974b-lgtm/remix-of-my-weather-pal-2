@@ -47,6 +47,7 @@ export default {
   cond_clear: "晴朗",
   cond_partly_cloudy: "多云",
   cond_overcast: "阴天",
+  cond_hazy: "薄雾",
   cond_fog: "雾",
   cond_drizzle: "毛毛雨",
   cond_rain: "雨",
@@ -684,4 +685,10 @@ export default {
   "dnd_up_to": "最高 {{temp}}°",
   "dnd_down_to": "最低 {{temp}}°",
   "dnd_rain": "预计降雨 {{amount}} {{unit}}",
+  "dnd_period_morning": "上午",
+  "dnd_period_afternoon": "下午",
+  "dnd_period_evening": "傍晚",
+  "dnd_period_night": "夜间",
+  "dnd_wear": "穿衣建议",
+  "daily_summary": "每日总结与穿衣建议",
 } as const;

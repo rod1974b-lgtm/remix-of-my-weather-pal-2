@@ -110,6 +110,21 @@ export type Weather = {
      * pattern (inches -> mm: × 25.4).
      */
     rainSum?: number;
+    /**
+     * Per-period summary for this local calendar day: representative condition
+     * code, modal temperature, and rain total, split into morning / afternoon /
+     * evening / night. Derived from the hourly series exactly like
+     * `codeDay`/`codeNight` (Open-Meteo exposes no per-period daily variables).
+     * Absent in forecasts cached before 2026-12-23, and per-period when the
+     * hourly window carried no hour in that period — callers fall back to the
+     * day's overall `code` / `max` / `min`, never to 0.
+     */
+    periods?: {
+      morning?: { code?: number; tempLow?: number; tempHigh?: number; rain: number };
+      afternoon?: { code?: number; tempLow?: number; tempHigh?: number; rain: number };
+      evening?: { code?: number; tempLow?: number; tempHigh?: number; rain: number };
+      night?: { code?: number; tempLow?: number; tempHigh?: number; rain: number };
+    };
   }[];
 };
 
@@ -512,67 +527,6 @@ async function fetchWithRetry(
   throw new Error("Network request failed after retries");
 }
 
-export async function searchCity(
-  q: string,
-  lang: string = "en",
-  signal?: AbortSignal,
-): Promise<Place[]> {
-  const query = q.trim().toLowerCase();
-  if (!query) return [];
-
-  void lang;
-  const apiLang = "en";
-  const cacheKey = `${query}:${apiLang}`;
-
-  const cached = searchCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
-    return cached.results.map((p) => ({ ...p }));
-  }
-
-  const r = await fetchWithRetry(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&format=json&language=${apiLang}`,
-    2,
-    600,
-    signal,
-  );
-
-  if (!r.ok) throw new Error("Search failed");
-  const j: unknown = await r.json();
-  const resultsRaw = (j as { results?: unknown }).results;
-  const resultsList = Array.isArray(resultsRaw) ? resultsRaw : [];
-
-  const results: Place[] = resultsList
-    .map((x) => {
-      const rec = x as Record<string, unknown>;
-      const name = typeof rec["name"] === "string" ? rec["name"] : "";
-      const lat = rec["latitude"];
-      const lon = rec["longitude"];
-      if (!name || !isFiniteLatLon(lat, lon)) return null;
-      const place: Place = {
-        name,
-        lat: lat as number,
-        lon: lon as number,
-      };
-      if (typeof rec["country"] === "string" && rec["country"])
-        place.country = rec["country"] as string;
-      if (typeof rec["admin1"] === "string" && rec["admin1"])
-        place.admin1 = rec["admin1"] as string;
-      return place;
-    })
-    .filter((p): p is Place => p !== null);
-
-  if (searchCache.size >= 40) {
-    const oldestKey = searchCache.keys().next().value;
-    if (oldestKey) searchCache.delete(oldestKey);
-  }
-  searchCache.set(cacheKey, {
-    timestamp: Date.now(),
-    results: results.map((p) => ({ ...p })),
-  });
-
-  return results.map((p) => ({ ...p }));
-}
-
 export async function fetchWeather(
   place: Place,
   unit: WeatherUnit = "metric",
@@ -763,9 +717,25 @@ export async function fetchWeather(
       // ------------------------------------------------------------------
       const dayHourlyCodes = new Map<number, Map<number, number>>(); // dayIdx -> code -> count
       const nightHourlyCodes = new Map<number, Map<number, number>>();
+      // Per-period buckets (2026-12-23): dayIdx -> period -> { codes, temps, rain }.
+      // Periods follow the AccuWeather split the user sees in the 7-day detail:
+      // night 00-05, morning 06-11, afternoon 12-17, evening 18-23 (LOCAL hour,
+      // timezone=auto, so the hour-of-day in `time` is the location's local hour).
+      type PeriodName = "morning" | "afternoon" | "evening" | "night";
+      interface PeriodAccum {
+        codes: Map<number, number>;
+        tempLow: number | null;
+        tempHigh: number | null;
+        rain: number;
+      }
+      const periodAccums = new Map<number, Map<PeriodName, PeriodAccum>>();
+      const periodOfHour = (h: number): PeriodName =>
+        h < 6 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
       {
         const dayCode = hourlyData.weather_code ?? [];
         const dayIsDay = hourlyData.is_day ?? [];
+        const dayTemps = hourlyData.temperature_2m ?? [];
+        const dayRain = hourlyData.precipitation ?? [];
         const dayTimes = hourlyTimes;
         const nDays = (dailyData.time ?? []).length;
         for (let hi = 0; hi < dayTimes.length; hi++) {
@@ -793,6 +763,30 @@ export async function fetchWeather(
             }
             bucket.set(validCode, (bucket.get(validCode) ?? 0) + 1);
           }
+          // Per-period: modal temp (not the mean - "up to" reads like the daily
+          // max) plus summed rain. An hour missing either still counts toward
+          // the other; rain defaults to 0 exactly like the hourly builder above.
+          const hourNum = parseInt(t.slice(11, 13), 10);
+          if (Number.isNaN(hourNum)) continue;
+          let dayBuckets = periodAccums.get(dayIdx);
+          if (!dayBuckets) {
+            dayBuckets = new Map();
+            periodAccums.set(dayIdx, dayBuckets);
+          }
+          let acc = dayBuckets.get(periodOfHour(hourNum));
+          if (!acc) {
+            acc = { codes: new Map(), tempLow: null, tempHigh: null, rain: 0 };
+            dayBuckets.set(periodOfHour(hourNum), acc);
+          }
+          if (validCode !== null) acc.codes.set(validCode, (acc.codes.get(validCode) ?? 0) + 1);
+          const tv = dayTemps[hi];
+          if (typeof tv === "number" && Number.isFinite(tv)) {
+            const rounded = Math.round(tv);
+            if (acc.tempLow === null || rounded < acc.tempLow) acc.tempLow = rounded;
+            if (acc.tempHigh === null || rounded > acc.tempHigh) acc.tempHigh = rounded;
+          }
+          const rv = dayRain[hi];
+          if (typeof rv === "number" && Number.isFinite(rv) && rv > 0) acc.rain += rv;
         }
       }
       // Most-frequent WMO code within a day/night bucket. On an exact tie keep the
@@ -811,7 +805,6 @@ export async function fetchWeather(
         }
         return best;
       };
-
       const windSpeed =
         typeof current["wind_speed_10m"] === "number"
           ? (current["wind_speed_10m"] as number)
@@ -899,6 +892,39 @@ export async function fetchWeather(
           if (codeDay !== undefined) item.codeDay = codeDay;
           const codeNight = modalCode(nightHourlyCodes.get(i));
           if (codeNight !== undefined) item.codeNight = codeNight;
+          // Per-period summaries (2026-12-23). A period with no hours in the
+          // window is left off entirely; a period whose hours carried no
+          // valid code/temperature falls back in the RENDERER to the day's
+          // `code` / `max` / `min` — never to 0.
+          {
+            const dayBuckets = periodAccums.get(i);
+            if (dayBuckets) {
+              const periods: NonNullable<Weather["daily"][number]["periods"]> = {};
+              const PERIOD_NAMES: PeriodName[] = ["morning", "afternoon", "evening", "night"];
+              for (const pn of PERIOD_NAMES) {
+                const acc = dayBuckets.get(pn);
+                if (!acc) continue;
+                const pc = modalCode(acc.codes);
+                if (pc === undefined && acc.tempLow === null && acc.rain === 0) continue;
+                const out: NonNullable<
+                  NonNullable<Weather["daily"][number]["periods"]>[PeriodName]
+                > = { rain: acc.rain > 0 ? acc.rain : 0 };
+                if (pc !== undefined) out.code = pc;
+                // Store the period's temperature RANGE (min–max over its hours)
+                // so the summary can read "68…81°" like the AccuWeather sample.
+                // `temp` stays absent when no hour had a temperature.
+                if (acc.tempLow !== null && acc.tempHigh !== null) {
+                  out.tempLow = acc.tempLow;
+                  out.tempHigh = acc.tempHigh;
+                } else if (acc.tempLow !== null) {
+                  out.tempLow = acc.tempLow;
+                  out.tempHigh = acc.tempLow;
+                }
+                periods[pn] = out;
+              }
+              if (Object.keys(periods).length > 0) item.periods = periods;
+            }
+          }
           // Daily rain total from the API's own aggregation, when present.
           // `precipitation_sum` is in the requested unit (mm / inches). An absent
           // value (older payloads, or a day with no rain) is left off entirely -
@@ -986,7 +1012,23 @@ export const getWeather = fetchWeather;
 export function describe(
   code: number,
   t?: TranslateFn,
+  visibilityKm?: number | null,
+  aqi?: number | null,
 ): { label: string; icon: string; labelKey: string } {
+  // Haze: prefer the "Hazy" label on clear / mostly-clear / partly-cloudy days
+  // when EITHER visibility is under 5 km OR the air quality is poor (US AQI
+  // above 100). Both thresholds chosen to match what a reader can actually
+  // see: 5 km is roughly the fog/haze line, and AQI 100+ is where AccuWeather
+  // labels air quality "Poor" on the same days it prints "Hazy sunshine".
+  // Overcast (code 3) and worse never get the label - the clouds already are
+  // the dominant feature.
+  if (
+    (code === 0 || code === 1 || code === 2) &&
+    ((typeof visibilityKm === "number" && visibilityKm < 5) ||
+      (typeof aqi === "number" && aqi > 100))
+  ) {
+    return { label: tr(t, "cond_hazy", "Hazy"), icon: "🌫", labelKey: "cond_hazy" };
+  }
   if (code === 0)
     return { label: tr(t, "cond_clear", "Clear Sky"), icon: "☀", labelKey: "cond_clear" };
   if (code === 1)

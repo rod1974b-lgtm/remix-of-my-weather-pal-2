@@ -47,6 +47,7 @@ export default {
   cond_clear: "Cerah",
   cond_partly_cloudy: "Cerah berawan",
   cond_overcast: "Mendung",
+  cond_hazy: "Kabut tipis",
   cond_fog: "Berkabut",
   cond_drizzle: "Gerimis",
   cond_rain: "Hujan",
@@ -713,4 +714,10 @@ export default {
   "dnd_up_to": "maks. {{temp}}°",
   "dnd_down_to": "min. {{temp}}°",
   "dnd_rain": "perkiraan hujan {{amount}} {{unit}}",
+  "dnd_period_morning": "Pagi",
+  "dnd_period_afternoon": "Siang",
+  "dnd_period_evening": "Sore",
+  "dnd_period_night": "Malam",
+  "dnd_wear": "Pakaian yang cocok",
+  "daily_summary": "Ringkasan Harian & Pakaian yang cocok",
 } as const;

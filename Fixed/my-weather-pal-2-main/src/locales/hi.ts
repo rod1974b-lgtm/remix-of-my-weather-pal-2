@@ -46,6 +46,7 @@ export default {
   cond_clear: "साफ़ आसमान",
   cond_partly_cloudy: "आंशिक रूप से बादल",
   cond_overcast: "घने बादल",
+  cond_hazy: "धुंध",
   cond_fog: "कोहरा",
   cond_drizzle: "हल्की बूंदाबांदी",
   cond_rain: "बारिश",
@@ -694,4 +695,10 @@ export default {
   "dnd_up_to": "अधिकतम {{temp}}°",
   "dnd_down_to": "न्यूनतम {{temp}}°",
   "dnd_rain": "{{amount}} {{unit}} वर्षा की संभावना",
+  "dnd_period_morning": "सुबह",
+  "dnd_period_afternoon": "दोपहर",
+  "dnd_period_evening": "शाम",
+  "dnd_period_night": "रात",
+  "dnd_wear": "क्या पहनें",
+  "daily_summary": "दैनिक सारांश और क्या पहनें",
 } as const;

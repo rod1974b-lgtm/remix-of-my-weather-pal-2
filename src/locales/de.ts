@@ -49,6 +49,7 @@ export default {
   cond_clear: "Klarer Himmel",
   cond_partly_cloudy: "Teilweise bewölkt",
   cond_overcast: "Bedeckt",
+  cond_hazy: "Schleier",
   cond_fog: "Nebel",
   cond_drizzle: "Nieselregen",
   cond_rain: "Regen",
@@ -719,4 +720,10 @@ export default {
   "dnd_up_to": "max. {{temp}}°",
   "dnd_down_to": "min. {{temp}}°",
   "dnd_rain": "{{amount}} {{unit}} Regen erwartet",
+  "dnd_period_morning": "Morgen",
+  "dnd_period_afternoon": "Nachmittag",
+  "dnd_period_evening": "Abend",
+  "dnd_period_night": "Nacht",
+  "dnd_wear": "Was anziehen",
+  "daily_summary": "Tageszusammenfassung & Was anziehen",
 } as const;

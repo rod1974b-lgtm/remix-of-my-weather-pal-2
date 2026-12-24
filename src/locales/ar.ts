@@ -47,6 +47,7 @@ export default {
   cond_clear: "سماء صافية",
   cond_partly_cloudy: "غائم جزئياً",
   cond_overcast: "غائم كلياً",
+  cond_hazy: "غبار خفيف",
   cond_fog: "ضباب",
   cond_drizzle: "رذاذ خفيف",
   cond_rain: "مطر",
@@ -698,4 +699,10 @@ export default {
   "dnd_up_to": "أقصى {{temp}}°",
   "dnd_down_to": "أدنى {{temp}}°",
   "dnd_rain": "توقع هطول {{amount}} {{unit}} من الأمطار",
+  "dnd_period_morning": "صباحًا",
+  "dnd_period_afternoon": "بعد الظهر",
+  "dnd_period_evening": "مساءً",
+  "dnd_period_night": "ليلًا",
+  "dnd_wear": "ماذا ترتدي",
+  "daily_summary": "ملخص يومي وماذا ترتدي",
 } as const;

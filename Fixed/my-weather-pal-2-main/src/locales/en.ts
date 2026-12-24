@@ -48,6 +48,7 @@ export default {
   cond_clear: "Clear sky",
   cond_partly_cloudy: "Partly cloudy",
   cond_overcast: "Overcast",
+  cond_hazy: "Hazy",
   cond_fog: "Fog",
   cond_drizzle: "Drizzle",
   cond_rain: "Rain",
@@ -740,4 +741,10 @@ export default {
   "dnd_up_to": "up to {{temp}}°",
   "dnd_down_to": "down to {{temp}}°",
   "dnd_rain": "{{amount}} {{unit}} rain expected",
+  "dnd_period_morning": "Morning",
+  "dnd_period_afternoon": "Afternoon",
+  "dnd_period_evening": "Evening",
+  "dnd_period_night": "Night",
+  "dnd_wear": "What to wear",
+  "daily_summary": "Daily Summary & What to Wear",
 } as const;

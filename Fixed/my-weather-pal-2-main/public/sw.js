@@ -29,7 +29,7 @@
 // The caches are now separated so image pressure can never touch the shell, and
 // each cache has its own ceiling so none of them can grow without bound.
 // =============================================================================
-const SHELL_CACHE = "weather-pal-shell-v3";
+const SHELL_CACHE = "weather-pal-shell-v4";
 const IMAGE_CACHE = "weather-pal-images-v3";
 const API_CACHE = "weather-pal-api-v3";
 const STATIC_CACHE = "weather-pal-static-v3";
@@ -49,6 +49,15 @@ const PRECACHE_URLS = [
   "/icons/any-512.png",
   "/icons/maskable-192.png",
   "/icons/maskable-512.png",
+  // Tier plan animations (added 2026-12-04)
+  "/tier plans/lottie_and_gifs/burger_bounce.webp",
+  "/tier plans/lottie_and_gifs/burger_bounce_256.webp",
+  "/tier plans/lottie_and_gifs/float_wobble.webp",
+  "/tier plans/lottie_and_gifs/float_wobble_256.webp",
+  "/tier plans/lottie_and_gifs/mascot_bounce.webp",
+  "/tier plans/lottie_and_gifs/mascot_bounce_256.webp",
+  "/tier plans/lottie_and_gifs/party_confetti.webp",
+  "/tier plans/lottie_and_gifs/party_confetti_256.webp",
 ];
 
 // Ceilings. The shell ceiling is generous but finite: a TanStack navigation can

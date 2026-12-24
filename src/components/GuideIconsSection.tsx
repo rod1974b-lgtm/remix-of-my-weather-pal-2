@@ -57,7 +57,27 @@ export function GuideIconsSection({
           </span>
         </h3>
         <span className="text-xs text-muted-foreground font-normal">
-          ({iconCatalog.length} {tDict({ en: "conditions", th: "สภาพอากาศ" }, lang)})
+          ({iconCatalog.length}{" "}
+          {tDict(
+            {
+              en: "conditions",
+              th: "สภาพอากาศ",
+              ja: "天候",
+              ko: "상태",
+              zh: "种天气",
+              es: "condiciones",
+              fr: "conditions",
+              de: "Wetterlagen",
+              id: "kondisi",
+              vi: "trạng thái",
+              pt: "condições",
+              ru: "условий",
+              ar: "حالة طقس",
+              hi: "स्थिति",
+            },
+            lang,
+          )}
+          )
         </span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">

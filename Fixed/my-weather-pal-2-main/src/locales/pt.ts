@@ -48,6 +48,7 @@ export default {
   cond_clear: "Céu limpo",
   cond_partly_cloudy: "Parcialmente nublado",
   cond_overcast: "Nublado",
+  cond_hazy: "Névoa",
   cond_fog: "Neblina",
   cond_drizzle: "Garoa",
   cond_rain: "Chuva",
@@ -715,4 +716,10 @@ export default {
   "dnd_up_to": "máx. {{temp}}°",
   "dnd_down_to": "mín. {{temp}}°",
   "dnd_rain": "{{amount}} {{unit}} de chuva previstos",
+  "dnd_period_morning": "Manhã",
+  "dnd_period_afternoon": "Tarde",
+  "dnd_period_evening": "Fim de tarde",
+  "dnd_period_night": "Noite",
+  "dnd_wear": "O que vestir",
+  "daily_summary": "Resumo diário e o que vestir",
 } as const;

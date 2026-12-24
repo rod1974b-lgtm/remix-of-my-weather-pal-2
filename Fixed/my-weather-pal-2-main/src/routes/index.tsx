@@ -291,6 +291,16 @@ function WeatherHomePage() {
     };
   }, []);
 
+  // Cleanup debounce timer on unmount to prevent state updates after unmount
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+        searchDebounceRef.current = null;
+      }
+    };
+  }, []);
+
   // Change temperature unit °C / °F
   const handleUnitChange = (newUnit: WeatherUnit) => {
     setUnit(newUnit);
@@ -599,15 +609,26 @@ function WeatherHomePage() {
 
           {/* Language Switcher */}
           <LanguageSelector />
-
-          {/* App Menu / Settings Drawer */}
-          <AppMenu
-            unit={unit}
-            onUnitChange={handleUnitChange}
-            onToggleUnit={() => handleUnitChange(unit === "metric" ? "imperial" : "metric")}
-          />
         </div>
       </header>
+
+      {/* Stationary Settings button (2026-12-23).
+          Moved OUT of the sticky header row and pinned to the upper-right
+          corner just below the header, as requested ("below the weather pal,
+          in the upper right, stationary"). Two reasons this is a fixed layer
+          and not a header child:
+            (a) At 360px the header row's min-content was ~374px, so the gear
+                — the only route to Units / Sky / Card Appearance / Text Size /
+                Companion / Cache — was clipped off the right edge entirely.
+            (b) A fixed button stays reachable while the long page scrolls,
+                which is what "stationary" asks for. */}
+      <div className="fixed top-[4.5rem] right-3 sm:top-40 sm:right-6 z-40">
+        <AppMenu
+          unit={unit}
+          onUnitChange={handleUnitChange}
+          onToggleUnit={() => handleUnitChange(unit === "metric" ? "imperial" : "metric")}
+        />
+      </div>
 
       {/* Collapsible Search Drawer */}
       {showSearch && (

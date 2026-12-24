@@ -47,6 +47,7 @@ export default {
   cond_clear: "Ясно",
   cond_partly_cloudy: "Переменная облачность",
   cond_overcast: "Пасмурно",
+  cond_hazy: "Дымка",
   cond_fog: "Туман",
   cond_drizzle: "Морось",
   cond_rain: "Дождь",
@@ -710,4 +711,10 @@ export default {
   "dnd_up_to": "макс. {{temp}}°",
   "dnd_down_to": "мин. {{temp}}°",
   "dnd_rain": "ожидается {{amount}} {{unit}} осадков",
+  "dnd_period_morning": "Утро",
+  "dnd_period_afternoon": "День",
+  "dnd_period_evening": "Вечер",
+  "dnd_period_night": "Ночь",
+  "dnd_wear": "Что надеть",
+  "daily_summary": "Ежедневная сводка и что надеть",
 } as const;

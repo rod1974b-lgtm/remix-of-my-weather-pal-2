@@ -47,6 +47,7 @@ export default {
   cond_clear: "맑음",
   cond_partly_cloudy: "구름 조금",
   cond_overcast: "흐림",
+  cond_hazy: "연무",
   cond_fog: "안개",
   cond_drizzle: "이슬비",
   cond_rain: "비",
@@ -694,4 +695,10 @@ export default {
   "dnd_up_to": "최고 {{temp}}°",
   "dnd_down_to": "최저 {{temp}}°",
   "dnd_rain": "강수량 {{amount}}{{unit}} 예상",
+  "dnd_period_morning": "아침",
+  "dnd_period_afternoon": "오후",
+  "dnd_period_evening": "저녁",
+  "dnd_period_night": "밤",
+  "dnd_wear": "복장 추천",
+  "daily_summary": "일일 요약 및 복장 추천",
 } as const;

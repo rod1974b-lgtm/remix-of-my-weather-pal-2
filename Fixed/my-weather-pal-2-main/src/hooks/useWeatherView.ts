@@ -168,7 +168,11 @@ export function useWeatherView({
   // or the same number silently means a different speed for imperial users — the
   // same defect class as the millimetre rain threshold in AlertHazardDetection.
   const windKmh = unit === "imperial" ? (curr?.wind ?? 0) * 1.60934 : (curr?.wind ?? 0);
-  const conditionLabel = curr ? describe(curr.code, t).label : "";
+  // Haze label: pass visibility AND the current US AQI, so "Hazy" can fire
+  // on a poor-air-quality day even when the model reports plenty of visibility
+  // (the user's own AccuWeather screenshot showed 16 km visibility alongside a
+  // "Poor" air-quality callout).
+  const conditionLabel = curr ? describe(curr.code, t, curr.vis, curr.aqi).label : "";
   const currTemp = curr?.temp ?? 0;
   const tempC = unit === "imperial" ? ((currTemp - 32) * 5) / 9 : currTemp;
 

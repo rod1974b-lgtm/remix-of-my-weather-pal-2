@@ -32,6 +32,7 @@
   "cond_clear": "快晴",
   "cond_partly_cloudy": "晴れ時々曇り",
   "cond_overcast": "曇り",
+  "cond_hazy": "霞み",
   "cond_fog": "霧",
   "cond_drizzle": "霧雨",
   "cond_rain": "雨",
@@ -657,5 +658,11 @@
   "dnd_night": "夜",
   "dnd_up_to": "最高 {{temp}}°",
   "dnd_down_to": "最低 {{temp}}°",
-  "dnd_rain": "予想降水量 {{amount}} {{unit}}"
+  "dnd_rain": "予想降水量 {{amount}} {{unit}}",
+  "dnd_period_morning": "朝",
+  "dnd_period_afternoon": "午後",
+  "dnd_period_evening": "夕方",
+  "dnd_period_night": "夜",
+  "dnd_wear": "服装の目安",
+  "daily_summary": "1日のまとめと服装"
 }

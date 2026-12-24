@@ -47,6 +47,7 @@ export default {
   cond_clear: "Cielo despejado",
   cond_partly_cloudy: "Parcialmente nublado",
   cond_overcast: "Nublado",
+  cond_hazy: "Bochorno",
   cond_fog: "Niebla",
   cond_drizzle: "Llovizna",
   cond_rain: "Lluvia",
@@ -719,4 +720,10 @@ export default {
   "dnd_up_to": "máximo {{temp}}°",
   "dnd_down_to": "mínimo {{temp}}°",
   "dnd_rain": "{{amount}} {{unit}} de lluvia previstos",
+  "dnd_period_morning": "Mañana",
+  "dnd_period_afternoon": "Tarde",
+  "dnd_period_evening": "Atardecer",
+  "dnd_period_night": "Noche",
+  "dnd_wear": "Qué ponerse",
+  "daily_summary": "Resumen diario y qué ponerse",
 } as const;

@@ -259,14 +259,58 @@ export function normalizeWeather<T>(data: T, unit: string): T {
         const codeDay = pickAlias(day, CODE_DAY_KEYS);
         const codeNight = pickAlias(day, CODE_NIGHT_KEYS);
         const rainSum = pickAlias(day, DAILY_PRECIP_KEYS);
+        // Per-period summaries (2026-12-23): the raw field passes through the
+        // spread above; this normalizer repairs a corrupted cached payload
+        // (a period whose numbers are strings or missing) instead of letting
+        // one bad period blank out the whole daily paragraph.
+        const periodsRaw = day["periods"];
+        // Partial record: each period is optional, and within a period the
+        // modal code / temp are optional too (a period whose hours had no
+        // valid code is stored without `code`). Matches Weather["daily"][number]
+        // ["periods"] in weather.ts.
+        type NormalizedPeriod = {
+          code?: number;
+          tempLow?: number;
+          tempHigh?: number;
+          rain: number;
+        };
+        let fixedPeriods: Partial<
+          Record<"morning" | "afternoon" | "evening" | "night", NormalizedPeriod>
+        > | null = null;
+        if (periodsRaw && typeof periodsRaw === "object" && !Array.isArray(periodsRaw)) {
+          const out: Partial<
+            Record<"morning" | "afternoon" | "evening" | "night", NormalizedPeriod>
+          > = {};
+          for (const key of ["morning", "afternoon", "evening", "night"] as const) {
+            const p = (periodsRaw as Record<string, unknown>)[key];
+            if (!p || typeof p !== "object") continue;
+            const per = p as Record<string, unknown>;
+            const pc = toNum(per["code"]);
+            const pLo = toNum(per["tempLow"]);
+            const pHi = toNum(per["tempHigh"]);
+            const pRain = toNum(per["rain"]);
+            if (pc === null && pLo === null && pHi === null && pRain === null) continue;
+            const entry: NormalizedPeriod = { rain: pRain ?? 0 };
+            if (pc !== null) entry.code = pc;
+            if (pLo !== null) entry.tempLow = pLo;
+            if (pHi !== null) entry.tempHigh = pHi;
+            out[key] = entry;
+          }
+          if (Object.keys(out).length > 0) fixedPeriods = out;
+        }
+        // Drop the raw `periods` before spreading: a half-valid payload must
+        // not leak through when normalization kept no period at all.
+        const { periods: _rawPeriods, ...rest } = day;
+        void _rawPeriods;
         return {
-          ...day,
+          ...rest,
           max: mx ?? pick(day, "max"),
           min: mn ?? pick(day, "min"),
           code: pickAlias(day, ["code", "weather_code", "weathercode"]) ?? pick(day, "code"),
           ...(codeDay !== null ? { codeDay } : {}),
           ...(codeNight !== null ? { codeNight } : {}),
           ...(rainSum !== null ? { rainSum } : {}),
+          ...(fixedPeriods !== null ? { periods: fixedPeriods } : {}),
         };
       });
     }

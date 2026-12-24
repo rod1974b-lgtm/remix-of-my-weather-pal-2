@@ -439,16 +439,8 @@ export function getProviderCooldown(provider: Provider): number {
  * Clear request caches. Cooldowns are deliberately left in place - clearing them
  * is how a rate-limited provider gets hammered again.
  */
-export function clearGeocodeCache(): void {
-  inFlightRequestCache.clear();
-  inFlightReverseCache.clear();
-  resultCache.clear();
-  reverseResultCache.clear();
-}
-
 export default {
   searchPlaces,
   reverseGeocode,
-  clearGeocodeCache,
   getProviderCooldown,
 };
