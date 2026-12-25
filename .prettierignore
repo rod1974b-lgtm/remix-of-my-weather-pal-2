@@ -25,3 +25,11 @@ src/lib/weather.test.ts
 
 # Translation payloads - version skew (2026-12-18).
 src/locales/*.ts
+
+# Verification harness fixtures - committed in an intentional, non-formatted state
+# (test inputs the harnesses re-compile from scratch). Same version-skew reason as above:
+# eslint-plugin-prettier honours this file, so excluding them keeps `eslint .` green under
+# both CI's prettier 3.9.9 and local 3.10.1 instead of re-flagging on every push (2026-12-24).
+verification/free-without-paying-2026-12-21/free-without-paying.check.mjs
+verification/item5-2026-12-21/item5.check.mjs
+verification/item5-2026-12-21/fixtures/gallery-route-legacy.tsx

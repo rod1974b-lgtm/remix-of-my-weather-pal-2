@@ -93,7 +93,7 @@ const EXPECTED_LANG_CODES: string[] = [
 
 /** Keys per namespace. Identical in every language (parity is asserted below). */
 const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
-  common: 373, // was 370; +3 searching, no_results, search_failed (2026-12-24 audit fix)
+  common: 370, // 3 search keys (searching, no_results, search_failed) already in locale data since b0c49f3; Dec-24 NAMESPACE_KEY_MAP re-listing was a no-op double-count
   weather: 78, // was 77; +1 cond_hazy 2026-12-23 (hazy-sunshine label)
   gallery: 169, // was 160; +tag_atmospheric 2026-12-20; +7 wallpaper-strip keys 2026-12-21 (item 4); +gallery_condition_preview 2026-12-21 (item 5)
   guide: 211,
@@ -167,8 +167,10 @@ const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
 // id 21 / vi 15 / ru 13 / ja 12 / hi 12 / ar 12 / th 14 / ko 10 / zh 9 — i.e. none
 // of the five landed as English in any locale.
 // Every figure here is still under MAX_UNTRANSLATED_KEYS = 130.
-// 2026-12-24 audit fix: +3 for searching, no_results, search_failed added to common.
-const EXPECTED_TOTAL_KEYS = 1_207;
+// 2026-12-24: the audit's "+3 searching, no_results, search_failed" was a no-op double-count —
+// those 3 keys were already in the locale data (routed to common by default) before they were
+// re-listed in NAMESPACE_KEY_MAP, so the total is unchanged from the 1,204 snapshot.
+const EXPECTED_TOTAL_KEYS = 1_204;
 
 /**
  * The only English keys whose stored value equals the key name, i.e. keys added

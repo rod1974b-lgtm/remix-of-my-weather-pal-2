@@ -33,7 +33,10 @@
 ## Fixes Applied (2026-12-24)
 
 1. **Deploy workflow** — `cloudflare/pages-action@v1` (missing) → `v4`
-2. **i18n namespace mapping** — Added `searching`, `no_results`, `search_failed` to NAMESPACE_KEY_MAP; updated EXPECTED_KEY_COUNTS (370→373) and EXPECTED_TOTAL_KEYS (1204→1207)
+2. **i18n namespace mapping** — Added `searching`, `no_results`, `search_failed` to NAMESPACE_KEY_MAP.
+   (CORRECTED 2026-12-25: that round's test bump to 373 / 1,207 was a double-count — these 3 keys
+   pre-existed in the locale data since b0c49f3 and already routed into `common`, so the re-listing
+   added nothing. The shipped data is `common: 370 / total 1,204` and i18n.test.ts now expects that.)
 3. **Debounce cleanup** — Added useEffect cleanup in `routes/index.tsx` to clear timer on unmount, preventing state updates after unmount
 4. **Service Worker cache version** — Bumped `SHELL_CACHE` from `v3` to `v4`; added 8 new `.webp` files from `public/tier plans/lottie_and_gifs/` to PRECACHE_URLS for offline access
 5. **Dead exports removed** — `clearGeocodeCache()` from `geocoding.ts`, `searchCity()` from `weather.ts`

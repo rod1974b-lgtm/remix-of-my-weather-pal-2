@@ -73,6 +73,92 @@ const MAX_STATIC_ENTRIES = 80;
 // than showing nothing offline, but it must never be served for long.
 const API_MAX_AGE_MS = 10 * 60 * 1000;
 
+// Last-resort offline screen (P2 fix, 2026-12-24).
+//
+// The navigation fallback below used to end in `cache.match(request)` then
+// `cache.match(scopeUrl("/"))`. When BOTH missed, the promise resolved
+// `undefined` and `respondWith(undefined)` is not a Response — the browser then
+// falls back to a plain network attempt, which offline means its own
+// connection-error page. So "offline" was a browser error rather than a screen
+// this app controls.
+//
+// How often both miss: `"/"` is in PRECACHE_URLS and PROTECTED_SHELL_URLS keeps
+// trimCache from evicting it, so this needs install's precache to have failed
+// (offline at first install — install still succeeds because cache.add is
+// opportunistic) or the user to have cleared site data. Narrow, but it is
+// exactly the first-launch-offline case a PWA is supposed to survive.
+//
+// Status 503 rather than 200: the body still renders, but the status stays
+// honest so this page can never be mistaken for a real copy of the route.
+// It is deliberately NOT written to any cache.
+const OFFLINE_FALLBACK_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Weather Pal - Offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      main {
+        max-width: 24rem;
+        padding: 2rem 1.5rem;
+        text-align: center;
+      }
+      h1 {
+        font-size: 1.15rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: #94a3b8;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>My Weather Pal is offline</h1>
+      <p>This page is not in the cache yet. Reconnect, then pull to refresh.</p>
+    </main>
+  </body>
+</html>`;
+
+/**
+ * A Response you can hand to respondWith() no matter what the caches held.
+ * Used only as the final link of the navigation fallback chain.
+ */
+function offlineFallbackResponse() {
+  return new Response(OFFLINE_FALLBACK_HTML, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8", "x-offline-fallback": "1" },
+  });
+}
+
+/**
+ * The navigation fallback chain: this exact route from the shell cache, then the
+ * precached app shell, then the offline screen. Every link is a Response, so the
+ * promise can never resolve undefined — which is what turned "offline" into a
+ * browser connection-error page. The trailing catch covers a cache.match() that
+ * throws (quota, corrupted cache entry) rather than merely missing.
+ */
+function offlineNavigationFallback(request, cache) {
+  return cache
+    .match(request)
+    .then((cached) => cached || cache.match(scopeUrl("/")))
+    .then((found) => found || offlineFallbackResponse())
+    .catch(() => offlineFallbackResponse());
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) => {
@@ -280,7 +366,7 @@ self.addEventListener("fetch", (event) => {
             }
             return response;
           })
-          .catch(() => cache.match(request).then((cached) => cached || cache.match(scopeUrl("/")))),
+          .catch(() => offlineNavigationFallback(request, cache)),
       ),
     );
     return;
