@@ -2,7 +2,16 @@
 
 ## Summary
 
-**Delivery state:** HEAD b0c49f3 is pushed to origin/main. CI #25 green (lint + typecheck + test + build pass). **Deploy is now fixed** — updated `cloudflare/pages-action` from v1 (missing) to v4.
+**Delivery state:** HEAD b0c49f3 is pushed to origin/main. CI #25 green (lint + typecheck + test + build pass).
+
+> **CORRECTED 2026-12-25 — the deploy is NOT fixed.** This report's original claim that bumping
+> `cloudflare/pages-action` from v1 to v4 fixed deploys was wrong. Checked against the GitHub Actions
+> run history: `Deploy#34` (2026-12-25, running on the CI-green commit `e1b0b8e`) **failed** with
+> `Unable to resolve action cloudflare/pages-action, not found` — and so did `Deploy#29` (Dec 19) and
+> `Deploy#27` (Dec 17). The version was never the problem: **`github.com/cloudflare/pages-action` does
+> not exist** (404). Cloudflare's actual action is `cloudflare/wrangler-action` (v4.1.3). Green CI only
+> unblocks a deploy job that then dies on its first step, so no push since this file was written has
+> reached the live site. See `DEPLOY_FAILURE_2026-12-25.md`.
 
 **Tree parity:** Root and Fixed now synced. Lovable builds root only.
 

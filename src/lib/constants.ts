@@ -324,7 +324,9 @@ export function getAppOrigin(): string {
   if (typeof window !== "undefined" && window.location?.origin) {
     return window.location.origin;
   }
-  return "https://myweatherpal.app";
+  // 2026-12-25: the app is Lovable-hosted; this is the non-browser fallback only.
+  // VITE_APP_URL overrides it when set.
+  return "https://sky-weather-companion.lovable.app";
 }
 
 /**

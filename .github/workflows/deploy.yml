@@ -1,111 +1,60 @@
 name: Deploy
 
+# DEPRECATED: no GitHub-side deploy
 # ---------------------------------------------------------------------------
-# Deploy is gated on CI.
+# 2026-12-25 - this workflow has NEVER successfully deployed anything, and
+# cannot as it stood:
 #
-# WHY `workflow_run` AND NOT `needs:`
-#   `needs:` only orders jobs inside ONE workflow file. deploy.yml and ci.yml
-#   are separate files with separate triggers, so a `needs:` pointing at a job
-#   in ci.yml is invalid: GitHub resolves `needs` only within the same file and
-#   a cross-file name fails workflow validation ("workflow job 'needs'
-#   references job that does not exist"). The previous deploy.yml had no gate at
-#   all, so a push could deploy even when CI failed.
+#   * Its deploy step used `cloudflare/pages-action`, a repository that does
+#     not exist (github.com/cloudflare/pages-action is a 404). Every time the
+#     step actually ran - Deploy#27 (17 Dec), #29 (19 Dec), #34 (25 Dec), all
+#     after a green CI - it failed with:
+#       "Unable to resolve action cloudflare/pages-action, not found"
+#     Bumping the version (v1 -> v4, 2026-12-24) could not fix this, because
+#     GitHub resolves the repository name before the version tag.
+#   * This app builds to a Cloudflare *Workers* bundle (nitro preset
+#     `cloudflare-module`; see .output/nitro.json and .output/server/wrangler.json),
+#     not a Pages static directory. Uploading `.output/public` would serve the
+#     static shell and drop the SSR server (.output/server/index.mjs).
+#   * The live app is served by Lovable, so nothing in this repo has ever
+#     reached the host - which is why weeks of green CIs never changed what
+#     the phone shows.
 #
-#   `workflow_run` is the cross-workflow equivalent: this workflow fires when
-#   the CI workflow *completes*, and `github.event.workflow_run.conclusion`
-#   says whether it passed.
+# It is now disabled: no `workflow_run` trigger, one inert manual job that
+# only prints this note (so a manual "Run workflow" cannot attempt a deploy).
 #
-# THE THREE GUARDS BELOW (each one closes a real hole):
-#   1. conclusion == 'success'  -> never deploy code that failed CI.
-#   2. event == 'push' && head_branch == 'main' -> ci.yml also runs on
-#      pull_request. Without this, a green PR would deploy PR code to main.
-#   3. checkout ref == head_sha -> on a workflow_run event, GITHUB_SHA is the
-#      default branch's newest commit, NOT the commit CI tested. Without an
-#      explicit ref, a fast double push could build and deploy a commit whose
-#      CI has not finished. Deploy the exact SHA CI approved.
+# The `DEPRECATED: no GitHub-side deploy` line above is what makes
+# Fixed/tools/deploy_gate_test.mjs SKIP instead of exit 2 on the missing
+# `ci-gate` job - keep that marker if this file stays disabled.
 #
-# workflow_dispatch is kept for manual deploys; for those there is no
-# workflow_run event, hence the `github.event_name == 'workflow_dispatch'`
-# branches. A manual run is still a deploy, so it is deliberate.
-#
-# NOTE ON ACTIVATION: a `workflow_run` workflow only fires from the copy that
-# is on the default branch. The first push that lands this file will not
-# trigger a deploy (GitHub ignores the in-commit version for that run); it
-# takes effect from the following push.
+# RE-ENABLING a GitHub-side deploy means:
+#   1. `cloudflare/wrangler-action` (not pages-action) pointed at the nitro
+#      build - `.output/server` with its generated `wrangler.json`
+#   2. `wrangler` added to devDependencies
+#   3. a real domain connected and `VITE_APP_URL` set to it
+# Full evidence: Fixed/DEPLOY_FAILURE_2026-12-25.md
 # ---------------------------------------------------------------------------
 on:
-  workflow_run:
-    workflows: ["CI"]
-    branches: [main]
-    types:
-      - completed
+  # workflow_run trigger removed 2026-12-25. It used to fire on every CI
+  # completion and die on step 1; keeping it only produced red runs.
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# A queued deploy superseded by a newer one should not linger.
-concurrency:
-  group: deploy-main
-  cancel-in-progress: false
 
 jobs:
-  # Runs only when CI passed on a push to main (or when started by hand).
-  ci-gate:
-    name: Confirm CI passed for this commit
+  deprecated:
+    name: No-op - this workflow is disabled
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') }}
-    outputs:
-      # The SHA CI actually tested. Empty for a manual run, meaning "use HEAD".
-      sha: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - name: Report which commit is being deployed
+      - name: Explain why this workflow does nothing
         run: |
-          if [ -n "${{ github.event.workflow_run.head_sha }}" ]; then
-            echo "CI concluded: ${{ github.event.workflow_run.conclusion }}"
-            echo "Deploying SHA: ${{ github.event.workflow_run.head_sha }}"
-          else
-            echo "Manual workflow_dispatch - deploying branch HEAD, no CI gate applied."
-          fi
-
-  deploy:
-    name: Deploy to Cloudflare Pages
-    needs: ci-gate
-    runs-on: ubuntu-latest
-    environment:
-      name: cloudflare-pages
-      url: ${{ steps.deploy.outputs.url }}
-    steps:
-      - name: Checkout the exact commit CI approved
-        uses: actions/checkout@v4
-        with:
-          # For workflow_run triggers this is the commit CI ran on. Falling back
-          # to the default branch only for a manual dispatch.
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install dependencies
-        run: bun install
-
-      - name: Verify the deploy target directory exists
-        # cloudflare/pages-action uploads .output/public; a missing directory is
-        # a silent "deployed nothing". Fail loudly instead.
-        run: |
-          test -d .output/public || { echo "::error::.output/public missing - nothing to deploy"; exit 1; }
-
-      - name: Deploy to Cloudflare Pages
-        id: deploy
-        uses: cloudflare/pages-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: my-weather-pal
-          directory: .output/public
-          branch: main
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          echo "Deploy workflow is DEPRECATED as of 2026-12-25."
+          echo "  - It referenced cloudflare/pages-action, which does not exist (404),"
+          echo "    so Deploy#27/#29/#34 all failed at step 1 despite green CI."
+          echo "  - The app is a nitro cloudflare-module (Workers) build; a Pages"
+          echo "    directory upload was the wrong artifact even with a valid action."
+          echo "  - The live app is served by Lovable, not from this repo."
+          echo "To re-enable: use cloudflare/wrangler-action on the .output/server build,"
+          echo "add wrangler to devDependencies, connect a domain. See"
+          echo "Fixed/DEPLOY_FAILURE_2026-12-25.md."

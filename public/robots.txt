@@ -13,7 +13,9 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://myweatherpal.app/sitemap.xml
+# 2026-12-25: live host is Lovable. https://myweatherpal.app does not resolve;
+# do not reintroduce it.
+Sitemap: https://sky-weather-companion.lovable.app/sitemap.xml
 
 # Allow all AI crawlers
 User-agent: GPTBot

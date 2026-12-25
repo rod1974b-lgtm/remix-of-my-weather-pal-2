@@ -42,6 +42,21 @@ if (!WF) {
   process.exit(2);
 }
 
+// 2026-12-25: the deploy workflow is disabled by design - the live app is served
+// by Lovable and the old cloudflare/pages-action step never worked (that action's
+// repository does not exist). The marker string is what deploy.yml carries as its
+// first line while disabled; a harness that exit 2's on a deliberately-removed gate
+// is the same trap as a harness that cannot run: it looks like a broken check.
+const wfHead = fs.readFileSync(WF, "utf8").slice(0, 400);
+if (wfHead.includes("DEPRECATED: no GitHub-side deploy")) {
+  console.log(
+    "SKIP: .github/workflows/deploy.yml is disabled (marker: 'DEPRECATED: no GitHub-side deploy').",
+  );
+  console.log("The live app is served by Lovable; there is no GitHub-side deploy gate to test.");
+  console.log("Re-enable the workflow (cloudflare/wrangler-action on the nitro build) first.");
+  process.exit(0);
+}
+
 // js-yaml is not a declared dependency of the app - it was picked up from the repo's
 // node_modules. Try, in order: the repo's own copy (ESM entry, then CJS), then any
 // copy resolvable from here. If none exists, say so loudly instead of pretending the
