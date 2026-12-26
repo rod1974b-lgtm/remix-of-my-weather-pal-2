@@ -556,6 +556,27 @@ export const DONATION_CONFIG = {
 const getAppOriginLocal = getAppOrigin;
 
 /**
+ * Returns true when Google Pay env vars appear to be set to real values.
+ * The placeholder strings "your_google_pay_merchant_id_here" and "example"
+ * indicate a configuration that will NOT work — Google Pay then falls through
+ * to the explicit Buy Me A Coffee / PayPal buttons below.
+ *
+ * Usage: check this BEFORE rendering a Google Pay button so the UI can
+ * disable/hide it or show a tooltip explaining the need to configure env.
+ */
+export function isGooglePayConfigured(
+  merchantId?: string,
+  gateway?: string,
+  gatewayMerchantId?: string,
+): boolean {
+  return (
+    Boolean(merchantId && merchantId !== "your_google_pay_merchant_id_here") &&
+    Boolean(gateway && gateway !== "example") &&
+    Boolean(gatewayMerchantId && gatewayMerchantId !== "your_gateway_merchant_id_here")
+  );
+}
+
+/**
  * Constructs Buy Me A Coffee URL for the tier with ?tier={tierId} attached
  */
 export function getBuyMeACoffeeUrl(tierId: string): string {
@@ -1108,21 +1129,16 @@ export async function purchaseViaGooglePay(
     // the modal's confirm prompt appear, and it is what a reload can restore.
     setPendingDonationTier(tierId, true);
 
-    // Check if Google Pay is properly configured
-    const googlePayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_MERCHANT_ID"];
-    const googlePayGateway = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY"];
-    const googlePayGatewayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"];
-
     // Check if we have real Google Pay credentials (not placeholder values)
-    const isGooglePayConfigured =
-      googlePayMerchantId &&
-      googlePayMerchantId !== "your_google_pay_merchant_id_here" &&
-      googlePayGateway &&
-      googlePayGateway !== "example" &&
-      googlePayGatewayMerchantId &&
-      googlePayGatewayMerchantId !== "your_gateway_merchant_id_here";
+    const merchantId = import.meta.env?.["VITE_GOOGLE_PAY_MERCHANT_ID"];
+    const gateway = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY"];
+    const gatewayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"];
 
-    if (!isGooglePayConfigured || typeof window === "undefined" || !("PaymentRequest" in window)) {
+    if (
+      !isGooglePayConfigured(merchantId, gateway, gatewayMerchantId) ||
+      typeof window === "undefined" ||
+      !("PaymentRequest" in window)
+    ) {
       // 2026-12-18: the GPay button used to SILENTLY open Buy Me a Coffee when
       // the VITE_GOOGLE_PAY_* env vars were still placeholders — a button
       // labelled "Google Pay" that opened a different provider. It now reports
@@ -1145,7 +1161,7 @@ export async function purchaseViaGooglePay(
             data: {
               apiVersion: 2,
               apiVersionMinor: 0,
-              merchantId: googlePayMerchantId,
+              merchantId: merchantId,
               allowedPaymentMethods: [
                 {
                   type: "CARD",
@@ -1156,13 +1172,13 @@ export async function purchaseViaGooglePay(
                   tokenizationSpecification: {
                     type: "PAYMENT_GATEWAY",
                     parameters: {
-                      gateway: googlePayGateway,
-                      gatewayMerchantId: googlePayGatewayMerchantId,
+                      gateway: gateway,
+                      gatewayMerchantId: gatewayMerchantId,
                     },
                   },
                 },
               ],
-              merchantInfo: { merchantId: googlePayMerchantId },
+              merchantInfo: { merchantId: merchantId },
               transactionInfo: {
                 totalPrice: cfg.amount.toFixed(2),
                 totalPriceStatus: "FINAL",

@@ -11,6 +11,10 @@ import { logWarn } from "@/lib/errorHandling";
 // src/routes/index.tsx, with nothing checking that the writer's keys were the reader's keys.
 // One-directional dependency: wallpaperState imports nothing from this file.
 import { APPLIED_WALLPAPER_KEYS, WALLPAPER_CHANGE_EVENT } from "@/lib/wallpaperState";
+// 2026-12-26: device-level quota guard before the 200-470 KB wallpaper saves.
+// storageQuota.ts is a leaf module (imports only constants), so this import
+// does not close the storage.ts -> wallpaperStorage.ts edge.
+import { assertHeadroomForWrite } from "@/lib/storageQuota";
 
 export interface SavedItem {
   id: string;
@@ -256,6 +260,12 @@ export const loadSavedArtworks = getSavedArtworks;
 
 export async function saveSavedArtworks(items: SavedItem[]): Promise<void> {
   const json = JSON.stringify(items);
+
+  // 2026-12-26: the saved-artworks list holds full base64 payloads per slot
+  // (the 10-slot ladder can hold ~10 of them), so a re-save is a multi-MB
+  // write. Same guard as applyCustomWallpaper.
+  await assertHeadroomForWrite(json.length * 2 + 2048);
+
   const storedInIndexedDB = await setWallpaperItem("weather:custom-art-saved", json);
   // IndexedDB holds the saved artwork, so localStorage keeps at most one small
   // mirror for the synchronous getSavedArtworks fallback. Writing it under two
@@ -406,6 +416,14 @@ export async function applyCustomWallpaper(
     });
     throw new Error("applyCustomWallpaper: unsafe image reference");
   }
+
+  // 2026-12-26: quota guard. A 400 KB base64 wallpaper copied into five keys is
+  // a 2 MB+ write; on a low-space phone that lands mid-quota and either
+  // fails or evicts the last good copy. When a real device measurement
+  // (navigator.storage.estimate) shows no headroom, throw StorageQuotaError
+  // so the gallery shows its failure toast and the user is pointed at Clear
+  // Cache. Heuristic estimates never block - see assertHeadroomForWrite.
+  await assertHeadroomForWrite(targetUrl.length * 2 + 2048);
 
   const cityKey = city ? `weather:custom-bg:${city.toLowerCase().trim()}` : null;
   const currentCityKey = currentCity

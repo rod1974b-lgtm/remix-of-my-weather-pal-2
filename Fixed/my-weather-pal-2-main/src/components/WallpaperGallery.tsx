@@ -159,7 +159,13 @@ export function WallpaperGallery({
               onClick={() => setIndex(i)}
               className={`shrink-0 w-16 h-10 rounded-lg overflow-hidden ring-2 cursor-pointer ${i === index ? "ring-amber-400" : "ring-transparent opacity-60"}`}
             >
-              <img src={w.url} alt={w.title} className="w-full h-full object-cover" />
+              <img
+                src={w.url}
+                alt={w.title}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             </button>
           ))}
         </div>

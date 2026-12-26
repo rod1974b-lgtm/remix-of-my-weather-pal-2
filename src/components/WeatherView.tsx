@@ -1,13 +1,8 @@
 // src/components/WeatherView.tsx
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { type Weather, type Place, type WeatherUnit } from "@/lib/weather";
 import { OutdoorActivityPlanner } from "./OutdoorActivityPlanner";
-import { WeatherPostcardModal } from "./WeatherPostcardModal";
-import { WeatherGuideModal } from "./WeatherGuideModal";
-import { ForecastDetailModal } from "./ForecastDetailModal";
-import { AiGalleryModal } from "./AiGalleryModal";
-import { PaymentModal } from "./PaymentModal";
 import { WeatherRadar } from "./WeatherRadar";
 import { AstronomyTracker } from "./AstronomyTracker";
 import { WeatherAlertWatcher } from "./WeatherAlertWatcher";
@@ -21,6 +16,23 @@ import { HourlyForecastStrip } from "./HourlyForecastStrip";
 import { OutfitRecommendation } from "./OutfitRecommendation";
 import { CurrentMetricsGrid } from "./CurrentMetricsGrid";
 import { DailyForecast } from "./DailyForecast";
+
+// 2026-12-26: modal lazy-loading. The five modal components and their whole
+// import graphs (gallery, guide sections, payment, postcard, forecast detail)
+// are separate chunks now, so the initial page load no longer pays for UI the
+// user only reaches after opening a modal. Each wrapper resolves to the
+// module's DEFAULT export; ForecastDetailModal has no default export, so its
+// wrapper adapts the named export. ModalLoadingFallback is trivially small
+// and stays in the main bundle.
+import ModalLoadingFallback from "./ModalLoadingFallback";
+
+const AiGalleryModalLazy = lazy(() => import("./AiGalleryModal"));
+const WeatherGuideModalLazy = lazy(() => import("./WeatherGuideModal"));
+const PaymentModalLazy = lazy(() => import("./PaymentModal"));
+const WeatherPostcardModalLazy = lazy(() => import("./WeatherPostcardModal"));
+const ForecastDetailModalLazy = lazy(() =>
+  import("./ForecastDetailModal").then((m) => ({ default: m.ForecastDetailModal })),
+);
 
 export interface TickerAlertItem {
   id: string;
@@ -287,67 +299,72 @@ export function WeatherView({
         {weather && <OutdoorActivityPlanner weather={weather} unit={unit} theme={theme} />}
       </ErrorBoundary>
 
-      {/* Modals */}
-      {galleryOpen && (
-        <AiGalleryModal
-          isOpen={galleryOpen}
-          onClose={() => setGalleryOpen(false)}
-          cityName={place.name}
-          currentWeather={{
-            temp: weather.current.temp ?? undefined,
-            weatherCode: weather.current.code,
-            description: conditionLabel,
-            windSpeed: weather.current.wind,
-            humidity: weather.current.humidity,
-          }}
-          currentPlace={place}
-          onOpenPaymentModal={() => setIsPaymentOpen(true)}
-        />
-      )}
+      {/* Modals — lazy chunks, shared Suspense boundary (2026-12-26) */}
+      <Suspense fallback={<ModalLoadingFallback />}>
+        {galleryOpen && (
+          <AiGalleryModalLazy
+            isOpen={galleryOpen}
+            onClose={() => setGalleryOpen(false)}
+            cityName={place.name}
+            currentWeather={{
+              temp: weather.current.temp ?? undefined,
+              weatherCode: weather.current.code,
+              description: conditionLabel,
+              windSpeed: weather.current.wind,
+              humidity: weather.current.humidity,
+            }}
+            currentPlace={place}
+            onOpenPaymentModal={() => setIsPaymentOpen(true)}
+          />
+        )}
 
-      {postcardOpen && (
-        <WeatherPostcardModal
-          isOpen={postcardOpen}
-          onClose={() => setPostcardOpen(false)}
-          weather={weather}
-          unit={unit}
-          backgroundUrl={
-            customBgUrl ||
-            (place?.name?.toLowerCase().includes("ratchaburi")
-              ? "/backgrounds/vibrant/ratchaburi_haze.jpg"
-              : "/backgrounds/vibrant/bangkok_sunny.jpg")
-          }
-        />
-      )}
+        {postcardOpen && (
+          <WeatherPostcardModalLazy
+            isOpen={postcardOpen}
+            onClose={() => setPostcardOpen(false)}
+            weather={weather}
+            unit={unit}
+            backgroundUrl={
+              customBgUrl ||
+              (place?.name?.toLowerCase().includes("ratchaburi")
+                ? "/backgrounds/vibrant/ratchaburi_haze.jpg"
+                : "/backgrounds/vibrant/bangkok_sunny.jpg")
+            }
+          />
+        )}
 
-      {guideTopic && (
-        <WeatherGuideModal
-          isOpen={true}
-          onClose={() => setGuideTopic(null)}
-          initialTopic={guideTopic}
-          selectedWeatherCode={weather.current.code}
-        />
-      )}
+        {guideTopic && (
+          <WeatherGuideModalLazy
+            isOpen={true}
+            onClose={() => setGuideTopic(null)}
+            initialTopic={guideTopic}
+            selectedWeatherCode={weather.current.code}
+          />
+        )}
 
-      {forecastModalTab && (
-        <ForecastDetailModal
-          isOpen={!!forecastModalTab}
-          onClose={() => setForecastModalTab(null)}
-          weather={weather}
-          unit={unit}
-          type={forecastModalTab}
-          // The modal has supported this since it was written but no caller ever
-          // passed it, so a tap on "3 PM" opened on "Now". Left uncontrolled on
-          // purpose: the modal owns its own stepper state, and because it is
-          // mounted only while a tab is open, its useState(initialIndex) is fresh
-          // on every open — no stale index can carry over from the last visit.
-          initialIndex={forecastDetailIndex}
-        />
-      )}
+        {forecastModalTab && (
+          <ForecastDetailModalLazy
+            isOpen={!!forecastModalTab}
+            onClose={() => setForecastModalTab(null)}
+            weather={weather}
+            unit={unit}
+            type={forecastModalTab}
+            // The modal has supported this since it was written but no caller ever
+            // passed it, so a tap on "3 PM" opened on "Now". Left uncontrolled on
+            // purpose: the modal owns its own stepper state, and because it is
+            // mounted only while a tab is open, its useState(initialIndex) is fresh
+            // on every open — no stale index can carry over from the last visit.
+            initialIndex={forecastDetailIndex}
+          />
+        )}
 
-      {isPaymentOpen && (
-        <PaymentModal tierId="medium_root_beer_tier" onClose={() => setIsPaymentOpen(false)} />
-      )}
+        {isPaymentOpen && (
+          <PaymentModalLazy
+            tierId="medium_root_beer_tier"
+            onClose={() => setIsPaymentOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

@@ -33,7 +33,7 @@
 // and monetization.test.ts assert. Two files computing "how many slots do I have"
 // from different inputs is how the old page printed "My Slots (0/999)".
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 
 import { GalleryTabs } from "./GalleryTabs";
@@ -41,7 +41,9 @@ import { GalleryCityTab } from "./GalleryCityTab";
 import { GallerySlotsTab } from "./GallerySlotsTab";
 import { GalleryStudioTab } from "./GalleryStudioTab";
 import { GalleryToast } from "./GalleryToast";
-import { PaymentModal } from "./PaymentModal";
+import ModalLoadingFallback from "./ModalLoadingFallback";
+// 2026-12-26: lazy-load the payment modal out of the initial bundle.
+const PaymentModalLazy = lazy(() => import("./PaymentModal"));
 
 import {
   useGallerySlots,
@@ -281,7 +283,9 @@ export function GallerySurface({
           a default rather than a required value so no host can leave the two frames
           offering different packages by omission. */}
       {isPaymentOpen && (
-        <PaymentModal tierId={slotsUpsellTierId} onClose={() => setIsPaymentOpen(false)} />
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <PaymentModalLazy tierId={slotsUpsellTierId} onClose={() => setIsPaymentOpen(false)} />
+        </Suspense>
       )}
     </>
   );

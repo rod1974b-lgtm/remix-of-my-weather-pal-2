@@ -1,5 +1,5 @@
 // src/components/AppMenu.tsx
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, lazy, Suspense } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { WeatherUnit } from "@/lib/weather";
@@ -14,7 +14,10 @@ import {
   isValidTierId,
   tierKeySuffix,
 } from "@/lib/monetization";
-import { PaymentModal } from "./PaymentModal";
+import ModalLoadingFallback from "./ModalLoadingFallback";
+// 2026-12-26: lazy-load the payment modal out of the initial bundle; it opens
+// only when a supporter picks a tier from the menu.
+const PaymentModalLazy = lazy(() => import("./PaymentModal"));
 import { clearIndexedDBExceptEssential } from "@/lib/storage";
 import { clearWallpaperStore } from "@/lib/wallpaperStorage";
 import { isMascotVisible, setMascotVisible } from "@/lib/mascots";
@@ -666,7 +669,9 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
       </div>
 
       {paymentTierId && (
-        <PaymentModal tierId={paymentTierId} onClose={() => setPaymentTierId(null)} />
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <PaymentModalLazy tierId={paymentTierId} onClose={() => setPaymentTierId(null)} />
+        </Suspense>
       )}
     </>
   );

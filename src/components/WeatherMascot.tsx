@@ -1,5 +1,5 @@
 // src/components/WeatherMascot.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import type { Weather } from "@/lib/weather";
 import {
@@ -13,7 +13,9 @@ import {
   getMascotSpeech,
   playCozyChime,
 } from "@/lib/mascots";
-import { PaymentModal } from "@/components/PaymentModal";
+import ModalLoadingFallback from "./ModalLoadingFallback";
+// 2026-12-26: lazy-load the payment modal out of the initial bundle.
+const PaymentModalLazy = lazy(() => import("./PaymentModal"));
 
 interface WeatherMascotProps {
   weather: Weather | null;
@@ -257,13 +259,15 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
 
       {/* Root Beer Donation Modal Trigger for Locked Mascots */}
       {paymentModalTier && (
-        <PaymentModal
-          tierId={paymentModalTier}
-          onClose={() => setPaymentModalTier(null)}
-          onSuccess={() => {
-            setPaymentModalTier(null);
-          }}
-        />
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <PaymentModalLazy
+            tierId={paymentModalTier}
+            onClose={() => setPaymentModalTier(null)}
+            onSuccess={() => {
+              setPaymentModalTier(null);
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

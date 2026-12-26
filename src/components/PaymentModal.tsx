@@ -22,6 +22,7 @@ import {
   type DonationProviderName,
   type DonationReceipt,
 } from "@/lib/monetization";
+import { isGooglePayConfigured } from "@/lib/monetization";
 import { redeemPromoCode, verifyPromoCode, type PromoValidationResult } from "@/lib/promoCodes";
 
 interface PaymentModalProps {
@@ -39,11 +40,15 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const tierSelectorRef = useRef<HTMLButtonElement>(null);
 
-  // Active selected tier in modal (initialized from prop, defaults to party_pack_root_beer_tier)
+  // Active selected tier in modal. A missing/failed `tierId` prop must NOT fall
+  // back to the most expensive package — a broken call site would silently target
+  // Party Pack and a supporter who "just confirms" would be credited the top tier.
+  // Default to the cheapest entry of TIER_ORDER instead; the user can still pick
+  // any tier in the modal.
   const [selectedTierId, setSelectedTierId] = useState<string>(
     initialTierId && TIER_PAYMENT_CONFIG[initialTierId]
       ? initialTierId
-      : "party_pack_root_beer_tier",
+      : (TIER_ORDER[0] ?? "small_root_beer_tier"),
   );
 
   const [hasOpenedCheckout, setHasOpenedCheckout] = useState(false);
@@ -436,13 +441,28 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                   : t("pay_modal_support_via", "Choose Payment Option")}
               </h4>
 
-              {/* Google Pay Button - updates dynamically */}
+              {/* 2026-12-26: Google Pay button gated behind env setup check.
+            If VITE_GOOGLE_PAY_* are still placeholders, the button is
+            disabled and shows a tooltip explaining why the real merchant
+            must set environment variables. */}
               <button
                 type="button"
                 onClick={handleGooglePay}
-                disabled={gpayLoading}
-                className="w-full py-3 sm:py-3.5 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-black hover:bg-zinc-800 text-white shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-zinc-700 disabled:opacity-50 cursor-pointer min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
+                disabled={gpayLoading || !isGooglePayConfigured()}
+                className={`w-full py-3 sm:py-3.5 px-4 rounded-xl font-semibold text-xs sm:text-sm shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2 border min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900 ${
+                  isGooglePayConfigured()
+                    ? "bg-black hover:bg-zinc-800 text-white border-zinc-700 disabled:opacity-50 cursor-pointer"
+                    : "bg-zinc-700 hover:bg-zinc-600 text-zinc-400 border-zinc-600 cursor-not-allowed"
+                }`}
                 aria-busy={gpayLoading}
+                title={
+                  !isGooglePayConfigured()
+                    ? t(
+                        "pay_gpay_not_configured",
+                        "Google Pay requires merchant configuration. Choose Buy Me a Coffee or PayPal below.",
+                      )
+                    : undefined
+                }
               >
                 <span className="font-bold tracking-tight text-sm" aria-hidden="true">
                   GPay

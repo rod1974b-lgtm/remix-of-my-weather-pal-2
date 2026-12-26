@@ -133,6 +133,8 @@ export function GallerySlotsTab({
                         slot: slotNumber,
                       })}
                       className="absolute inset-0 w-full h-full object-cover"
+                      loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         const target = e.currentTarget;
                         if (!target.src.includes("/backgrounds/vibrant/")) {

@@ -50,7 +50,7 @@
 // slotLayout.test.ts and monetization.test.ts all use.
 
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import i18nSingleton, { applyPersistedLanguage } from "@/lib/i18n";
 import { getCanonicalUrl } from "@/lib/constants";
@@ -65,7 +65,9 @@ import {
   type Place,
 } from "@/lib/weather";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { PaymentModal } from "@/components/PaymentModal";
+import ModalLoadingFallback from "@/components/ModalLoadingFallback";
+// 2026-12-26: lazy-load the payment modal out of the initial bundle.
+const PaymentModalLazy = lazy(() => import("@/components/PaymentModal"));
 import { GallerySurface } from "@/components/GallerySurface";
 import { readGalleryTab, setGalleryTab, type GalleryTab } from "@/lib/gallerySession";
 
@@ -294,7 +296,12 @@ function ArtGalleryPage() {
       </footer>
 
       {isPayModalOpen && (
-        <PaymentModal tierId="party_pack_root_beer_tier" onClose={() => setIsPayModalOpen(false)} />
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <PaymentModalLazy
+            tierId="party_pack_root_beer_tier"
+            onClose={() => setIsPayModalOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

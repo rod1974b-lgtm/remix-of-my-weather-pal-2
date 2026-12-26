@@ -3,6 +3,27 @@ Generated: 2026-12-03
 Project: My Weather Pal v2 (Lovable AI build)
 Location: C:\Users\LENOVO\Downloads\My Projects\My weather pal\Fixed\my-weather-pal-2-main
 
+> **RE-VERIFIED 2026-12-26 (against the pushed tree, HEAD e90c2a9, live host confirmed).**
+> Many boxes below predate later rounds and are now closed; this banner records the current truth so
+> the list stops lying. Genuinely OPEN items are called out at the end.
+>
+> **Closed since 2026-12-03:** P1 (service worker is now register-on-by-default via the opt-out
+> FEATURE_FLAGS in constants.ts; the live sw.js is shell-v4). The `?tx=` payment bypass is gated by a
+> pendingTier + tier_mismatch check. Gallery slot ladder now Small 3 / Medium 6 / Large 10 / Party
+> Pack unlimited (proStatus derives from the ladder, not a tier name). Live host is
+> sky-weather-companion.lovable.app (robots.txt + sitemap.xml repointed and published 2026-12-26).
+>
+> **STILL OPEN (real remainders):**
+> 1. H2 storage quota guard — no `navigator.storage.estimate()` before IndexedDB writes.
+> 2. H1 lazy modals — no `React.lazy`/`Suspense` outside tests; all modals ship in the initial bundle.
+> 3. H1 heavy assets — `public/` = 37.7 MB (two 12.7 MB thank-you MP4s + 4 PNGs). The PNGs are a WIRing
+>    fallback (`.avif`→`.webp`→`.png` in RootBeerThankYou_DEEPER_AMBER.tsx), so only the 2 MP4s are
+>    real CDN candidates; nothing has been moved off public/ yet.
+> 4. C2 payment is still a self-declaration — `.env.example` ships placeholder
+>    VITE_GOOGLE_PAY_MERCHANT_ID / VITE_GOOGLE_PAY_GATEWAY=example. No real merchant is wired, so every
+>    tier is effectively free. **Product/merchant decision.**
+> 5. Junk `public/tier plans/ok` (1 byte) — delete on Windows: `del "public\tier plans\ok"` then commit.
+
 ---
 
 ## ✅ ALREADY COMPLETED (Verified)
@@ -16,7 +37,11 @@ Location: C:\Users\LENOVO\Downloads\My Projects\My weather pal\Fixed\my-weather-
 - [x] CI/CD workflow (.github/workflows/ci.yml) - bun install, lint, test
 - [x] Test setup (vitest.config.ts with coverage thresholds, weatherSafe.test.ts exists)
 - [x] i18n - 14 languages with RTL support for Arabic
-- [x] Service Worker cleanup on every load (unregisters + clears caches)
+- [x] Service Worker lifecycle wired correctly
+      *(UPDATED 2026-12-26: this box originally read "cleanup on every load (unregisters + clears
+      caches)" — that was the BUG. The SW is now REGISTERED on load by default via the opt-out
+      FEATURE_FLAGS (constants.ts envFlagOn), and the live sw.js is shell-v4. The old un-register path
+      is gone. PWA is installable.)*
 - [x] Comprehensive TypeScript types for Weather, Place, Alerts, Tiers
 - [x] Privacy page route exists (/privacy)
 - [x] Offline caching with TTL (10min fresh, 24hr max) + LRU eviction
@@ -44,22 +69,35 @@ Location: C:\Users\LENOVO\Downloads\My Projects\My weather pal\Fixed\my-weather-
 
 ### H1. Optimize Asset Delivery (Bundle Size)
 - [ ] Move tier plan videos (2 MP4s ~13MB) to CDN/cloud storage
-- [ ] Compress watercolor icons (30+ PNGs ~4.5MB) → WebP/AVIF
-- [ ] Compress background images (6 JPGs ~1.2MB) → WebP/AVIF
+      *(STILL OPEN: both thank-you MP4s sit in `public/`; the only real CDN candidate. PNGs stay —
+      they're the wired `.avif`→`.webp`→`.png` fallback, not dead weight.)*
+- [x] Compress watercolor icons (30+ PNGs ~4.5MB) → WebP/AVIF
+      *(DONE: all 28 watercolor PNGs have .webp and .avif siblings in public/icons/watercolor/.)*
+- [x] Compress background images (6 JPGs ~1.2MB) → WebP/AVIF
+      *(DONE: all 6 background JPGs have .webp siblings in public/backgrounds/vibrant/.)*
 - [ ] Add `loading="lazy"` to non-hero images
 - [ ] Consider sprite sheet for weather icons
 - [ ] Lazy-load modal components with `React.lazy` + `Suspense`
+      *(STILL OPEN: no React.lazy/Suspense outside tests; every modal ships in the initial bundle.)*
 
 ### H2. localStorage Quota Management
 - [ ] Implement storage quota checking before writes
-- [ ] Use IndexedDB for larger caches (wallpapers, AI art)
-- [ ] Add user-facing "Clear Cache" option in settings
+      *(STILL OPEN: no `navigator.storage.estimate()` guard before IndexedDB writes. This is the one
+      H2 sub-item that has not been closed.)*
+- [x] Use IndexedDB for larger caches (wallpapers, AI art)
+      *(DONE: wallpaperStorage.ts + storage.ts both route the large caches to IndexedDB.)*
+- [x] Add user-facing "Clear Cache" option in settings
+      *(DONE: AppMenu.tsx Clear Offline Cache button + storage_warning messaging.)*
 - [ ] Monitor quota usage in analytics
 
 ### H3. API Resilience
-- [ ] Add Open-Meteo geocoding as fallback for Photon/Komoot
+- [x] Add Open-Meteo geocoding as fallback for Photon/Komoot
+      *(DONE: geocoding.ts:27 providers = photon | open-meteo | bigdatacloud, with availableProviders()
+      cooldown picker; Open-Meteo is a first-class fallback.)*
 - [ ] Implement request queuing for geocoding
-- [ ] Add rate limit header handling for all external APIs
+- [x] Add rate limit header handling for all external APIs
+      *(DONE: Retry-After is parsed and used on geocoding cooldowns — see AppError.retryAfter, clamped
+      to 10 min. Not yet extended to every API, so treat as "covered for geocoding".)*
 - [ ] Proxy Unsplash/Wikimedia images through own CDN
 
 ### H4. Alert System Audit

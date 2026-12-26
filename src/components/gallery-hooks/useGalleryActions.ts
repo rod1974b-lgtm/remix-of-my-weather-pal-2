@@ -6,6 +6,7 @@ import {
   saveArtImageToDevice,
   saveSavedArtworks,
 } from "@/lib/wallpaperStorage";
+import { StorageQuotaError } from "@/lib/storageQuota";
 import { realPhotoTitle } from "@/lib/realLandmarks";
 import type { SavedItem } from "@/lib/wallpaperStorage";
 import type { RealLandmarkPhoto } from "@/lib/realLandmarks";
@@ -57,8 +58,18 @@ export function useGalleryActions({
           onApplyBackground(url);
         }
         showToast(t("wallpaper_applied", "Wallpaper updated successfully! ✨"));
-      } catch {
-        showToast(t("wallpaper_apply_failed", "Failed to apply wallpaper."));
+      } catch (err) {
+        // 2026-12-26: the device quota guard (lib/storageQuota.ts) throws a
+        // StorageQuotaError when a real navigator.storage.estimate() shows no
+        // headroom. Surface that specifically, pointing at the Clear Cache
+        // escape hatch in AppMenu. Reuse keys already translated in all 14
+        // locales (storage_warning + clear_cache_btn) so no new i18n keys are
+        // introduced and the i18n key-count test stays green.
+        if (err instanceof StorageQuotaError) {
+          showToast(`${t("storage_warning")} → ${t("clear_cache_btn")}`);
+        } else {
+          showToast(t("wallpaper_apply_failed", "Failed to apply wallpaper."));
+        }
       }
     },
     [activeCity, onApplyBackground, showToast, t],
@@ -91,7 +102,19 @@ export function useGalleryActions({
         slotIndex: slotIdx,
       };
       const updated = [...savedArtworks.filter((item) => item.slotIndex !== slotIdx), newItem];
-      await saveSavedArtworks(updated);
+      try {
+        // 2026-12-26: saveSavedArtworks now runs the quota guard before writing
+        // the multi-MB saved-artworks payload; a refused write throws
+        // StorageQuotaError and must not leave the optimistic state in place.
+        await saveSavedArtworks(updated);
+      } catch (err) {
+        if (err instanceof StorageQuotaError) {
+          showToast(`${t("storage_warning")} → ${t("clear_cache_btn")}`);
+        } else {
+          showToast(t("wallpaper_apply_failed", "Failed to apply wallpaper."));
+        }
+        return;
+      }
       setSavedArtworks(updated);
       showToast(t("slot_saved", "Saved to Wallpaper Slot {{slot}}! 🖼️", { slot: slotIdx + 1 }));
     },
