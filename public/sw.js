@@ -241,7 +241,15 @@ function staleWhileRevalidate(request, cache, maxAgeMs, maxEntries, protectedUrl
       refresh.catch(() => null);
       return cached;
     }
-    return refresh.then((fresh) => fresh || cached);
+    return refresh.then((fresh) => {
+      if (fresh) return fresh;
+      if (cached) return cached;
+      // Fallback for API/data: 503 Service Unavailable
+      return new Response(JSON.stringify({ error: "offline" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
   });
 }
 
@@ -266,7 +274,11 @@ function cacheFirst(request, cache, maxEntries, protectedUrls) {
         }
         return response;
       })
-      .catch(() => cached);
+      .catch(() => {
+        if (cached) return cached;
+        // Fallback for images/assets: empty 404 response
+        return new Response(null, { status: 404 });
+      });
   });
 }
 
@@ -407,7 +419,12 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cache.match(request)),
+        .catch(() =>
+          cache.match(request).then((cached) => {
+            if (cached) return cached;
+            return new Response("Offline", { status: 503, statusText: "Offline" });
+          }),
+        ),
     ),
   );
 });

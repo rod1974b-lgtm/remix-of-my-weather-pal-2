@@ -390,13 +390,13 @@ export function ForecastDetailModal({
                 return (
                   <>
                     <span className="font-semibold text-foreground">{t("dnd_day", "Day")}</span>{" "}
-                    {dayCond}
+                    {dayCond}{" "}
                     {t("dnd_up_to", "up to {{temp}}°", { temp: maxT })}
                     {" · "}
                     <span className="font-semibold text-foreground">
                       {t("dnd_night", "Night")}
                     </span>{" "}
-                    {nightCond}
+                    {nightCond}{" "}
                     {t("dnd_down_to", "down to {{temp}}°", { temp: minT })}
                     {rain !== null && (
                       <>

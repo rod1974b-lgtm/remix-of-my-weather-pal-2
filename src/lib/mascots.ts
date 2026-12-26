@@ -23,7 +23,7 @@ export const MASCOTS: Mascot[] = [
     emoji: "🐻",
     species: "Brown Bear",
     personality: "Warm, cozy, and reassuring",
-    quote: "A mug of frosted root beer makes any weather feel like home!",
+    quote: "A frosted mug of root beer makes any weather feel like home!",
     defaultTier: "free",
     avatarBg: "from-amber-600 to-amber-800",
     specialty: "Cozy cold weather & comforting rain chats",
