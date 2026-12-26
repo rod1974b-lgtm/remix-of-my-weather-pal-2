@@ -47,8 +47,7 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
             <span>{t("pressure_low_label", "Low Pressure (< 1008 hPa)")}</span>
           </div>
           <p className="text-muted-foreground leading-relaxed text-[11px]">
-            {t("pressure_low_desc", "Rising air cools and condenses moisture into thick clouds,
-            precipitation, gusty winds, and stormy frontal systems.")}
+            {t("pressure_low_desc", "Rising air cools and condenses moisture into thick clouds, precipitation, gusty winds, and stormy frontal systems.")}
           </p>
         </div>
 
@@ -58,8 +57,7 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
             <span>{t("pressure_mean_label", "Standard Mean (1013.25 hPa)")}</span>
           </div>
           <p className="text-muted-foreground leading-relaxed text-[11px]">
-            {t("pressure_mean_desc", "Standard atmospheric sea-level datum. Stable transitions with
-            balanced airflow and moderate seasonal conditions.")}
+            {t("pressure_mean_desc", "Standard atmospheric sea-level datum. Stable transitions with balanced airflow and moderate seasonal conditions.")}
           </p>
         </div>
 
@@ -69,8 +67,7 @@ export function GuidePressureSection({ topic, i18nLanguage }: GuidePressureSecti
             <span>{t("pressure_high_label", "High Pressure (> 1020 hPa)")}</span>
           </div>
           <p className="text-muted-foreground leading-relaxed text-[11px]">
-            {t("pressure_high_desc", "Descending air creates atmospheric compression, preventing
-            cloud formation and maintaining dry, sunny, and tranquil weather.")}
+            {t("pressure_high_desc", "Descending air creates atmospheric compression, preventing cloud formation and maintaining dry, sunny, and tranquil weather.")}
           </p>
         </div>
       </div>
