@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { FocusTrap } from "./FocusTrap";
 import { WeatherIcon } from "@/lib/weatherIcons";
 import { type Weather, type WeatherUnit, describe } from "@/lib/weather";
-import { computeOutfitRecommendation } from "@/lib/outfitData";
 
 export interface HourlyDetailItem {
   time: string;
@@ -390,14 +389,12 @@ export function ForecastDetailModal({
                 return (
                   <>
                     <span className="font-semibold text-foreground">{t("dnd_day", "Day")}</span>{" "}
-                    {dayCond}{" "}
-                    {t("dnd_up_to", "up to {{temp}}°", { temp: maxT })}
+                    {dayCond} {t("dnd_up_to", "up to {{temp}}°", { temp: maxT })}
                     {" · "}
                     <span className="font-semibold text-foreground">
                       {t("dnd_night", "Night")}
                     </span>{" "}
-                    {nightCond}{" "}
-                    {t("dnd_down_to", "down to {{temp}}°", { temp: minT })}
+                    {nightCond} {t("dnd_down_to", "down to {{temp}}°", { temp: minT })}
                     {rain !== null && (
                       <>
                         {" · "}
@@ -414,101 +411,6 @@ export function ForecastDetailModal({
               })()}
             </p>
           )}
-
-          {/* Per-period summaries (daily mode, 2026-12-23). Matches the user's
-              AccuWeather sample: prose paragraph per period with condition,
-              temperature, rain, and what-to-wear recommendations. */}
-          {!isHourly &&
-            currentDaily &&
-            currentDaily.periods &&
-            Object.keys(currentDaily.periods).length > 0 && (
-              <div className="rounded-2xl border border-border/50 bg-muted/30 p-3 sm:p-4 space-y-2.5">
-                <div className="pb-2 border-b border-border/50">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t("daily_summary", "Daily Summary & What to Wear")}
-                  </span>
-                </div>
-                <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-                  {(
-                    Object.keys(currentDaily.periods) as Array<
-                      "morning" | "afternoon" | "evening" | "night"
-                    >
-                  )
-                    .filter((k) => currentDaily.periods?.[k])
-                    .map((periodKey) => {
-                      const p = currentDaily.periods![periodKey]!;
-                      const pCode = p.code ?? currentDaily.code;
-                      // Temperature range for display. Fall back to the day's
-                      // overall figure when a period carried no temperatures.
-                      const fallbackTemp =
-                        periodKey === "morning" || periodKey === "afternoon"
-                          ? currentDaily.max
-                          : currentDaily.min;
-                      const tLow = p.tempLow ?? fallbackTemp;
-                      const tHigh = p.tempHigh ?? tLow;
-                      const tempRange =
-                        tLow === tHigh
-                          ? `${Math.round(tLow)}`
-                          : `${Math.round(tLow)}…${Math.round(tHigh)}`;
-                      // Outfit recommendation keys on a representative °C value:
-                      // the midpoint of the range (the "typical" period temp),
-                      // converted when the app is in imperial units.
-                      const pMidActive = (tLow + tHigh) / 2;
-                      const pMidC = unit === "imperial" ? ((pMidActive - 32) * 5) / 9 : pMidActive;
-                      const pCond = getConditionLabel
-                        ? getConditionLabel(pCode)
-                        : describe(pCode, t).label;
-                      const pLabelKey =
-                        periodKey === "morning"
-                          ? "dnd_period_morning"
-                          : periodKey === "afternoon"
-                            ? "dnd_period_afternoon"
-                            : periodKey === "evening"
-                              ? "dnd_period_evening"
-                              : "dnd_period_night";
-                      const pLabelFallback =
-                        periodKey === "morning"
-                          ? "Morning"
-                          : periodKey === "afternoon"
-                            ? "Afternoon"
-                            : periodKey === "evening"
-                              ? "Evening"
-                              : "Night";
-                      const hasRain = p.rain > 0;
-                      const outfit = computeOutfitRecommendation(pCode, hasRain, pMidC, 0);
-                      const chipsText = outfit.rows.casual.chips
-                        .map((c) => t(c.labelKey, c.fallback))
-                        .join(", ");
-                      return (
-                        <div
-                          key={periodKey}
-                          className="border-b border-border/20 pb-2 last:border-b-0 last:pb-0"
-                        >
-                          <p>
-                            <span className="font-semibold text-foreground capitalize">
-                              {t(pLabelKey, pLabelFallback)}
-                            </span>
-                            {": "}
-                            {pCond}, {tempRange}
-                            {tempUnit}
-                            {hasRain && ` · 💧 ${fmtRainAmt(p.rain)}${rainUnit}`}
-                            {outfit.rows.casual.summaryKey &&
-                              ` — ${t(outfit.rows.casual.summaryKey, outfit.rows.casual.summaryFallback)}`}
-                          </p>
-                          {chipsText && (
-                            <p className="text-[11px] text-muted-foreground/80 mt-0.5">
-                              <span className="font-medium text-foreground">
-                                {t("dnd_wear", "What to wear")}:
-                              </span>{" "}
-                              {chipsText}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
 
           {/* Detailed Metrics Grid */}
           <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-xs sm:text-sm">

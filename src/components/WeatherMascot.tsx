@@ -95,13 +95,11 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
   return (
     <div
       className={`inline-flex items-center ${
-        // 2026-12-21: on phones the badge sits BOTTOM-right, where nothing else
-        // is pinned. Top-right collided with the sticky header (z-30, ~56px) and
-        // with the settings panel (AppMenu opens from the header corner and, at
-        // w-80, spans the whole mascot x-range on a 360px screen; the 210px
-        // bubble overlapped the panel's rows too). Desktop (sm:) keeps the
-        // original top-right anchor, where no element competes for that corner.
-        stationary ? "fixed bottom-4 right-4 sm:top-18 sm:right-6 sm:bottom-auto z-40" : "relative"
+        // 2026-12-28: pinned TOP-right on all sizes (user request), clear of the
+        // sticky header (top-20 = 80px on phones, header ends ~64px). The
+        // settings gear moved to the BOTTOM-right, so the two no longer share
+        // a corner.
+        stationary ? "fixed top-20 right-3 sm:top-16 sm:right-6 z-40" : "relative"
       } ${className}`}
     >
       {/* Interactive Mascot Avatar Badge */}
@@ -131,15 +129,16 @@ export const WeatherMascot: React.FC<WeatherMascotProps> = ({
         </button>
       </div>
 
-      {/* Speech Bubble: above the avatar on phones (badge at bottom-right),
-          below the avatar on desktop (badge at top-right). */}
+      {/* Speech Bubble: below the avatar on all sizes (badge is pinned
+          top-right as of 2026-12-28, so a bubble above it would clip
+          under/over the sticky header). Tail points up at the badge. */}
       {speechBubble && (
         <div
-          className="absolute sm:top-full sm:mt-2.5 bottom-full mb-2.5 right-0 z-50 min-w-[180px] max-w-[calc(100vw-4rem)] sm:max-w-[310px] rounded-2xl border border-border/80 bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 cursor-pointer"
+          className="absolute top-full mt-2.5 right-0 z-50 min-w-[180px] max-w-[calc(100vw-4rem)] sm:max-w-[310px] rounded-2xl border border-border/80 bg-card/95 px-3 py-2 text-xs font-semibold text-foreground shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 cursor-pointer"
           onClick={() => setSpeechBubble(null)}
         >
-          {/* Triangular Bubble Tail: DOWN on phones, UP on desktop. */}
-          <div className="absolute sm:-top-1.5 bottom-full sm:bottom-auto mb-2.5 right-5 w-3 h-3 rotate-45 bg-card/95 border-l border-t border-border/80" />
+          {/* Triangular Bubble Tail: UP on all sizes, pointing at the badge. */}
+          <div className="absolute -top-1.5 right-5 w-3 h-3 rotate-45 bg-card/95 border-l border-t border-border/80" />
 
           <div className="relative z-10 flex items-start justify-between gap-1.5">
             <p className="leading-snug">{speechBubble}</p>

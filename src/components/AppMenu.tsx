@@ -42,6 +42,13 @@ interface AppMenuProps {
   unit: WeatherUnit;
   onUnitChange?: (unit: WeatherUnit) => void;
   onToggleUnit?: () => void;
+  /**
+   * Which way the settings panel opens from the gear. Default "down"
+   * (panel below the trigger, the classic header-corner behaviour). Pass
+   * "up" when the gear is pinned to the BOTTOM of the viewport (2026-12-28
+   * layout), so the panel grows up into view instead of off the screen.
+   */
+  panelDirection?: "down" | "up";
 }
 
 // Key names moved to lib/skyTheme.ts: routes/index.tsx reads the same keys and
@@ -69,7 +76,17 @@ function resolveTierIdFromEventDetail(detail: unknown): string | null {
   return null;
 }
 
-export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
+export function AppMenu({
+  unit,
+  onUnitChange,
+  onToggleUnit,
+  panelDirection = "down",
+}: AppMenuProps) {
+  // panelDirection="up" pins the panel to the TOP of the trigger (for a
+  // bottom-pinned gear) so it grows into view; "down" is the classic
+  // header-corner behaviour (panel below the trigger).
+  const panelPos =
+    panelDirection === "up" ? "absolute right-0 bottom-12" : "absolute right-0 top-12";
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [showTiers, setShowTiers] = useState(false);
@@ -351,7 +368,9 @@ export function AppMenu({ unit, onUnitChange, onToggleUnit }: AppMenuProps) {
         </button>
 
         {open && (
-          <div className="absolute right-0 top-12 w-80 max-w-[calc(100vw-3rem)] sm:max-w-[20rem] max-h-[85vh] overflow-y-auto rounded-2xl bg-card/95 backdrop-blur-xl border border-border p-4 shadow-2xl space-y-4 text-card-foreground animate-in fade-in zoom-in-95 duration-150">
+          <div
+            className={`${panelPos} w-80 max-w-[calc(100vw-3rem)] sm:max-w-[20rem] max-h-[85vh] overflow-y-auto rounded-2xl bg-card/95 backdrop-blur-xl border border-border p-4 shadow-2xl space-y-4 text-card-foreground animate-in fade-in zoom-in-95 duration-150`}
+          >
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <span className="font-bold text-sm tracking-wide">

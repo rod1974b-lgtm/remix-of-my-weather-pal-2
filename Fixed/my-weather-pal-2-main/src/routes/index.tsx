@@ -612,21 +612,18 @@ function WeatherHomePage() {
         </div>
       </header>
 
-      {/* Stationary Settings button (2026-12-23).
-          Moved OUT of the sticky header row and pinned to the upper-right
-          corner just below the header, as requested ("below the weather pal,
-          in the upper right, stationary"). Two reasons this is a fixed layer
-          and not a header child:
-            (a) At 360px the header row's min-content was ~374px, so the gear
-                — the only route to Units / Sky / Card Appearance / Text Size /
-                Companion / Cache — was clipped off the right edge entirely.
-            (b) A fixed button stays reachable while the long page scrolls,
-                which is what "stationary" asks for. */}
-      <div className="fixed top-[4.5rem] right-3 sm:top-40 sm:right-6 z-40">
+      {/* Stationary Settings button (2026-12-23; moved bottom-right 2026-12-28).
+          Pinned to the BOTTOM-right corner so it stays clearly separated from
+          the mascot, which is pinned TOP-right. panelDirection="up" opens the
+          settings panel UPWARD from the gear (it would otherwise run off the
+          bottom of the screen). The page's main content keeps 96px of right-side
+          clearance (pb-24 pr-5) so the gear never covers the forecast cards. */}
+      <div className="fixed bottom-4 right-4 z-40">
         <AppMenu
           unit={unit}
           onUnitChange={handleUnitChange}
           onToggleUnit={() => handleUnitChange(unit === "metric" ? "imperial" : "metric")}
+          panelDirection="up"
         />
       </div>
 
