@@ -23,6 +23,7 @@ import type { Place, WeatherUnit } from "@/lib/weather";
 import { WeatherIcon } from "@/lib/weatherIcons";
 import type { CardTheme } from "@/lib/cardUtils";
 import { cn } from "@/lib/utils";
+import { isHazyCondition } from "@/lib/weatherIconHelpers";
 
 interface CurrentConditionsCardProps {
   place: Place;
@@ -33,6 +34,10 @@ interface CurrentConditionsCardProps {
       humidity: number;
       wind: number;
       code: number;
+      /** Visibility in km; null = missing data (same shape as Weather.current.vis). */
+      vis?: number | null;
+      /** Current US AQI (absent when the API had none). */
+      aqi?: number | undefined;
     };
     unit: WeatherUnit;
   };
@@ -118,7 +123,14 @@ export function CurrentConditionsCard({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <WeatherIcon code={current.code} className="w-12 h-12" />
+          {/* The haze flag is the SAME rule that describe() uses for the "Hazy"
+              label shown on this very card, so icon and word can't drift apart:
+              clear/partly-cloudy codes under poor visibility or AQI. */}
+          <WeatherIcon
+            code={current.code}
+            isHaze={isHazyCondition(current.code, current.vis, current.aqi)}
+            className="w-12 h-12"
+          />
           <div className="text-right">
             <div className={cn("text-3xl font-extrabold tracking-tight", theme.text)}>
               {Math.round(current.temp)}°{tempUnit}

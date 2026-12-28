@@ -16,6 +16,38 @@ export interface WeatherIconProps {
   isDay?: number | boolean | undefined;
   className?: string;
   size?: number;
+  /**
+   * Renders the haze artwork instead of the plain WMO-code mapping.
+   * Callers that know visibility/AQI (current-conditions surfaces) should
+   * derive this from isHazyCondition() so the icon matches the "Hazy" label
+   * that describe() prints for the same condition.
+   */
+  isHaze?: boolean;
+}
+
+/**
+ * The app's ONE haze rule (2026-12-28). Clear / mainly-clear / partly-cloudy
+ * (WMO 0, 1, 2) with EITHER visibility under 5 km OR US AQI above 100.
+ * describe() in weather.ts labels that state "Hazy"; the icon layers must use
+ * exactly the same test or the card can read "Hazy" under a smiling sun.
+ * Overcast (3) and worse never qualify — the clouds are the dominant feature.
+ */
+export function isHazyCondition(
+  code: number,
+  visibilityKm?: number | null,
+  aqi?: number | null,
+): boolean {
+  return (
+    (code === 0 || code === 1 || code === 2) &&
+    ((typeof visibilityKm === "number" && visibilityKm < 5) ||
+      (typeof aqi === "number" && aqi > 100))
+  );
+}
+
+/** Haze artwork: a dedicated day file; night falls back to the mist icon
+ *  (no separate night-haze asset exists in /public/icons/watercolor/). */
+function hazeIconFile(day: boolean): string {
+  return day ? "50d_haze_pure.png" : "50d_mist.png";
 }
 
 /**
@@ -91,8 +123,17 @@ export const WMO_TO_ICON_FILE: Record<number, { day: string; night: string }> = 
 
 export const DEFAULT_FALLBACK_ICON = "04d_overcast.png";
 
-export function getWmoIconPath(wmoCode: number, isDay: number | boolean = 1): string {
+export function getWmoIconPath(
+  wmoCode: number,
+  isDay: number | boolean = 1,
+  isHaze: boolean = false,
+): string {
   const day = typeof isDay === "boolean" ? isDay : isDay === 1;
+  // Haze overrides the plain WMO mapping: codes 0/1/2 would otherwise paint a
+  // clear-sky sun while the label beside it reads "Hazy".
+  if (isHaze) {
+    return resolveAssetUrl(`/icons/watercolor/${hazeIconFile(day)}`);
+  }
   const match = WMO_TO_ICON_FILE[wmoCode] || {
     day: "04d_overcast.png",
     night: "03d_scattered.png",
@@ -102,8 +143,15 @@ export function getWmoIconPath(wmoCode: number, isDay: number | boolean = 1): st
   return resolveAssetUrl(`/icons/watercolor/${fileName}`);
 }
 
-export function getWmoIconSources(wmoCode: number, isDay: number | boolean = 1) {
+export function getWmoIconSources(
+  wmoCode: number,
+  isDay: number | boolean = 1,
+  isHaze: boolean = false,
+) {
   const day = typeof isDay === "boolean" ? isDay : isDay === 1;
+  if (isHaze) {
+    return getPictureSources(`/icons/watercolor/${hazeIconFile(day)}`);
+  }
   const match = WMO_TO_ICON_FILE[wmoCode] || {
     day: "04d_overcast.png",
     night: "03d_scattered.png",

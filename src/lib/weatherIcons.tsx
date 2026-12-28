@@ -29,9 +29,11 @@ export const WeatherIcon: React.FC<WeatherIconProps> = ({
   isDay = 1,
   className = "w-8 h-8",
   size,
+  isHaze = false,
 }) => {
-  const iconPath = getWmoIconPath(code, isDay);
-  const pictureSources = getWmoIconSources(code, isDay);
+  const iconPath = getWmoIconPath(code, isDay, isHaze);
+  const pictureSources = getWmoIconSources(code, isDay, isHaze);
+  const label = isHaze ? "Hazy" : `Weather condition WMO ${code}`;
   const fallbackPath = resolveAssetUrl(`/icons/watercolor/${DEFAULT_FALLBACK_ICON}`);
   const sizeStyle = size ? { width: `${size}px`, height: `${size}px` } : undefined;
   const [imageError, setImageError] = useState(false);
@@ -44,16 +46,17 @@ export const WeatherIcon: React.FC<WeatherIconProps> = ({
   if (imageError) {
     if (fallbackError) {
       // Even the fallback is gone — show the condition's emoji rather than an
-      // empty broken-image rectangle.
+      // empty broken-image rectangle. Haze falls back to 🌫️ (describe()'s
+      // own glyph) instead of the clear-sky sun this code would normally print.
       return (
         <span
           role="img"
-          aria-label={`Weather condition WMO ${code}`}
+          aria-label={label}
           className={`inline-flex items-center justify-center pointer-events-none select-none ${className}`}
           style={sizeStyle ? { ...sizeStyle, display: "inline-flex" } : undefined}
         >
           <span style={size ? { fontSize: `${Math.max(12, size * 0.6)}px` } : undefined}>
-            {getWmoFallbackGlyph(code, isDay)}
+            {isHaze ? "🌫️" : getWmoFallbackGlyph(code, isDay)}
           </span>
         </span>
       );
@@ -61,7 +64,7 @@ export const WeatherIcon: React.FC<WeatherIconProps> = ({
     return (
       <img
         src={fallbackPath}
-        alt={`Weather condition WMO ${code}`}
+        alt={label}
         className={`inline-block object-contain pointer-events-none select-none ${className}`}
         style={sizeStyle}
         loading="lazy"
@@ -77,7 +80,7 @@ export const WeatherIcon: React.FC<WeatherIconProps> = ({
       ))}
       <img
         src={iconPath}
-        alt={`Weather condition WMO ${code}`}
+        alt={label}
         className={`inline-block object-contain pointer-events-none select-none ${className}`}
         style={sizeStyle}
         loading="lazy"

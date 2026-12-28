@@ -184,6 +184,11 @@ export function WeatherView({
             humidity: weather.current.humidity ?? 0,
             wind: weather.current.wind,
             code: weather.current.code,
+            // Haze inputs: the same visibility/AQI the "Hazy" label below is
+            // computed from (conditionLabel in useWeatherView), so the icon
+            // and the word always agree.
+            vis: weather.current.vis,
+            aqi: weather.current.aqi,
           },
           unit,
         }}
@@ -370,3 +375,4 @@ export function WeatherView({
 }
 
 export default WeatherView;
+// Trigger rebuild
