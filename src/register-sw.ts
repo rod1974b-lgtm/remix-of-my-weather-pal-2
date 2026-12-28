@@ -15,10 +15,36 @@ import { FEATURE_FLAGS } from "@/lib/constants";
  *    re-activating cannot trap the user in a refresh loop;
  *  - only when this page was already controlled (an update), never on the first
  *    install in a fresh tab — reloading a page the user just opened would look
- *    like a crash.
+ *    like a crash;
+ *  - never while the page is still loading (readyStateUntilLoaded below). This is
+ *    the one that was missing, and it is why a console full of
+ *    "Failed to load resource: 503 (Offline)" could appear on a healthy host.
+ *    public/sw.js calls skipWaiting() + clients.claim(), so the new worker takes
+ *    over mid-load; this handler then reloaded the page *during* that load, which
+ *    aborts every chunk request still in flight. sw.js's offline fallback answers
+ *    an aborted fetch that is also not yet cached, so each aborted chunk printed a
+ *    503 minted by the worker — and the names appeared twice because the retry hit
+ *    the same branch. Deferring the reload until the document is complete lets the
+ *    chunks finish loading first, and they are in cache by the time the reload runs.
  */
 let reloadLoopGuard = false;
 let controllerWasAlreadyActive = false;
+
+/**
+ * Run `fn` once the document has finished loading — immediately if it already has.
+ * Kept as a named function so the behaviour is testable and the intent survives.
+ */
+function readyStateUntilLoaded(fn: () => void): void {
+  if (typeof document === "undefined") {
+    fn();
+    return;
+  }
+  if (document.readyState === "complete") {
+    fn();
+    return;
+  }
+  window.addEventListener("load", fn, { once: true });
+}
 
 function watchForControllerChange() {
   if (reloadLoopGuard) return;
@@ -26,8 +52,10 @@ function watchForControllerChange() {
     if (reloadLoopGuard) return;
     if (!controllerWasAlreadyActive) return;
     reloadLoopGuard = true;
-    console.log("SW updated — reloading once so the page matches the new worker.");
-    window.location.reload();
+    readyStateUntilLoaded(() => {
+      console.log("SW updated — reloading once so the page matches the new worker.");
+      window.location.reload();
+    });
   });
 }
 

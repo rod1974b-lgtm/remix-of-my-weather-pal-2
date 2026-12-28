@@ -47,6 +47,14 @@ let SHELL = CACHE_NAME("SHELL_CACHE");
 let IMAGES = CACHE_NAME("IMAGE_CACHE");
 let APIC = CACHE_NAME("API_CACHE");
 let STATIC = CACHE_NAME("STATIC_CACHE");
+// Absent in the pre-fix worker on purpose: checks 12-16 read this to tell the two
+// generations apart, so it must not be defaulted to one of the four above.
+let ASSETS = CACHE_NAME("ASSET_CACHE");
+// Read the ceiling out of sw.js too, so changing MAX_ASSET_ENTRIES in the worker cannot
+// silently make check 15 assert against a number the worker never enforces.
+const ASSET_CEILING = Number(
+  (new RegExp(`const MAX_ASSET_ENTRIES\\s*=\\s*(\\d+)`).exec(code)?.[1]) ?? 0,
+);
 
 /* Negative-control mode.
  * The pre-fix worker declared ONE cache (const CACHE_NAME = 'weather-pal-v1'), so
@@ -86,6 +94,7 @@ function makeCtx({
   networkOk = true,
   precacheFails = new Set(),
   origin = "https://myweatherpal.app",
+  bodies = {},
 } = {}) {
   const listeners = {}; // per-sandbox: a later load() must not stack onto an earlier one
   const store = new Map(); // cacheName -> Map<url, Response>
@@ -104,7 +113,14 @@ function makeCtx({
         add: async (url) => {
           const full = new URL(url, origin).href;
           if (precacheFails.has(url)) throw new Error(`precache refused: ${url}`);
-          m.set(full, new Response("cached:" + url, { status: 200 }));
+          const custom = bodies[full] ?? bodies[url];
+          m.set(
+            full,
+            new Response(custom ?? "cached:" + url, {
+              status: 200,
+              headers: custom ? { "content-type": "text/html" } : {},
+            }),
+          );
         },
         // browsers also expose addAll() — the pre-fix sw.js used it. The shim
         // must support it so the negative control can actually run the old code
@@ -116,7 +132,16 @@ function makeCtx({
         put: async (req, res) => {
           m.set(k(req), res);
         },
-        match: async (req) => m.get(k(req)),
+        /* Fidelity requirement: Cache.match() returns a COPY of the cached response with
+         * its own body stream, so callers may read it independently — twice, or once per
+         * caller. Handing back the stored object made a second match().text() throw
+         * "Body is unusable: Body has already been read", which crashed the suite against
+         * correct code (install reads the shell's HTML, the offline navigation fallback
+         * then reads the same entry). clone() models the browser behaviour. */
+        match: async (req) => {
+          const found = m.get(k(req));
+          return found ? found.clone() : undefined;
+        },
         delete: async (req) => m.delete(k(req)),
         keys: async () => [...m.keys()].map((u) => swFetch(u)),
         _size: () => m.size,
@@ -134,7 +159,7 @@ function makeCtx({
       // Browsers resolve a string key against the SW scope; do the same.
       const key = typeof req === "string" ? new URL(req, origin).href : req.url;
       for (const m of store.values()) {
-        if (m.has(key)) return m.get(key);
+        if (m.has(key)) return m.get(key).clone();
       }
       return undefined;
     },
@@ -588,6 +613,220 @@ function makeEvent(init = {}) {
   } else {
     check(false, "capping the shell deleted '/' — protected entries must be skipped by trimCache");
   }
+}
+
+// ---- 12. build chunks must be cache-first (the 2026-12-28 "503 (Offline)" storm) ----
+// Content-hashed /assets/*.js chunks used to fall through to the network-first default
+// branch, which capped them at 80 UNPROTECTED entries while the shell that references them
+// sits in a PROTECTED cache. So the chunks could be evicted and the shell survive: an
+// offline load of that shell then asked for chunks nothing had cached and got sw.js's
+// canned `new Response("Offline", { status: 503 })` for every one of them. Point this
+// harness at verification/pwa/negative-control/sw-assets-network-first.js (the pre-fix
+// worker) to watch exactly that fail here.
+{
+  const env = await load(makeCtx());
+  await fire(env, "install", makeEvent());
+  const chunk = "https://myweatherpal.app/assets/index-D_Vy-F_X.js";
+
+  const first = makeEvent({ request: swFetch(chunk) });
+  await fire(env, "fetch", first);
+  const firstBody = await (await first._respond).text();
+  check(firstBody.startsWith("network:"), "uncached build chunk is fetched once");
+  await new Promise((r) => setTimeout(r, 20));
+
+  // Second load: a hash-named URL can never change, so the cached copy must be served
+  // with NO network round-trip. The pre-fix worker is network-first and refetches.
+  const before = env.calls.fetch.length;
+  const second = makeEvent({ request: swFetch(chunk) });
+  await fire(env, "fetch", second);
+  const secondBody = second._respond ? await (await second._respond).text() : null;
+  check(
+    env.calls.fetch.length === before,
+    `cached build chunk is served without touching the network (extra fetches: ${env.calls.fetch.length - before}) — a hash-named URL is immutable`,
+  );
+  check(
+    secondBody != null && secondBody.startsWith("network:"),
+    `cached chunk still returns its bytes (got ${JSON.stringify(secondBody === null ? null : secondBody.slice(0, 40))})`,
+  );
+
+  // Matching-rule guard: an /assets/ URL with no content hash in the FILENAME is not
+  // immutable and must stay network-first, so a same-origin /assets/ alias that happens
+  // to exist can never be served stale forever. (A .jpg here would be routed to the
+  // image cache instead, so the fixture uses an unhashed .js name.)
+  const unhashed = "https://myweatherpal.app/assets/latest.js";
+  const beforeUnhashed = env.calls.fetch.length;
+  await fire(env, "fetch", makeEvent({ request: swFetch(unhashed) }));
+  await fire(env, "fetch", makeEvent({ request: swFetch(unhashed) }));
+  check(
+    env.calls.fetch.length > beforeUnhashed,
+    `unhashed /assets/ path is left network-first, not treated as immutable (fetches went ${beforeUnhashed} -> ${env.calls.fetch.length})`,
+  );
+}
+
+// ---- 13. THE eviction race: other URLs must not starve the shell's chunks ------------
+// Reproduces the reported storm. Load a shell's chunks online, let a burst of other
+// same-origin URLs run the network-first cache past its ceiling, then reload offline.
+// Pre-fix the chunks share that cache and are its OLDEST entries, so trimCache() deletes
+// them first and the offline reload answers 503 for all of them.
+{
+  const env = await load(makeCtx());
+  await fire(env, "install", makeEvent());
+  const chunks = Array.from(
+    { length: 6 },
+    (_, i) => `https://myweatherpal.app/assets/i18n-DE6CEwO${i}.js`,
+  );
+  for (const url of chunks) {
+    await fire(env, "fetch", makeEvent({ request: swFetch(url) }));
+  }
+  await new Promise((r) => setTimeout(r, 60));
+
+  // 100 distinct non-chunk, non-image, non-API same-origin URLs -> default branch,
+  // whose ceiling is 80. This is the pressure that evicted the chunks pre-fix.
+  for (let i = 0; i < 100; i++) {
+    await fire(
+      env,
+      "fetch",
+      makeEvent({ request: swFetch(`https://myweatherpal.app/t/look?n=${i}`) }),
+    );
+  }
+  await new Promise((r) => setTimeout(r, 200));
+
+  env.netState.ok = false;
+  const results = [];
+  for (const url of chunks) {
+    const ev = makeEvent({ request: swFetch(url) });
+    await fire(env, "fetch", ev);
+    const res = ev._respond ? await ev._respond : null;
+    const body = res === null ? null : await res.text();
+    results.push({ status: res ? res.status : "none", body });
+  }
+  const failed = results.filter((r) => r.body === null || !r.body.startsWith("network:"));
+  check(
+    failed.length === 0,
+    `offline reload of a cached shell can still load its chunks (${chunks.length - failed.length}/${chunks.length} served) — pre-fix these were evicted and answered 503 (Offline)`,
+  );
+  check(
+    !results.some((r) => r.status === 503),
+    `no build chunk answered 503 on the offline reload (statuses seen: ${[...new Set(results.map((r) => String(r.status)))].join(", ")})`,
+  );
+}
+
+// ---- 14. the superseded static-cache generation is dropped on activate ---------------
+// STATIC_CACHE went v3 -> v4 with this routing change because v3 holds chunk entries the
+// old network-first branch wrote there. activate() must clear it or those entries sit on
+// a phone's quota forever with nothing left to read them.
+{
+  const env = makeCtx();
+  await env.caches.open("weather-pal-static-v3");
+  for (const c of [SHELL, IMAGES, APIC, STATIC, ASSETS].filter(Boolean)) {
+    await env.caches.open(c);
+  }
+  await load(env);
+  const ev = makeEvent();
+  await fire(env, "activate", ev);
+  if (ev._wait) await ev._wait;
+  const names = await env.caches.keys();
+  check(
+    !names.includes("weather-pal-static-v3"),
+    `activate deleted the superseded weather-pal-static-v3 (remaining: ${names.join(", ")})`,
+  );
+  check(
+    Boolean(ASSETS) && names.includes(ASSETS),
+    `activate kept the asset cache (${ASSETS ?? "(no ASSET_CACHE declared in sw.js)"}) (remaining: ${names.join(", ")})`,
+  );
+}
+
+// ---- 15. install precaches the chunks the shell actually references -----------------
+// Caching '/' alone never made the app offline-usable: the shell boots by loading
+// /assets/index-<hash>.js. Because the hash is generated by the build it cannot be
+// listed in PRECACHE_URLS, so install reads it out of the cached shell.
+{
+  const shellHtml = [
+    "<!doctype html><html><head>",
+    '<link rel="stylesheet" href="/assets/index-DdxLzMHe.css">',
+    "</head><body>",
+    '<script src="/assets/index-0OoLgg2N.js"></script>',
+    '<script src="/assets/i18n-Cjhs-7hb.js"></script>',
+    "</body></html>",
+  ].join("");
+  const env = await load(
+    makeCtx({ bodies: { "https://myweatherpal.app/": shellHtml } }),
+  );
+  const ev = makeEvent();
+  await fire(env, "install", ev);
+  if (ev._wait) await ev._wait;
+
+  const assetCache = await env.caches.open(ASSETS);
+  const want = [
+    "https://myweatherpal.app/assets/index-DdxLzMHe.css",
+    "https://myweatherpal.app/assets/index-0OoLgg2N.js",
+    "https://myweatherpal.app/assets/i18n-Cjhs-7hb.js",
+  ];
+  const got = [];
+  for (const url of want) {
+    if (await assetCache.match(swFetch(url))) got.push(url.split("/").pop());
+  }
+  check(
+    got.length === want.length,
+    `install precached every chunk the shell references (${got.length}/${want.length}: ${got.join(", ")}) — the old worker cached the shell only and a cold offline start 503'd its JS`,
+  );
+
+  // Non-negotiable: those entries must be PROTECTED, or trimming the asset cache deletes
+  // exactly the files the offline launch needs. Exceed the ceiling with unprotected
+  // chunks and see which survive.
+  for (let i = 0; i < 210; i++) {
+    await fire(
+      env,
+      "fetch",
+      makeEvent({ request: swFetch(`https://myweatherpal.app/assets/chunk-Protect0${i}.js`) }),
+    );
+  }
+  await new Promise((r) => setTimeout(r, 250));
+  const survivors = [];
+  for (const url of want) {
+    if (await assetCache.match(swFetch(url))) survivors.push(url.split("/").pop());
+  }
+  check(
+    survivors.length === want.length,
+    `the precached chunks survived 213 asset entries against the ${ASSET_CEILING}-entry ceiling (${survivors.length}/${want.length} intact) — unprotected precaching would evict them`,
+  );
+  check(
+    assetCache._size() <= 200 + want.length,
+    `asset cache stayed bounded after the burst (${assetCache._size()} entries)`,
+  );
+}
+
+// ---- 16. the poisoned shell generation is dropped on activate ------------------------
+// The storm happened on devices whose SHELL_CACHE still held a superseded build whose
+// HTML names chunks the host no longer serves. v4 -> v5 makes activate() delete it; a
+// fix that only changed the fetch handler would leave that shell in place and keep
+// serving it offline.
+{
+  const env = makeCtx();
+  const old = await env.caches.open("weather-pal-shell-v4");
+  await old.put(
+    swFetch("https://myweatherpal.app/"),
+    new Response("<script src=/assets/i18n-DE6CEwOM.js></script>", { status: 200 }),
+  );
+  for (const c of [SHELL, IMAGES, APIC, STATIC, ASSETS].filter(Boolean)) {
+    await env.caches.open(c);
+  }
+  await load(env);
+  const ev = makeEvent();
+  await fire(env, "activate", ev);
+  if (ev._wait) await ev._wait;
+  const names = await env.caches.keys();
+  check(
+    !names.includes("weather-pal-shell-v4"),
+    `activate deleted the superseded shell cache weather-pal-shell-v4 (remaining: ${names.join(", ")})`,
+  );
+  const stillHasPoisonedShell = await (await env.caches.open(SHELL)).match(
+    swFetch("https://myweatherpal.app/"),
+  );
+  check(
+    stillHasPoisonedShell === undefined,
+    `the current shell cache does not inherit the stale shell HTML (got ${stillHasPoisonedShell ? "a copy" : "nothing"})`,
+  );
 }
 
 console.log(

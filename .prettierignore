@@ -33,3 +33,13 @@ src/locales/*.ts
 verification/free-without-paying-2026-12-21/free-without-paying.check.mjs
 verification/item5-2026-12-21/item5.check.mjs
 verification/item5-2026-12-21/fixtures/gallery-route-legacy.tsx
+
+# PWA service-worker harnesses + negative-control fixtures (added 2026-12-28).
+# Their assertion messages are long string literals that trip the CI prettier
+# 3.9.9 vs local 3.10.1 version skew. The harnesses re-compile their fixtures
+# from scratch, so line breaks are irrelevant; excluding them keeps `eslint .`
+# green under both prettier versions instead of re-flagging on every push.
+verification/pwa/register-sw.check.mjs
+verification/pwa/sw-behaviour.check.mjs
+verification/pwa/negative-control/sw-assets-network-first.js
+verification/pwa/negative-control/register-sw-unguarded.ts

@@ -254,6 +254,11 @@ copy /y "%FIXED%\verification\pwa\sw-behaviour.check.mjs" "%PWATREE%\verificatio
 mkdir "%NEGTREE%\verification\pwa"
 mkdir "%NEGTREE%\public"
 copy /y "%FIXED%\verification\pwa\sw-behaviour.check.mjs" "%NEGTREE%\verification\pwa\" >nul
+rem register-sw reload-guard harness (2026-12-28): it imports the typescript package, so it must
+rem run from a tree that HAS node_modules. APPTREE has the junction; the NEG tree does not,
+rem which is why both the run and its control live in the APPTREE block below.
+mkdir "%APPTREE%\verification\pwa"
+copy /y "%FIXED%\verification\pwa\register-sw.check.mjs" "%APPTREE%\verification\pwa\" >nul
 
 pushd "%APPTREE%"
 
@@ -334,6 +339,35 @@ if not "!errorlevel!"=="0" (
   )
 )
 
+rem controllerchange reload guard (the 2026-12-28 "503 (Offline)" chunk-abort storm).
+node verification\pwa\register-sw.check.mjs > "%TEMP%\mwp-all-reg.txt" 2>&1
+if "!errorlevel!"=="0" (
+  echo [PASS] root register-sw reload guard
+  >> "%LOGFILE%" echo PASS  root-register-sw
+) else (
+  echo [FAIL] root register-sw reload guard
+  type "%TEMP%\mwp-all-reg.txt"
+  >> "%LOGFILE%" echo FAIL  root-register-sw
+  set "FAIL=1"
+)
+rem NEGATIVE CONTROL for the reload guard: the pre-guard register-sw.ts reloaded the page
+rem while the document was still loading and aborted in-flight chunk requests. MUST fail.
+if not exist "%FIXED%\verification\pwa\negative-control\register-sw-unguarded.ts" (
+  echo [FAIL] register-sw control fixture missing - the control cannot run
+  >> "%LOGFILE%" echo FAIL  root-register-sw-control
+  set "FAIL=1"
+) else (
+  node verification\pwa\register-sw.check.mjs "%FIXED%\verification\pwa\negative-control\register-sw-unguarded.ts" > "%TEMP%\mwp-all-regneg.txt" 2>&1
+  if not "!errorlevel!"=="0" (
+    echo [PASS] register-sw control - the harness really fails on the unguarded version
+    >> "%LOGFILE%" echo PASS  root-register-sw-control
+  ) else (
+    echo [FAIL] REGISTER-SW CONTROL BROKE - the harness passed broken code
+    type "%TEMP%\mwp-all-regneg.txt"
+    >> "%LOGFILE%" echo FAIL  root-register-sw-control
+    set "FAIL=1"
+  )
+)
 popd
 
 rem These harnesses resolve their target as "two folders above themselves",

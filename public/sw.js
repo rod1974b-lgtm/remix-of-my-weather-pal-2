@@ -29,15 +29,25 @@
 // The caches are now separated so image pressure can never touch the shell, and
 // each cache has its own ceiling so none of them can grow without bound.
 // =============================================================================
-const SHELL_CACHE = "weather-pal-shell-v4";
+// ASSET_CACHE (added 2026-12-28) and the two version bumps: content-hashed
+// /assets chunks used to fall through to the network-first default branch, which
+// is the direct cause of the "503 (Offline)" console storm on a stale shell. See
+// isImmutableAsset() below.
+//   STATIC_CACHE v3 -> v4 because its routing changed: v3 holds the chunk entries the
+//   old network-first branch wrote there, and nothing reads them any more.
+//   SHELL_CACHE v4 -> v5 because the shell that is cached RIGHT NOW on affected devices
+//   is a superseded build whose HTML references chunk names no longer on the host. That
+//   poisoned shell is what produced the storm; leaving it cached would keep serving it.
+const SHELL_CACHE = "weather-pal-shell-v5";
 const IMAGE_CACHE = "weather-pal-images-v3";
 const API_CACHE = "weather-pal-api-v3";
-const STATIC_CACHE = "weather-pal-static-v3";
+const STATIC_CACHE = "weather-pal-static-v4";
+const ASSET_CACHE = "weather-pal-assets-v1";
 
 // activate() deletes every cache that is not in this list. Bump the version in
 // each name whenever precached assets or the strategies below change — that is
 // enough to invalidate everything an old install left behind.
-const CURRENT_CACHES = [SHELL_CACHE, IMAGE_CACHE, API_CACHE, STATIC_CACHE];
+const CURRENT_CACHES = [SHELL_CACHE, IMAGE_CACHE, API_CACHE, STATIC_CACHE, ASSET_CACHE];
 
 const PRECACHE_URLS = [
   "/",
@@ -68,6 +78,12 @@ const MAX_SHELL_ENTRIES = 16;
 const MAX_IMAGE_ENTRIES = 120;
 const MAX_API_ENTRIES = 60;
 const MAX_STATIC_ENTRIES = 80;
+// A production build emits ~17 JS chunks (~3.5 MB in .output/public/assets), so 200
+// is a wide margin that still bounds the cache against an unexpected burst. The
+// ceiling is generous because eviction here is what the 503 storm was: entries are
+// keyed by content hash, so they only become garbage when a deploy replaces them,
+// and activate() already drops the whole cache when the version is bumped.
+const MAX_ASSET_ENTRIES = 200;
 
 // Responses for these paths are weather data: caching a stale one is better
 // than showing nothing offline, but it must never be served for long.
@@ -159,6 +175,57 @@ function offlineNavigationFallback(request, cache) {
     .catch(() => offlineFallbackResponse());
 }
 
+// The app shell is a single HTML document, but the shell alone is not the app: it
+// boots by loading /assets/index-<hash>.js, which then imports the rest of the chunks.
+// The worker used to cache the shell at install and nothing else, so an installed PWA
+// launched offline got the HTML, requested its entry chunk, found nothing cached, failed
+// the network, and answered 503 — the "offline white screen" that this file was written
+// to prevent.
+//
+// Deriving the entry chunk from the shell HTML at install time is the only way to know
+// its hashed name: the name is produced by the build, so it cannot be listed statically
+// here, and hardcoding one would rot on the very next deploy. This runs opportunistically
+// (see install) — if it fails, the runtime strategies still cover everything online.
+// Populated at install (see precacheShellChunks). Entries the shell itself references
+// are the ones an offline launch needs first, so trimCache must never evict them — the
+// same protection PROTECTED_SHELL_URLS gives '/'. It cannot be a static constant because
+// the names only exist after the build and after the shell has been read.
+const PROTECTED_ASSET_URLS = [];
+
+function precacheShellChunks() {
+  // The chunk list is read out of the cached shell rather than the live network so a
+  // device installing on a flaky connection still gets whatever shell it managed to save.
+  return caches
+    .open(SHELL_CACHE)
+    .then((shellCache) => shellCache.match(scopeUrl("/")))
+    .then((shell) => (shell ? shell.text() : ""))
+    .then((html) => {
+      const paths = [
+        ...new Set(
+          [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]),
+        ),
+      ];
+      return caches.open(ASSET_CACHE).then((assetCache) =>
+        Promise.all(
+          paths.map((path) =>
+            fetch(scopeUrl(path))
+              .then((response) => {
+                if (response && response.status === 200 && response.type === "basic") {
+                  return assetCache.put(scopeUrl(path), tagResponse(response)).then(() => {
+                    PROTECTED_ASSET_URLS.push(scopeUrl(path));
+                  });
+                }
+                return undefined;
+              })
+              .catch(() => {
+                /* non-fatal, same rule as the shell precache below */
+              }),
+          ),
+        ),
+      );
+    });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) => {
@@ -171,10 +238,14 @@ self.addEventListener("install", (event) => {
             /* non-fatal: the runtime strategies below still cover these URLs */
           }),
         ),
-      );
+      )
+        .then(() => precacheShellChunks())
+        .catch(() => {
+          /* non-fatal: an offline first install still installs the worker */
+        });
     }),
   );
-  // Skip waiting so the installed SW becomes the active SW
+  // Skip waiting so the installed SW becomes the active worker
   self.skipWaiting();
 });
 
@@ -196,6 +267,40 @@ self.addEventListener("activate", (event) => {
 
 function isImage(pathname) {
   return /\.(?:png|jpe?g|svg|webp|avif|gif|ico)$/.test(pathname);
+}
+
+// Content-hashed build chunks: /assets/index-D_Vy-F_X.js, /assets/i18n-Cjhs-7hb.js,
+// /assets/index-DdxLzMHe.css … Vite writes the hash into the FILENAME, so a URL that
+// resolves today is immutable forever — a new build always produces new names and
+// never reuses an old one. That makes cache-first strictly correct: a hit can never
+// be stale, because "stale" would require the same URL to mean different bytes.
+//
+// Why this branch exists (the 2026-12-28 "503 (Offline)" report). These chunk
+// requests used to fall through to the default branch, which is NETWORK-FIRST and
+// capped at MAX_STATIC_ENTRIES = 80 entries with no protected set. Two failures
+// followed from that:
+//
+//  1. Eviction race. The navigations that boot the app live in SHELL_CACHE, where
+//     '/' is protected by PROTECTED_SHELL_URLS; the JS that shell needs lived in the
+//     unprotected STATIC_CACHE. Enough distinct same-origin URLs could therefore
+//     evict every chunk while leaving the old shell HTML cached. Loading that shell
+//     offline then requested chunks nobody had cached, the network-first fetch
+//     failed, and the canned `new Response("Offline", { status: 503 })` answered for
+//     all of them — exactly the storm in the report, with the same four names printed
+//     twice because the page retried.
+//  2. Any transient origin failure (Lovable's preview container asleep, a mid-load SW
+//     swap aborting in-flight fetches via skipWaiting + clients.claim + the
+//     controllerchange reload in src/register-sw.ts) turned into a 503 for a file the
+//     browser already had a valid copy of.
+//
+// Cache-first fixes both: after the first online load, the chunks that shell needs are
+// served from ASSET_CACHE without touching the network at all.
+//
+// The hash is matched as "-<8+ base64url chars>.<ext>" rather than "does not look
+// like a route" so a same-origin path that happens to start with /assets/ but is NOT
+// build output (a user-uploaded wallpaper, say) is left on the network-first branch.
+function isImmutableAsset(pathname) {
+  return pathname.startsWith("/assets/") && /-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$/.test(pathname);
 }
 
 // TanStack Start server functions are fetched from /_serverFn/<id>, and a GET
@@ -388,6 +493,18 @@ self.addEventListener("fetch", (event) => {
   if (isImage(url.pathname)) {
     event.respondWith(
       caches.open(IMAGE_CACHE).then((cache) => cacheFirst(request, cache, MAX_IMAGE_ENTRIES)),
+    );
+    return;
+  }
+
+  // Build chunks: cache-first, in their own cache (see isImmutableAsset above).
+  // Kept out of STATIC_CACHE deliberately — that one is network-first, so sharing it
+  // would reintroduce the failed-fetch path this branch exists to avoid.
+  if (isImmutableAsset(url.pathname)) {
+    event.respondWith(
+      caches
+        .open(ASSET_CACHE)
+        .then((cache) => cacheFirst(request, cache, MAX_ASSET_ENTRIES, PROTECTED_ASSET_URLS)),
     );
     return;
   }
