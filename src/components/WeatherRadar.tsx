@@ -422,6 +422,25 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   const overlayButtonText = outlookOnMap ? dict.outlookOverlayOff : dict.outlookOverlayOn;
   const overlayCaption = dict.outlookOverlayCaption.replace("{time}", hourTag(outlookHour));
 
+  /** The selected hour's own data — shown wherever the selection can otherwise be invisible. */
+  const selectedOutlookHour = outlook.hours.find((h) => h.index === outlookHour) ?? null;
+
+  // In a dry outlook the overlay paints nothing for ANY hour (the model sees no
+  // precipitation anywhere in the window, so the grid fetch is skipped entirely).
+  // Without this chip, tapping the hour buttons produces no visible change on the
+  // map — which is what made them "not work". The chip confirms the selection
+  // landed even when there is nothing to paint. In a WET outlook the left-side
+  // caption already echoes the selection for every hour, so no chip is needed.
+  const showDrySelectedChip =
+    outlookOnMap &&
+    selectedOutlookHour !== null &&
+    selectedOutlookHour.kind === "none" &&
+    !outlookHasAnything;
+  const drySelectedNote =
+    selectedOutlookHour !== null
+      ? dict.outlookDrySelected.replace("{time}", hourTag(selectedOutlookHour.index))
+      : "";
+
   return (
     <section
       className={cn("p-4 rounded-2xl shadow-xs space-y-3", theme.card)}
@@ -658,6 +677,24 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
             </div>
           )}
         </div>
+
+        {/* Bottom-right: confirms which hour the overlay is set to. In a wet outlook
+            the left-side caption already says it; in a dry one NOTHING else changes
+            on the map when the hour buttons are tapped, so this is the only feedback.
+            Bottom-right keeps it clear of the zoom controls (top-right) and the
+            timestamp badge (top-left). */}
+        {outlookOnMap && showDrySelectedChip && (
+          <div className="absolute bottom-3 right-3 z-30 pointer-events-none">
+            <div
+              className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-xl bg-muted/80 backdrop-blur-md border border-border/60 shadow-sm text-[11px] font-bold text-foreground"
+              role="status"
+              aria-live="polite"
+            >
+              <span aria-hidden="true">☂️</span>
+              <span>{drySelectedNote}</span>
+            </div>
+          </div>
+        )}
 
         {/* Loading Spinner */}
         {loading && (

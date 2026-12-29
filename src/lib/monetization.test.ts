@@ -388,6 +388,13 @@ describe("monetization module", () => {
     });
   });
 
+  /** Sets the pending tier AND backdates the opened_at marker to 31 s ago,
+      just past the 30 s dwell minimum, so a genuine payment is honoured. */
+  const backdateOpenedTo31sAgo = (tierId: string) => {
+    setPendingDonationTier(tierId, true);
+    localStorage.setItem(STORAGE_KEYS.PENDING_DONATION_OPENED_AT, String(Date.now() - 31_000));
+  };
+
   describe("processPaymentReturnParams", () => {
     it("should return cancelled for cancelled param", () => {
       const result = processPaymentReturnParams("?cancelled=true");
@@ -415,7 +422,7 @@ describe("monetization module", () => {
     });
 
     it("should unlock tier on successful payment", () => {
-      setPendingDonationTier("small_root_beer_tier");
+      backdateOpenedTo31sAgo("small_root_beer_tier");
       const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
       expect(result.success).toBe(true);
       expect(result.tierId).toBe("small_root_beer_tier");
@@ -423,7 +430,7 @@ describe("monetization module", () => {
     });
 
     it("should handle PayPal return params", () => {
-      setPendingDonationTier("medium_root_beer_tier");
+      backdateOpenedTo31sAgo("medium_root_beer_tier");
       const result = processPaymentReturnParams(
         "?payment_status=completed&custom=medium_root_beer_tier",
       );
@@ -432,7 +439,7 @@ describe("monetization module", () => {
     });
 
     it("should handle URLSearchParams object", () => {
-      setPendingDonationTier("small_root_beer_tier");
+      backdateOpenedTo31sAgo("small_root_beer_tier");
       const params = new URLSearchParams("paid=true&tier=small_root_beer_tier");
       const result = processPaymentReturnParams(params);
       expect(result.success).toBe(true);
@@ -461,19 +468,52 @@ describe("monetization module", () => {
     });
 
     it("should still unlock with PayPal ?paid=true&tier= when pending matches", () => {
-      setPendingDonationTier("large_root_beer_tier");
+      backdateOpenedTo31sAgo("large_root_beer_tier");
       const result = processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
       expect(result.success).toBe(true);
       expect(result.tierId).toBe("large_root_beer_tier");
     });
 
     it("should still unlock with PayPal ?payment_status=completed when pending matches", () => {
-      setPendingDonationTier("medium_root_beer_tier");
+      backdateOpenedTo31sAgo("medium_root_beer_tier");
       const result = processPaymentReturnParams(
         "?payment_status=completed&custom=medium_root_beer_tier",
       );
       expect(result.success).toBe(true);
       expect(result.tierId).toBe("medium_root_beer_tier");
+    });
+
+    // --- 2026-12-29 dwell gate negative tests --------------------------------
+    // These prove the two new reject branches of checkoutDwellOk() fire.
+
+    it("should NOT unlock if the checkout was just opened <30s ago (dwell guard)", () => {
+      // setPendingDonationTier(tier, true) writes opened_at = now
+      setPendingDonationTier("small_root_beer_tier", true);
+      // opened_at is 0 ms old — less than CHECKOUT_DWELL_MIN_MS (30 s)
+      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
+    });
+
+    it("should NOT unlock if the pending tier was set but no checkout was opened", () => {
+      // setPendingDonationTier(tier) WITHOUT checkoutOpened=true:
+      // no opened_at marker is written, so checkoutDwellOk() returns false.
+      setPendingDonationTier("small_root_beer_tier");
+      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
+    });
+
+    it("should NOT unlock if the open checkout is older than 6 h (stale offer)", () => {
+      setPendingDonationTier("small_root_beer_tier", true);
+      // Backdate opened_at to 7 hours ago — past CHECKOUT_MAX_AGE_MS (6 h)
+      localStorage.setItem(
+        STORAGE_KEYS.PENDING_DONATION_OPENED_AT,
+        String(Date.now() - 7 * 60 * 60 * 1000),
+      );
+      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
     });
   });
 

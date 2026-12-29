@@ -187,14 +187,47 @@ M.setPendingDonationTier("large_root_beer_tier");
   check("?tx= with pending tier -> still no_payment", r.success === false && r.error === "no_payment");
 }
 // A real url_return with a matching pending tier still grants (and mints a receipt).
+// 2026-12-29: the dwell gate now requires a genuine OPENED checkout, so the
+// "legit" case must (a) open it (setPendingDonationTier(tier, true)) and
+// (b) backdate the opened_at marker past CHECKOUT_DWELL_MIN_MS (30 s).
+const backdateOpened = (tierId) => {
+  M.setPendingDonationTier(tierId, true);
+  localStorageShim.setItem("weather:pending_donation_opened_at", String(Date.now() - 31_000));
+};
 fresh();
-M.setPendingDonationTier("large_root_beer_tier");
+backdateOpened("large_root_beer_tier");
 {
   const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
-  check("legit ?paid=true url_return still unlocks", r.success === true && r.tierId === "large_root_beer_tier");
+  check("legit ?paid=true url_return still unlocks (dwell satisfied)", r.success === true && r.tierId === "large_root_beer_tier");
   check("url_return minted a ledger receipt", M.getDonationReceipts().some(
     (x) => x.tierId === "large_root_beer_tier" && x.method === "url_return",
   ));
+}
+
+console.log("\n== 2026-12-29: the dwell gate closes the 'open then type ?paid=true instantly' exploit ==\n");
+// A checkout that was JUST opened (< 30 s) must not unlock — the round-trip is
+// too fast to have paid.
+fresh();
+M.setPendingDonationTier("large_root_beer_tier", true); // opened_at = now, 0 ms old
+{
+  const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
+  check("?paid=true opened <30s ago -> no_payment (dwell)", r.success === false && r.error === "no_payment");
+}
+// A pending tier that was NEVER opened through a pay button (no opened_at marker)
+// must not unlock — closing the modal-sync-only path.
+fresh();
+M.setPendingDonationTier("large_root_beer_tier"); // no opened_at marker
+{
+  const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
+  check("?paid=true with no opened checkout -> no_payment", r.success === false && r.error === "no_payment");
+}
+// An open checkout older than CHECKOUT_MAX_AGE_MS (6 h) is a stale offer.
+fresh();
+M.setPendingDonationTier("large_root_beer_tier", true);
+localStorageShim.setItem("weather:pending_donation_opened_at", String(Date.now() - 7 * 60 * 60 * 1000));
+{
+  const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
+  check("?paid=true on a 7 h old checkout -> no_payment (stale)", r.success === false && r.error === "no_payment");
 }
 
 console.log("\n== PROMO path still writes the ledger (method promo_code) ==\n");

@@ -17,6 +17,8 @@ import {
   getDonationReceipts,
   getTierById,
   tierKeySuffix,
+  CHECKOUT_DWELL_MIN_MS,
+  CHECKOUT_MAX_AGE_MS,
   type RootBeerTier,
   type DonationProvider,
   type DonationProviderName,
@@ -71,6 +73,26 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   // E2 remainder (2026-12-15): live "what this code grants" preview, merged from
   // the orphaned RedeemPromoModal (which was imported nowhere and used no t()).
   const [promoPreview, setPromoPreview] = useState<PromoValidationResult | null>(null);
+
+  // 2026-12-29 dwell gate for the self-report "I Contributed" button. The
+  // confirmation is only accepted once a real checkout has been open for at
+  // least CHECKOUT_DWELL_MIN_MS, so "click Pay -> instantly tick -> unlock"
+  // no longer grants a free tier. `dwellNow` ticks each second so the
+  // remaining-seconds label under the button updates live instead of the
+  // button appearing dead. measured from the same opened_at marker the URL
+  // return path checks (lib/monetization.ts, checkoutDwellOk), so the two
+  // grant routes agree on when an offer is "real enough" to honour.
+  const [dwellNow, setDwellNow] = useState<number>(() => Date.now());
+  useEffect(() => {
+    if (!hasOpenedCheckout) return;
+    const id = setInterval(() => setDwellNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [hasOpenedCheckout]);
+  const dwellOpenedAt = getPendingDonationOpenedAt();
+  const dwellElapsedMs = dwellOpenedAt !== null ? dwellNow - dwellOpenedAt : 0;
+  const dwellRemainingMs = Math.max(0, CHECKOUT_DWELL_MIN_MS - dwellElapsedMs);
+  const dwellStale = dwellOpenedAt !== null && dwellElapsedMs > CHECKOUT_MAX_AGE_MS;
+  const dwellReady = dwellRemainingMs === 0 && !dwellStale;
 
   const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((t) => t.id === selectedTierId)!;
   const config = TIER_PAYMENT_CONFIG[selectedTierId];
@@ -549,11 +571,26 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                 <button
                   type="button"
                   onClick={handleManualConfirmDonation}
-                  disabled={!checkoutAcknowledged}
+                  disabled={!checkoutAcknowledged || !dwellReady}
                   className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
                 >
                   {t("pay_modal_confirm_unlock", "I Contributed — Unlock My Perks Now! 🎉")}
                 </button>
+
+                {/* 2026-12-29: the dwell wait is visible, not a silent dead button.
+                    A real checkout takes minutes, so the button arms only after
+                    CHECKOUT_DWELL_MIN_MS. Shown once the box is ticked and the
+                    timer is still running. A bare number + "s" so this needs no
+                    new translation key in any of the 14 locales. */}
+                {checkoutAcknowledged && !dwellReady && !dwellStale && dwellRemainingMs > 0 && (
+                  <p
+                    className="text-[10px] font-medium text-emerald-700/80 dark:text-emerald-300/70 text-center"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <span aria-hidden="true">⏳</span> {Math.ceil(dwellRemainingMs / 1000)}s
+                  </p>
+                )}
 
                 <p className="text-[10px] text-emerald-700/80 dark:text-emerald-300/70 leading-relaxed">
                   {receiptNote
