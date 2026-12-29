@@ -628,6 +628,67 @@ export const getDonationUrl = (tierId: string, provider: DonationProvider): stri
 };
 
 /**
+ * 2026-12-29 (payment-verification hardening).
+ *
+ * A client-side-only guard, because this app has no backend to verify
+ * payments with (see recordDonationReceipt's note — BMAC has no
+ * verification API, and the app's deploy pipeline cannot currently host
+ * a webhook). It closes the "free root beer" exploit where a supporter
+ * opens a checkout and, within the same second, types
+ * `/?tier=...&paid=true` into the address bar and gets the tier —
+ * `paid=true` is our own marker, not proof that money moved.
+ *
+ * A REAL payment round-trip takes minutes: PayPal redirects the user to
+ * paypal.com and back, Buy Me a Coffee's tab is used for minutes of
+ * checkout. So a URL return is only honoured when
+ *
+ *   1. a REAL checkout was genuinely opened for the pending tier — the
+ *      `weather:pending_donation_opened_at` marker is only written by
+ *      setPendingDonationTier(tier, true), which the pay buttons and GPay
+ *      call at click time; merely opening the modal (tier-sync effect)
+ *      writes the tier WITHOUT the opened marker, so a modal-only pending
+ *      tier can no longer back a URL return;
+ *   2. at least CHECKOUT_DWELL_MIN_MS (30 s) has elapsed since that open —
+ *      the "open then type it instantly" exploit — and
+ *   3. at most CHECKOUT_MAX_AGE_MS (6 h), matching PayPal's own session
+ *      expiry — a stale offer is dropped.
+ *
+ * The same dwell window gates the modal's "I Contributed" self-report
+ * button (see components/PaymentModal.tsx), which additionally requires
+ * the ticked confirmation checkbox.
+ *
+ * Neither guard is a server-side verification: a determined user with
+ * devtools can still forge localStorage. They raise the cost of the
+ * casual exploit from two seconds to "wait 30 s with a real open
+ * checkout marker", which is the bar this project needs until a webhook
+ * backend exists.
+ */
+export const CHECKOUT_DWELL_MIN_MS = 30_000;
+/** Max lifetime of an open checkout: 6 h, matching PayPal's own session expiry. */
+export const CHECKOUT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Is the recorded checkout inside the payable window? Reads the
+ * `weather:pending_donation_opened_at` marker that setPendingDonationTier(tier, true)
+ * writes when a REAL checkout is opened (the pay buttons and GPay do this;
+ * merely opening the modal does not — its tier-sync effect writes the tier
+ * WITHOUT the opened marker).
+ *
+ * Semantics: no marker at all => the pending tier came from the modal sync,
+ * not from an opened checkout, so the URL return is rejected (false). A
+ * marker less than 30 s old is the "typed it in instantly" exploit (false).
+ * A marker older than 6 h is a stale offer (false).
+ */
+export const checkoutDwellOk = (): boolean => {
+  const openedAt = getPendingDonationOpenedAt();
+  if (openedAt === null) return false;
+  const elapsed = Date.now() - openedAt;
+  if (elapsed < CHECKOUT_DWELL_MIN_MS) return false;
+  if (elapsed > CHECKOUT_MAX_AGE_MS) return false;
+  return true;
+};
+
+/**
  * Remembers which tier the user was about to pay for, so a return URL can be
  * checked against it. `checkoutOpened` additionally records WHEN a real
  * checkout tab was opened, which is what lets the "I Contributed" prompt be
@@ -1077,6 +1138,18 @@ export const processPaymentReturnParams = (
     }
     if (pendingTier !== tierId) {
       return { success: false, error: "tier_mismatch" };
+    }
+
+    // 2026-12-29: the dwell gate that used to be absent (the "free root
+    // beer" hole — an opened checkout plus a hand-typed `?paid=true`
+    // granted the tier with no payment at all). A genuine payment
+    // round-trip takes minutes, so the matching checkout must have been
+    // opened at least CHECKOUT_DWELL_MIN_MS ago (and must be less than
+    // CHECKOUT_MAX_AGE_MS old, and must have been opened through a real
+    // pay-button click, not just the modal's tier sync).
+    if (!checkoutDwellOk()) {
+      clearPendingDonationTier();
+      return { success: false, error: "no_payment" };
     }
 
     // E1: which provider's redirect is this? PayPal is the only one that

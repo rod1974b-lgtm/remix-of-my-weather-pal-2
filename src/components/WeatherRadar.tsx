@@ -138,16 +138,54 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
     };
   }, []);
 
+  // Is the map actually on screen? (2026-12-29)
+  // The radar card sits well below the fold on a phone, but its animation loop ran
+  // whenever the tab was open. Each frame swap re-renders every tile <img> with a new
+  // src (the key includes the frame time), so an off-screen or background-tab map kept
+  // firing 6–12 tile requests every 700 ms — OSM basemap tiles plus RainViewer radar
+  // tiles. Chrome reports the surplus as net::ERR_INSUFFICIENT_RESOURCES on those
+  // .png lines, and OSM's tile usage policy asks clients not to fetch tiles nobody is
+  // looking at. Pausing while the map is out of view (or the tab is hidden) stops that
+  // without changing anything the user can see.
+  const [inView, setInView] = useState<boolean>(false);
+  const [pageVisible, setPageVisible] = useState<boolean>(
+    typeof document === "undefined" ? true : document.visibilityState !== "hidden",
+  );
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      // No observer available: keep the pre-2026-12-29 behaviour rather than never
+      // animating.
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
+      { threshold: 0.05 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => setPageVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
   // Animation Loop for radar playback
   useEffect(() => {
     if (!isPlaying || frames.length <= 1) return;
+    if (!inView || !pageVisible) return;
 
     const interval = setInterval(() => {
       setCurrentFrameIndex((prev) => (prev + 1) % frames.length);
     }, 700);
 
     return () => clearInterval(interval);
-  }, [isPlaying, frames.length]);
+  }, [isPlaying, frames.length, inView, pageVisible]);
 
   const handleRecenter = () => {
     setCenterOffset({ x: 0, y: 0 });

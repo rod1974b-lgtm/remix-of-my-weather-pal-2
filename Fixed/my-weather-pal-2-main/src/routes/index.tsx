@@ -44,6 +44,19 @@ import { searchPlaces, reverseGeocode } from "@/lib/geocoding";
 import { getCanonicalUrl } from "@/lib/constants";
 import { resolveAssetUrl, getPictureSources, preloadCriticalAssets } from "@/lib/cdn";
 
+/**
+ * Returns the default background art URL for a given place (used for preloading).
+ * Mirrors the logic in WeatherWallpaper.tsx and WeatherView.tsx so the preloaded file
+ * is actually fetched on first paint.
+ */
+function defaultBackgroundArt(place: Place): string {
+  const name = place.name?.toLowerCase() ?? "";
+  if (name.includes("ratchaburi")) {
+    return "/backgrounds/vibrant/ratchaburi_haze.avif";
+  }
+  return "/backgrounds/vibrant/bangkok_sunny.avif";
+}
+
 const BANGKOK_DEFAULT: Place = {
   name: "Bangkok",
   lat: 13.7563,
@@ -185,21 +198,36 @@ function WeatherHomePage() {
     const u = loadUnitPref();
     setUnit(u);
 
-    // Preload critical assets (vibrant backgrounds & key weather icons)
-    preloadCriticalAssets([
-      "/backgrounds/vibrant/bangkok_sunny.avif",
-      "/backgrounds/vibrant/kyoto_sunny.avif",
-      "/backgrounds/vibrant/ratchaburi_haze.avif",
-      "/icons/watercolor/01d_clear_sky.avif",
-      "/icons/watercolor/01n_clear_night.avif",
-      "/icons/watercolor/04d_overcast.avif",
-      "/icons/watercolor/04n_overcast_night.avif",
-      "/icons/watercolor/11d_thunderstorm.avif",
-      "/icons/watercolor/10d_light_rain.avif",
-      "/icons/watercolor/10n_rain_night.avif",
-      "/icons/watercolor/13d_snow.avif",
-      "/icons/watercolor/50d_fog.avif",
-    ]);
+    // Load last viewed place. Resolved FIRST, because the preload below needs to know
+    // which artwork the first paint will actually render.
+    const savedPlace = loadLastPlace();
+    const initialPlace =
+      savedPlace && typeof savedPlace.lat === "number" && typeof savedPlace.lon === "number"
+        ? savedPlace
+        : BANGKOK_DEFAULT;
+
+    // Preload the one background the first paint actually uses.
+    //
+    // This list used to hold 12 files (~1.1 MB): three vibrant backgrounds and nine
+    // watercolor icons. Chrome warns "The resource was preloaded using link preload
+    // but not used within a few seconds from the window's load event" for every
+    // preload the page does not consume, and this page consumed almost none of them:
+    //  - The wallpaper renders through <picture> whose <source srcSet> list is built by
+    //    getPictureSources(), so the <img src> a preload matches is usually not the one
+    //    the browser picks. Preloads here are .avif, which IS the first source in that
+    //    list, so the match holds — as long as it is the right FILE.
+    //  - WeatherIcon is loading="lazy": icons below the fold are not fetched at load
+    //    at all, and each of the nine icons costs 28–43 KB whether or not it is used.
+    //  - Only two backgrounds exist in this app (ratchaburi_haze for Ratchaburi,
+    //    bangkok_sunny for everything else — see defaultBackgroundArt), so preloading
+    //    three of them guaranteed at least one unused preload on every visit.
+    // Preloads compete for the same connection budget as the real startup work — the
+    // JS chunks and the visible art — so each unused one also delayed what mattered.
+    //
+    // preloadCriticalAssets() itself is unchanged (still exported, still used here);
+    // only the payload is honest now. If the app ever shows several backgrounds at
+    // once, add them back — but each one added must be a file the first paint renders.
+    preloadCriticalAssets([defaultBackgroundArt(initialPlace)]);
 
     // Load saved favorites.
     // Was: safeGetItem<Place[]>("weather:favorites") + Array.isArray, which put
@@ -208,15 +236,8 @@ function WeatherHomePage() {
     // covers both the current and legacy key.
     setFavorites(loadFavorites());
 
-    // Load last viewed place
-    const savedPlace = loadLastPlace();
-    if (savedPlace && typeof savedPlace.lat === "number" && typeof savedPlace.lon === "number") {
-      setPlace(savedPlace);
-      loadWeatherData(savedPlace, u);
-    } else {
-      setPlace(BANGKOK_DEFAULT);
-      loadWeatherData(BANGKOK_DEFAULT, u);
-    }
+    setPlace(initialPlace);
+    loadWeatherData(initialPlace, u);
 
     // Load custom applied wallpaper from LocalStorage or IndexedDB.
     // readImageRef is what makes this safe: the value ends up inside

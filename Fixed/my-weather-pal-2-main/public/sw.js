@@ -59,15 +59,13 @@ const PRECACHE_URLS = [
   "/icons/any-512.png",
   "/icons/maskable-192.png",
   "/icons/maskable-512.png",
-  // Tier plan animations (added 2026-12-04)
-  "/tier plans/lottie_and_gifs/burger_bounce.webp",
-  "/tier plans/lottie_and_gifs/burger_bounce_256.webp",
-  "/tier plans/lottie_and_gifs/float_wobble.webp",
-  "/tier plans/lottie_and_gifs/float_wobble_256.webp",
-  "/tier plans/lottie_and_gifs/mascot_bounce.webp",
-  "/tier plans/lottie_and_gifs/mascot_bounce_256.webp",
-  "/tier plans/lottie_and_gifs/party_confetti.webp",
-  "/tier plans/lottie_and_gifs/party_confetti_256.webp",
+  // Tier plan animations REMOVED 2026-12-29. Nothing in src/ requests them any more
+  // (grep "lottie_and_gifs" over both trees: zero hits; RootBeerThankYou renders the
+  // static_transparent_deeper_amber images + the animated_videos_no_price MP4s), so
+  // every install was precaching 1,446 KB of artwork the app never shows, in the cache
+  // that holds the app shell. The shell ceiling is 16 entries, so 13 precached entries
+  // left only 3 for deep navigations — which meant trimCache() ran on virtually every
+  // visit. The files are still on disk; only the precache is gone.
 ];
 
 // Ceilings. The shell ceiling is generous but finite: a TanStack navigation can

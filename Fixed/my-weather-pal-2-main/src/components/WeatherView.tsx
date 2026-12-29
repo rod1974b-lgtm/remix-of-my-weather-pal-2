@@ -7,6 +7,7 @@ import { WeatherRadar } from "./WeatherRadar";
 import { AstronomyTracker } from "./AstronomyTracker";
 import { WeatherAlertWatcher } from "./WeatherAlertWatcher";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { importWithRecovery } from "@/lib/chunkLoadRecovery";
 import { useWeatherView } from "@/hooks/useWeatherView";
 
 import { CurrentConditionsCard } from "./CurrentConditionsCard";
@@ -26,12 +27,31 @@ import { DailyForecast } from "./DailyForecast";
 // and stays in the main bundle.
 import ModalLoadingFallback from "./ModalLoadingFallback";
 
-const AiGalleryModalLazy = lazy(() => import("./AiGalleryModal"));
-const WeatherGuideModalLazy = lazy(() => import("./WeatherGuideModal"));
-const PaymentModalLazy = lazy(() => import("./PaymentModal"));
-const WeatherPostcardModalLazy = lazy(() => import("./WeatherPostcardModal"));
+// 2026-12-29: each loader is wrapped in importWithRecovery(). When one of these chunks
+// cannot be fetched — the reported symptom was a 404 on ForecastDetailModal-<hash>.js
+// followed by "Failed to fetch dynamically imported module" — the old code handed the
+// rejection straight to React, and the user got the "Something went wrong" error card
+// with no modal and no hint. The wrapper drops the cached shell and retries once (which
+// covers the mid-load-abort case, where the file is on the host and only the request
+// died), and reloads at most once per cooldown if that fails too (which covers a
+// genuinely superseded shell). See src/lib/chunkLoadRecovery.ts.
+const AiGalleryModalLazy = lazy(() =>
+  importWithRecovery(() => import("./AiGalleryModal"), "AiGalleryModal"),
+);
+const WeatherGuideModalLazy = lazy(() =>
+  importWithRecovery(() => import("./WeatherGuideModal"), "WeatherGuideModal"),
+);
+const PaymentModalLazy = lazy(() =>
+  importWithRecovery(() => import("./PaymentModal"), "PaymentModal"),
+);
+const WeatherPostcardModalLazy = lazy(() =>
+  importWithRecovery(() => import("./WeatherPostcardModal"), "WeatherPostcardModal"),
+);
 const ForecastDetailModalLazy = lazy(() =>
-  import("./ForecastDetailModal").then((m) => ({ default: m.ForecastDetailModal })),
+  importWithRecovery(
+    () => import("./ForecastDetailModal").then((m) => ({ default: m.ForecastDetailModal })),
+    "ForecastDetailModal",
+  ),
 );
 
 export interface TickerAlertItem {

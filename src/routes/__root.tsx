@@ -19,6 +19,7 @@ import { buildCspMeta } from "@/lib/securityHeaders";
 import { readFontSize } from "@/lib/storageSchema";
 import registerSW from "@/register-sw";
 import { FEATURE_FLAGS } from "@/lib/constants";
+import { installPreloadErrorWatch } from "@/lib/chunkLoadRecovery";
 
 import "@/styles.css";
 
@@ -65,8 +66,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         // `frame-ancestors` is intentionally omitted here: browsers ignore it in
         // a meta tag, so it was dead weight in the previous policy. It is sent as
         // a real header instead (see securityHeaders.ts + src/start.ts).
+        // 2026-12-29: React 19 prints "Invalid DOM property `http-equiv`. Did you
+        // mean `httpEquiv`?" for the hyphenated key — a console warning on every
+        // page view. TanStack's MetaDescriptor accepts `httpEquiv` and renders the
+        // correct `http-equiv` attribute, so camelCase is both type-checked and quiet.
         {
-          "http-equiv": "Content-Security-Policy",
+          httpEquiv: "Content-Security-Policy",
           content: buildCspMeta(),
         },
         {
@@ -161,6 +166,16 @@ function RootComponent() {
     } catch {
       /* the readers are gated on read regardless; a failed downgrade is safe */
     }
+  }, []);
+
+  // 2026-12-29: chunk-load recovery guard.
+  // When the SW installs a new version during this page's lifecycle, the old worker
+  // is replaced and its cache may be cleared. Any in-flight fetch for a chunk that
+  // was just evicted will fail, and the error boundary will render. This watch for
+  // preload errors lets us drop the stale shell before the error surface appears,
+  // giving the next navigation (or a page reload) a chance to succeed.
+  useEffect(() => {
+    installPreloadErrorWatch();
   }, []);
 
   // FIXED BUG 5: Apply persisted font size on every page, not only home.
