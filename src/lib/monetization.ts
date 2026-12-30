@@ -539,11 +539,9 @@ export function resolveTierId(raw: string | null | undefined): string | null {
   return onlyMatch ? onlyMatch.id : null;
 }
 
-export type DonationProvider = "googlepay" | "buymeacoffee" | "paypal" | "stripe" | "kofi";
+export type DonationProvider = "googlepay" | "buymeacoffee" | "stripe" | "kofi";
 
 export const DONATION_CONFIG = {
-  payPalBusinessEmail: "rod1974b@gmail.com",
-  payPalRecipient: "rod1974b",
   buyMeACoffeePage: "https://buymeacoffee.com/rod1974b",
 };
 
@@ -559,7 +557,7 @@ const getAppOriginLocal = getAppOrigin;
  * Returns true when Google Pay env vars appear to be set to real values.
  * The placeholder strings "your_google_pay_merchant_id_here" and "example"
  * indicate a configuration that will NOT work — Google Pay then falls through
- * to the explicit Buy Me A Coffee / PayPal buttons below.
+ * to the Buy Me a Coffee button below.
  *
  * Usage: check this BEFORE rendering a Google Pay button so the UI can
  * disable/hide it or show a tooltip explaining the need to configure env.
@@ -588,44 +586,12 @@ export function getBuyMeACoffeeUrl(tierId: string): string {
 }
 
 /**
- * Constructs PayPal Standard payment URL with amount, custom=tierId, and return URL ?tier=tierId&paid=true
+ * Constructs the Buy Me a Coffee donation URL with ?tier={tierId} attached.
  */
-export function getPayPalUrl(tierId: string): string {
-  const cfg = TIER_PAYMENT_CONFIG[tierId];
-  if (!cfg) {
-    return `https://www.paypal.com/paypalme/${DONATION_CONFIG.payPalRecipient}/10`;
-  }
-  const appOrigin = getAppOriginLocal();
-  const returnUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&paid=true`;
-  const cancelUrl = `${appOrigin}/?tier=${encodeURIComponent(tierId)}&cancelled=true`;
-
-  const params = new URLSearchParams({
-    cmd: "_xclick",
-    business: DONATION_CONFIG.payPalBusinessEmail,
-    item_name: `My Weather Pal - ${cfg.name}`,
-    item_number: cfg.plan,
-    amount: cfg.amount.toFixed(2),
-    currency_code: "USD",
-    no_shipping: "1",
-    no_note: "1",
-    custom: tierId,
-    return: returnUrl,
-    cancel_return: cancelUrl,
-    rm: "2",
-  });
-
-  return `https://www.paypal.com/cgi-bin/webscr?${params.toString()}`;
-}
-
-export const getDonationUrl = (tierId: string, provider: DonationProvider): string => {
-  if (provider === "buymeacoffee") {
-    return getBuyMeACoffeeUrl(tierId);
-  }
-  if (provider === "paypal") {
-    return getPayPalUrl(tierId);
-  }
+export function getDonationUrl(tierId: string, provider: DonationProvider): string {
+  void provider; // PayPal was removed 2026-12-29; Buy Me a Coffee is the only live rail.
   return getBuyMeACoffeeUrl(tierId);
-};
+}
 
 /**
  * 2026-12-29 (payment-verification hardening).
@@ -992,7 +958,12 @@ export const DONATION_PROVIDERS = [
 
 export type DonationProviderName = (typeof DONATION_PROVIDERS)[number];
 
-export const DONATION_METHODS = ["url_return", "self_reported", "promo_code"] as const;
+export const DONATION_METHODS = [
+  "url_return",
+  "self_reported",
+  "promo_code",
+  "gpay_verified",
+] as const;
 export type DonationMethod = (typeof DONATION_METHODS)[number];
 
 /**
@@ -1108,73 +1079,28 @@ export const processPaymentReturnParams = (
       ""
     ).toLowerCase();
 
+    // A genuine cancel still gets its pending marker and the URL tidied away.
     if (params.get("cancelled") === "true" || status === "cancelled") {
       clearPendingDonationTier();
       return { success: false, error: "cancelled" };
     }
 
-    const isPaid = params.get("paid") === "true" || status === "completed" || status === "success";
-
-    if (!isPaid) {
-      return { success: false, error: "no_payment" };
-    }
-
-    const rawTier =
-      params.get("tier") ||
-      params.get("item_number") ||
-      params.get("custom") ||
-      params.get("extra") ||
-      "";
-
-    const tierId = resolveTierId(rawTier);
-    if (!tierId) {
-      return { success: false, error: "invalid_tier" };
-    }
-
-    const pendingTier = getPendingDonationTier();
-    if (!pendingTier) {
-      // Requirement 1(a): a pending donation tier MUST exist from checkout time
-      return { success: false, error: "no_payment" };
-    }
-    if (pendingTier !== tierId) {
-      return { success: false, error: "tier_mismatch" };
-    }
-
-    // 2026-12-29: the dwell gate that used to be absent (the "free root
-    // beer" hole — an opened checkout plus a hand-typed `?paid=true`
-    // granted the tier with no payment at all). A genuine payment
-    // round-trip takes minutes, so the matching checkout must have been
-    // opened at least CHECKOUT_DWELL_MIN_MS ago (and must be less than
-    // CHECKOUT_MAX_AGE_MS old, and must have been opened through a real
-    // pay-button click, not just the modal's tier sync).
-    if (!checkoutDwellOk()) {
-      clearPendingDonationTier();
-      return { success: false, error: "no_payment" };
-    }
-
-    // E1: which provider's redirect is this? PayPal is the only one that
-    // appends its own params (payment_status / item_number / custom / tx).
-    // Buy Me a Coffee appends nothing, so a bare ?paid=true / ?tier= is
-    // recorded as "unknown" rather than being credited to a provider.
-    const provider: DonationProviderName =
-      params.has("payment_status") ||
-      params.has("item_number") ||
-      params.has("custom") ||
-      params.has("tx")
-        ? "paypal"
-        : "unknown";
-
-    const unlocked = unlockTierDirectly(tierId, {
-      provider,
-      method: "url_return",
-    });
+    // 2026-12-29: PayPal was the only provider that ever redirected back with
+    // proof (?paid=true / payment_status=completed), and it has now been removed
+    // (there is no receiving PayPal account). Buy Me a Coffee opens in its own
+    // tab and never redirects back to this app, so NO URL this app can observe
+    // carries proof of payment. A hand-typed `?paid=true&tier=…` is therefore
+    // never evidence of money moving — honouring it was the "free root beer"
+    // exploit. This function now only recognises "cancelled" above; every other
+    // return is cleaned up and rejected, so no tier can be granted from a URL.
+    //
+    // The two remaining grant routes are: a verified GPay purchase
+    // (purchaseViaGooglePay's success callback) and a hash-verified activation
+    // code (claimPromoCode, "promo_code"). A customer who paid through Buy Me
+    // a Coffee is confirmed by the owner matching the payment in their BMAC
+    // dashboard and issuing that tier's activation code.
     clearPendingDonationTier();
-
-    if (unlocked) {
-      return { success: true, tierId };
-    }
-
-    return { success: false };
+    return { success: false, error: "no_payment" };
   } catch (err) {
     logError("monetization:processPaymentReturnParams", err);
     return { success: false };

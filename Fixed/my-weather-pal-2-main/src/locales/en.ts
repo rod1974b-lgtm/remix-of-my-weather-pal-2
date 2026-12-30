@@ -311,7 +311,8 @@ export default {
   pay_modal_perks_title: "What You Unlock Forever",
   pay_modal_or_web: "Select Payment Option",
   pay_modal_support_via: "Choose Payment Option",
-  pay_modal_opened_notice: "Opened {{provider}} in your browser. Completed your contribution?",
+  pay_modal_opened_notice:
+    "Opened {{provider}} in your browser. After paying, enter your activation code below to unlock.",
   pay_modal_confirm_unlock: "I Contributed — Unlock My Perks Now! 🎉",
   pay_modal_error_google_play:
     "Google Play purchase could not be completed. You can also support via Buy Me a Coffee below.",

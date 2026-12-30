@@ -9,20 +9,11 @@ import {
   getDonationUrl,
   isMedianAndroidApp,
   purchaseViaGooglePay,
-  unlockTierDirectly,
   setPendingDonationTier,
-  getPendingDonationTier,
-  getPendingDonationOpenedAt,
   clearPendingDonationTier,
-  getDonationReceipts,
-  getTierById,
   tierKeySuffix,
-  CHECKOUT_DWELL_MIN_MS,
-  CHECKOUT_MAX_AGE_MS,
-  type RootBeerTier,
+  unlockTierDirectly,
   type DonationProvider,
-  type DonationProviderName,
-  type DonationReceipt,
 } from "@/lib/monetization";
 import { isGooglePayConfigured } from "@/lib/monetization";
 import { redeemPromoCode, verifyPromoCode, type PromoValidationResult } from "@/lib/promoCodes";
@@ -37,10 +28,9 @@ interface PaymentModalProps {
 const CHECKOUT_RESTORE_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: PaymentModalProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const tierSelectorRef = useRef<HTMLButtonElement>(null);
 
   // Active selected tier in modal. A missing/failed `tierId` prop must NOT fall
   // back to the most expensive package — a broken call site would silently target
@@ -54,15 +44,11 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   );
 
   const [hasOpenedCheckout, setHasOpenedCheckout] = useState(false);
-  // E1: the user has to state, explicitly, that the payment went through.
-  // Unlocking is refused while this is false (see handleManualConfirmDonation).
-  const [checkoutAcknowledged, setCheckoutAcknowledged] = useState(false);
-  // Which provider the user actually clicked, for the receipt. Kept separate
-  // from `selectedProvider` (a display label for the notice text).
-  const [grantProvider, setGrantProvider] = useState<DonationProviderName>("unknown");
+  // Display label only (which provider's tab was opened). It no longer feeds a
+  // grant: the 2026-12-29 removal of PayPal and the self-report box means the
+  // only unlock paths are a verified GPay purchase and a hash-verified code.
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [gpayLoading, setGpayLoading] = useState(false);
-  const [receiptNote, setReceiptNote] = useState<DonationReceipt | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Promo Code Redemption State
@@ -73,26 +59,6 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   // E2 remainder (2026-12-15): live "what this code grants" preview, merged from
   // the orphaned RedeemPromoModal (which was imported nowhere and used no t()).
   const [promoPreview, setPromoPreview] = useState<PromoValidationResult | null>(null);
-
-  // 2026-12-29 dwell gate for the self-report "I Contributed" button. The
-  // confirmation is only accepted once a real checkout has been open for at
-  // least CHECKOUT_DWELL_MIN_MS, so "click Pay -> instantly tick -> unlock"
-  // no longer grants a free tier. `dwellNow` ticks each second so the
-  // remaining-seconds label under the button updates live instead of the
-  // button appearing dead. measured from the same opened_at marker the URL
-  // return path checks (lib/monetization.ts, checkoutDwellOk), so the two
-  // grant routes agree on when an offer is "real enough" to honour.
-  const [dwellNow, setDwellNow] = useState<number>(() => Date.now());
-  useEffect(() => {
-    if (!hasOpenedCheckout) return;
-    const id = setInterval(() => setDwellNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [hasOpenedCheckout]);
-  const dwellOpenedAt = getPendingDonationOpenedAt();
-  const dwellElapsedMs = dwellOpenedAt !== null ? dwellNow - dwellOpenedAt : 0;
-  const dwellRemainingMs = Math.max(0, CHECKOUT_DWELL_MIN_MS - dwellElapsedMs);
-  const dwellStale = dwellOpenedAt !== null && dwellElapsedMs > CHECKOUT_MAX_AGE_MS;
-  const dwellReady = dwellRemainingMs === 0 && !dwellStale;
 
   const tier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find((t) => t.id === selectedTierId)!;
   const config = TIER_PAYMENT_CONFIG[selectedTierId];
@@ -125,44 +91,6 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     setPendingDonationTier(selectedTierId);
   }, [selectedTierId]);
 
-  // E1 (2026-12-13) — this used to be a `window` focus listener: it fired on
-  // every alt-tab back, paid or not, and its only effect was to reveal the
-  // "I Contributed — Unlock My Perks Now!" button. In other words, clicking
-  // away from the tab was enough to be offered a free unlock.
-  //
-  // It is now evaluated ONCE, on mount, and only honours a checkout this code
-  // genuinely opened (setPendingDonationTier(tierId, true), written at click
-  // time) that is still inside a 2-hour window. The legitimate case still
-  // works: Buy Me a Coffee reloads this page, so a fresh mount is exactly what
-  // the supporter comes back to — and the tier they were mid-checkout for is
-  // restored along with it.
-  // Read the marker DURING the first render, before any effect below can
-  // overwrite it: `setPendingDonationTier(selectedTierId)` (the sync effect)
-  // runs first and would otherwise replace the tier the reload left behind with
-  // this modal's own default, making the restore fire on any stale marker.
-  const [restoredCheckout] = useState(() => {
-    const tier = getPendingDonationTier();
-    const openedAt = getPendingDonationOpenedAt();
-    if (!tier || openedAt === null) return null;
-    if (Date.now() - openedAt > CHECKOUT_RESTORE_WINDOW_MS) return null;
-    return { tier, openedAt };
-  });
-
-  useEffect(() => {
-    if (!restoredCheckout) return;
-    if (restoredCheckout.tier !== selectedTierId) setSelectedTierId(restoredCheckout.tier);
-    setHasOpenedCheckout(true);
-    // Runs once per mount on purpose: a focus event must not re-arm this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restoredCheckout]);
-
-  // Surface the most recent locally recorded grant, so the supporter can see
-  // that their confirmation was written down (and quote it to support).
-  useEffect(() => {
-    const [latest] = getDonationReceipts();
-    if (latest) setReceiptNote(latest);
-  }, [hasOpenedCheckout]);
-
   // Focus close button on open
   useEffect(() => {
     closeButtonRef.current?.focus({ preventScroll: true });
@@ -172,20 +100,10 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     (provider: DonationProvider, label: string) => {
       if (!tier) return;
       try {
-        // checkoutOpened = true is what makes a later mount recognise that a
-        // real checkout happened, rather than a stray focus event.
         setPendingDonationTier(tier.id, true);
         const url = getDonationUrl(tier.id, provider);
         setSelectedProvider(label);
-        setGrantProvider(
-          provider === "buymeacoffee"
-            ? "buymeacoffee"
-            : provider === "paypal"
-              ? "paypal"
-              : "unknown",
-        );
         setHasOpenedCheckout(true);
-        setCheckoutAcknowledged(false);
         setErrorMessage(null);
 
         const popup = window.open(url, "_blank", "noopener,noreferrer");
@@ -202,13 +120,16 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
   const handleGooglePay = async () => {
     if (!tier) return;
     setGpayLoading(true);
-    setGrantProvider("googlepay");
     setErrorMessage(null);
 
     await purchaseViaGooglePay(
       tier.id,
       () => {
         setGpayLoading(false);
+        // Verified by the payment sheet itself — the one grant path that the
+        // provider (not the user) confirmed. Unlock the exact tier purchased.
+        unlockTierDirectly(tier.id, { provider: "googlepay", method: "gpay_verified" });
+        clearPendingDonationTier();
         if (onSuccess) {
           onSuccess(tier.id);
         } else {
@@ -226,37 +147,15 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
           msg === "gpay_not_configured"
             ? t(
                 "pay_gpay_not_configured",
-                "Google Pay is not set up for this store yet. You can support via Buy Me a Coffee or PayPal below.",
+                "Google Pay is not set up for this store yet. You can support via Buy Me a Coffee below.",
               )
             : t(
                 "pay_modal_error_google_play",
-                "Payment could not be completed. You can also support via Buy Me a Coffee or PayPal below.",
+                "Payment could not be completed. You can also support via Buy Me a Coffee below.",
               ),
         );
       },
     );
-  };
-
-  const handleManualConfirmDonation = () => {
-    if (!tier) return;
-    if (!checkoutAcknowledged) {
-      // No unlock without the explicit statement. This is the whole point of
-      // the checkbox: the button alone used to be enough.
-      setErrorMessage(
-        t(
-          "pay_modal_ack_required",
-          "Please tick the box confirming you completed the payment before unlocking.",
-        ),
-      );
-      return;
-    }
-    unlockTierDirectly(tier.id, { provider: grantProvider, method: "self_reported" });
-    clearPendingDonationTier();
-    if (onSuccess) {
-      onSuccess(tier.id);
-    } else {
-      onClose();
-    }
   };
 
   const handleRedeemPromo = async (e: React.FormEvent) => {
@@ -380,7 +279,6 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                     onClick={() => {
                       setSelectedTierId(id);
                       setHasOpenedCheckout(false);
-                      setCheckoutAcknowledged(false);
                       // Drop the "checkout was opened" marker too: it belongs to
                       // the tier that was selected, not to this one.
                       clearPendingDonationTier();
@@ -504,18 +402,6 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                   {t("pay_via_bmac", "Buy Me a Coffee")} ({config.displayPrice})
                 </span>
               </button>
-
-              {/* PayPal - updates dynamically */}
-              <button
-                type="button"
-                onClick={() => handleOpenWebPayment("paypal", "PayPal")}
-                className="w-full py-2 sm:py-2.5 px-4 rounded-xl font-medium text-xs bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition-all flex items-center justify-center gap-2 cursor-pointer min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
-              >
-                <span aria-hidden="true">🅿</span>
-                <span>
-                  {t("pay_via_paypal", "PayPal")} ({config.displayPrice})
-                </span>
-              </button>
             </div>
 
             {errorMessage && (
@@ -530,90 +416,26 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
 
             {hasOpenedCheckout && (
               <div
-                className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 rounded-2xl space-y-2.5 animate-in fade-in duration-300"
+                className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 rounded-2xl animate-in fade-in duration-300"
                 role="status"
                 aria-live="polite"
               >
+                {/*
+                  2026-12-29: the "I confirm the payment went through" checkbox and
+                  the "I Contributed — Unlock" button that used to sit here were
+                  removed. Ticking a box cannot prove money moved — it handed out a
+                  full tier for free. Payment is confirmed on the owner's side (Buy
+                  Me a Coffee dashboard / Google Pay receipt), and the supporter
+                  unlocks by entering the tier's activation code in the box below.
+                */}
                 <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium text-center">
                   {t(
                     "pay_modal_opened_notice",
-                    "Opened {{provider}} in your browser. Completed your contribution?",
+                    "Opened {{provider}} in your browser. After paying, enter your activation code below to unlock.",
                     {
                       provider: selectedProvider || "checkout",
                     },
                   )}
-                </p>
-
-                {/*
-                  E1: the unlock button used to sit here on its own, one click
-                  from a full tier grant, and the panel appeared merely because
-                  a checkout tab had been opened. The tick below is now the
-                  actual statement — handleManualConfirmDonation refuses without
-                  it — and the note underneath tells the supporter the
-                  confirmation was written down locally with a timestamp.
-                */}
-                <label className="flex items-start gap-2 text-[11px] text-emerald-900 dark:text-emerald-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={checkoutAcknowledged}
-                    onChange={(e) => setCheckoutAcknowledged(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-emerald-500 accent-emerald-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                  <span>
-                    {t(
-                      "pay_modal_acknowledge",
-                      "I confirm the payment went through on {{provider}}.",
-                      { provider: selectedProvider || "checkout" },
-                    )}
-                  </span>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handleManualConfirmDonation}
-                  disabled={!checkoutAcknowledged || !dwellReady}
-                  className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900"
-                >
-                  {t("pay_modal_confirm_unlock", "I Contributed — Unlock My Perks Now! 🎉")}
-                </button>
-
-                {/* 2026-12-29: the dwell wait is visible, not a silent dead button.
-                    A real checkout takes minutes, so the button arms only after
-                    CHECKOUT_DWELL_MIN_MS. Shown once the box is ticked and the
-                    timer is still running. A bare number + "s" so this needs no
-                    new translation key in any of the 14 locales. */}
-                {checkoutAcknowledged && !dwellReady && !dwellStale && dwellRemainingMs > 0 && (
-                  <p
-                    className="text-[10px] font-medium text-emerald-700/80 dark:text-emerald-300/70 text-center"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <span aria-hidden="true">⏳</span> {Math.ceil(dwellRemainingMs / 1000)}s
-                  </p>
-                )}
-
-                <p className="text-[10px] text-emerald-700/80 dark:text-emerald-300/70 leading-relaxed">
-                  {receiptNote
-                    ? t(
-                        "pay_modal_receipt_saved",
-                        "Recorded on this device: {{tier}} on {{date}}.",
-                        {
-                          tier: (() => {
-                            const noteTier = ROOT_BEER_TIERS_DEEPER_AMBER_NO_PRICE.find(
-                              (x) => x.id === receiptNote.tierId,
-                            );
-                            const suffix = tierKeySuffix(receiptNote.tierId);
-                            return suffix && noteTier
-                              ? t(`tier_name_${suffix}`, noteTier.name as string)
-                              : receiptNote.tierId;
-                          })(),
-                          date: new Date(receiptNote.at).toLocaleString(i18n.language),
-                        },
-                      )
-                    : t(
-                        "pay_modal_receipt_note",
-                        "Your confirmation is stored on this device with a timestamp so support can check it against your payment history.",
-                      )}
                 </p>
               </div>
             )}

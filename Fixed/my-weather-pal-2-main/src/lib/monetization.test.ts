@@ -4,7 +4,6 @@ import {
   getTierById,
   resolveTierId,
   getBuyMeACoffeeUrl,
-  getPayPalUrl,
   getDonationUrl,
   setPendingDonationTier,
   getPendingDonationTier,
@@ -108,39 +107,16 @@ describe("monetization module", () => {
     });
   });
 
-  describe("getPayPalUrl", () => {
-    it("should return PayPal URL with correct parameters", () => {
-      const url = getPayPalUrl("medium_root_beer_tier");
-      expect(url).toContain("paypal.com");
-      expect(url).toContain("business=rod1974b%40gmail.com");
-      expect(url).toContain("amount=3.00");
-      expect(url).toContain("currency_code=USD");
-      expect(url).toContain("custom=medium_root_beer_tier");
-      expect(url).toContain("return=");
-    });
-
-    it("should return fallback URL for invalid tier", () => {
-      const url = getPayPalUrl("invalid");
-      expect(url).toContain("paypal.com/paypalme/rod1974b/10");
-    });
-  });
-
   describe("getDonationUrl", () => {
     it("should return BMAC URL for buymeacoffee provider", () => {
       const url = getDonationUrl("small_root_beer_tier", "buymeacoffee");
       expect(url).toContain("buymeacoffee.com");
     });
 
-    it("should return PayPal URL for paypal provider", () => {
-      const url = getDonationUrl("small_root_beer_tier", "paypal");
-      expect(url).toContain("paypal.com");
-    });
-
-    it("should default to BMAC for unknown provider", () => {
-      const url = getDonationUrl(
-        "small_root_beer_tier",
-        "unknown" as "buymeacoffee" | "paypal" | string,
-      );
+    // 2026-12-29: PayPal was removed (no receiving account exists), so any
+    // non-BMAC provider now resolves to the Buy Me a Coffee rail.
+    it("should fall back to BMAC for a legacy/unknown provider", () => {
+      const url = getDonationUrl("small_root_beer_tier", "stripe");
       expect(url).toContain("buymeacoffee.com");
     });
   });
@@ -388,8 +364,10 @@ describe("monetization module", () => {
     });
   });
 
-  /** Sets the pending tier AND backdates the opened_at marker to 31 s ago,
-      just past the 30 s dwell minimum, so a genuine payment is honoured. */
+  /** Sets the pending tier AND backdates the opened_at marker to 31 s ago.
+      Now only used by the negative tests to prove that even a "legit-looking"
+      pending checkout does not unlock a tier via URL (2026-12-29: PayPal gone,
+      so no provider's redirect can legitimately set ?paid=true on this app). */
   const backdateOpenedTo31sAgo = (tierId: string) => {
     setPendingDonationTier(tierId, true);
     localStorage.setItem(STORAGE_KEYS.PENDING_DONATION_OPENED_AT, String(Date.now() - 31_000));
@@ -402,118 +380,63 @@ describe("monetization module", () => {
       expect(result.error).toBe("cancelled");
     });
 
-    it("should return no_payment when not paid", () => {
-      const result = processPaymentReturnParams("?status=pending");
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("no_payment");
-    });
-
-    it("should return invalid_tier for unknown tier", () => {
-      const result = processPaymentReturnParams("?paid=true&tier=invalid");
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("invalid_tier");
-    });
-
-    it("should return tier_mismatch when pending differs", () => {
-      localStorage.setItem("weather:pending_donation_tier", "medium_root_beer_tier");
-      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("tier_mismatch");
-    });
-
-    it("should unlock tier on successful payment", () => {
+    // 2026-12-29: PayPal was removed (no receiving account), and Buy Me a
+    // Coffee opens in its own tab and never redirects back — so no URL this
+    // app can observe carries proof of payment. Any non-cancelled return is
+    // cleaned up and rejected; nothing here can unlock a tier. The two
+    // surviving grant routes are GPay's verified success callback and a
+    // hash-verified activation code (claimPromoCode / "promo_code").
+    it("should return no_payment for a plain ?paid=true (no provider to send it)", () => {
       backdateOpenedTo31sAgo("small_root_beer_tier");
       const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
-      expect(result.success).toBe(true);
-      expect(result.tierId).toBe("small_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
       expect(getPendingDonationTier()).toBeNull();
     });
 
-    it("should handle PayPal return params", () => {
+    it("should return no_payment for a legacy PayPal-style return (payment_status=completed)", () => {
       backdateOpenedTo31sAgo("medium_root_beer_tier");
       const result = processPaymentReturnParams(
         "?payment_status=completed&custom=medium_root_beer_tier",
       );
-      expect(result.success).toBe(true);
-      expect(result.tierId).toBe("medium_root_beer_tier");
-    });
-
-    it("should handle URLSearchParams object", () => {
-      backdateOpenedTo31sAgo("small_root_beer_tier");
-      const params = new URLSearchParams("paid=true&tier=small_root_beer_tier");
-      const result = processPaymentReturnParams(params);
-      expect(result.success).toBe(true);
-    });
-
-    it("should NOT unlock with ?tx= alone (negative control for P1 tx= bypass fix)", () => {
-      // No pending tier set - the tx parameter alone should not prove payment
-      const result = processPaymentReturnParams("?tx=x&tier=large_root_beer_tier");
       expect(result.success).toBe(false);
       expect(result.error).toBe("no_payment");
     });
 
-    it("should NOT unlock with ?tx= even when pending tier matches (tx is not proof of payment)", () => {
-      // Even with a matching pending tier, tx alone should not prove payment
-      setPendingDonationTier("large_root_beer_tier");
-      const result = processPaymentReturnParams("?tx=x&tier=large_root_beer_tier");
+    it("should return no_payment even when tier id is unknown (no grant from a URL)", () => {
+      const result = processPaymentReturnParams("?paid=true&tier=invalid");
       expect(result.success).toBe(false);
       expect(result.error).toBe("no_payment");
     });
 
-    it("should NOT unlock with ?paid=true when no pending tier (pending tier is REQUIRED)", () => {
-      // Even with paid=true, if no pending tier was set at checkout, it fails
+    it("should return no_payment when pending differs (no grant from a URL)", () => {
+      localStorage.setItem("weather:pending_donation_tier", "medium_root_beer_tier");
+      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
+    });
+
+    it("should return no_payment when no pending tier is set", () => {
+      clearPendingDonationTier();
       const result = processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
       expect(result.success).toBe(false);
       expect(result.error).toBe("no_payment");
     });
 
-    it("should still unlock with PayPal ?paid=true&tier= when pending matches", () => {
-      backdateOpenedTo31sAgo("large_root_beer_tier");
-      const result = processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
-      expect(result.success).toBe(true);
-      expect(result.tierId).toBe("large_root_beer_tier");
+    it("should return no_payment for ?tx= (negative control — tx alone was never proof)", () => {
+      clearPendingDonationTier();
+      const result = processPaymentReturnParams("?tx=x&tier=large_root_beer_tier");
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("no_payment");
     });
 
-    it("should still unlock with PayPal ?payment_status=completed when pending matches", () => {
-      backdateOpenedTo31sAgo("medium_root_beer_tier");
-      const result = processPaymentReturnParams(
-        "?payment_status=completed&custom=medium_root_beer_tier",
-      );
-      expect(result.success).toBe(true);
-      expect(result.tierId).toBe("medium_root_beer_tier");
-    });
-
-    // --- 2026-12-29 dwell gate negative tests --------------------------------
-    // These prove the two new reject branches of checkoutDwellOk() fire.
-
-    it("should NOT unlock if the checkout was just opened <30s ago (dwell guard)", () => {
-      // setPendingDonationTier(tier, true) writes opened_at = now
+    it("should still clean up the pending tier on a cancelled return", () => {
       setPendingDonationTier("small_root_beer_tier", true);
-      // opened_at is 0 ms old — less than CHECKOUT_DWELL_MIN_MS (30 s)
-      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
+      expect(getPendingDonationTier()).toBe("small_root_beer_tier");
+      const result = processPaymentReturnParams("?cancelled=true&tier=small_root_beer_tier");
       expect(result.success).toBe(false);
-      expect(result.error).toBe("no_payment");
-    });
-
-    it("should NOT unlock if the pending tier was set but no checkout was opened", () => {
-      // setPendingDonationTier(tier) WITHOUT checkoutOpened=true:
-      // no opened_at marker is written, so checkoutDwellOk() returns false.
-      setPendingDonationTier("small_root_beer_tier");
-      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("no_payment");
-    });
-
-    it("should NOT unlock if the open checkout is older than 6 h (stale offer)", () => {
-      setPendingDonationTier("small_root_beer_tier", true);
-      // Backdate opened_at to 7 hours ago — past CHECKOUT_MAX_AGE_MS (6 h)
-      localStorage.setItem(
-        STORAGE_KEYS.PENDING_DONATION_OPENED_AT,
-        String(Date.now() - 7 * 60 * 60 * 1000),
-      );
-      const result = processPaymentReturnParams("?paid=true&tier=small_root_beer_tier");
-      expect(result.success).toBe(false);
-      expect(result.error).toBe("no_payment");
+      expect(result.error).toBe("cancelled");
+      expect(getPendingDonationTier()).toBeNull();
     });
   });
 

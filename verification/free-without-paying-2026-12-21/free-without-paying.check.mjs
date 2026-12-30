@@ -186,10 +186,9 @@ M.setPendingDonationTier("large_root_beer_tier");
   const r = M.processPaymentReturnParams("?tx=x&tier=large_root_beer_tier");
   check("?tx= with pending tier -> still no_payment", r.success === false && r.error === "no_payment");
 }
-// A real url_return with a matching pending tier still grants (and mints a receipt).
-// 2026-12-29: the dwell gate now requires a genuine OPENED checkout, so the
-// "legit" case must (a) open it (setPendingDonationTier(tier, true)) and
-// (b) backdate the opened_at marker past CHECKOUT_DWELL_MIN_MS (30 s).
+// 2026-12-29 (PayPal removed): no provider redirects back to this app with proof,
+// so a "legit-looking" ?paid=true with a matching, genuinely-opened pending tier
+// must NO LONGER grant a tier. This is the positive-control flip of the exploit.
 const backdateOpened = (tierId) => {
   M.setPendingDonationTier(tierId, true);
   localStorageShim.setItem("weather:pending_donation_opened_at", String(Date.now() - 31_000));
@@ -198,36 +197,36 @@ fresh();
 backdateOpened("large_root_beer_tier");
 {
   const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
-  check("legit ?paid=true url_return still unlocks (dwell satisfied)", r.success === true && r.tierId === "large_root_beer_tier");
-  check("url_return minted a ledger receipt", M.getDonationReceipts().some(
-    (x) => x.tierId === "large_root_beer_tier" && x.method === "url_return",
+  check("legit-looking ?paid=true no longer unlocks (PayPal gone, BMAC never redirects)", r.success === false && r.error === "no_payment");
+  check("no url_return receipt minted", M.getDonationReceipts().every(
+    (x) => x.method !== "url_return",
   ));
 }
 
-console.log("\n== 2026-12-29: the dwell gate closes the 'open then type ?paid=true instantly' exploit ==\n");
-// A checkout that was JUST opened (< 30 s) must not unlock — the round-trip is
-// too fast to have paid.
+console.log("\n== 2026-12-29: any ?paid=true URL is rejected, whatever the checkout state ==\n");
+// PayPal is gone, so a ?paid=true URL is only ever hand-typed. It must grant
+// nothing regardless of the pending/dwell/stale state it is paired with.
 fresh();
-M.setPendingDonationTier("large_root_beer_tier", true); // opened_at = now, 0 ms old
+M.setPendingDonationTier("large_root_beer_tier", true); // opened_at = now
 {
   const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
-  check("?paid=true opened <30s ago -> no_payment (dwell)", r.success === false && r.error === "no_payment");
+  check("?paid=true just-opened -> no_payment (URLs no longer grant)", r.success === false && r.error === "no_payment");
 }
 // A pending tier that was NEVER opened through a pay button (no opened_at marker)
-// must not unlock — closing the modal-sync-only path.
+// must not unlock.
 fresh();
 M.setPendingDonationTier("large_root_beer_tier"); // no opened_at marker
 {
   const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
   check("?paid=true with no opened checkout -> no_payment", r.success === false && r.error === "no_payment");
 }
-// An open checkout older than CHECKOUT_MAX_AGE_MS (6 h) is a stale offer.
+// A 7 h old pending checkout is also rejected.
 fresh();
 M.setPendingDonationTier("large_root_beer_tier", true);
 localStorageShim.setItem("weather:pending_donation_opened_at", String(Date.now() - 7 * 60 * 60 * 1000));
 {
   const r = M.processPaymentReturnParams("?paid=true&tier=large_root_beer_tier");
-  check("?paid=true on a 7 h old checkout -> no_payment (stale)", r.success === false && r.error === "no_payment");
+  check("?paid=true on a 7 h old checkout -> no_payment", r.success === false && r.error === "no_payment");
 }
 
 console.log("\n== PROMO path still writes the ledger (method promo_code) ==\n");
