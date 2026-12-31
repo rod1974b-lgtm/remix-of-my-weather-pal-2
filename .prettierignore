@@ -43,3 +43,11 @@ verification/pwa/register-sw.check.mjs
 verification/pwa/sw-behaviour.check.mjs
 verification/pwa/negative-control/sw-assets-network-first.js
 verification/pwa/negative-control/register-sw-unguarded.ts
+
+# One-off locale generator scripts (added 2026-12-31). These populated the
+# narr_* keys into all 14 locale .ts/.json files in one pass and are not part
+# of the app. They are kept on disk until the user deletes them; excluding them
+# keeps `eslint .` green without shipping or reformatting throwaway tooling.
+src/locales/add_narrative_keys.mjs
+src/locales/add_narrative_keys_2.mjs
+src/locales/add_narrative_keys_json.mjs
