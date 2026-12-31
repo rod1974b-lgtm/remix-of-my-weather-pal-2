@@ -1,6 +1,6 @@
 // src/lib/rainViewer.ts
 import { logWarn } from "@/lib/errorHandling";
-import { RAINVIEWER_TILE_ORIGIN } from "@/lib/securityHeaders";
+import { RAINVIEWER_TILE_ORIGINS } from "@/lib/securityHeaders";
 
 export interface RainViewerFrame {
   time: number;
@@ -56,8 +56,8 @@ export async function getRainViewerMetadata(): Promise<RainViewerData | null> {
   }
 }
 
-/** The RainViewer tile host, from lib/securityHeaders.ts - one list, two users. */
-const TILE_ORIGIN = RAINVIEWER_TILE_ORIGIN;
+/** The RainViewer tile hosts, from lib/securityHeaders.ts - one list, two users. */
+const TILE_ORIGINS = RAINVIEWER_TILE_ORIGINS;
 
 /**
  * Validate the metadata body. Returns null when the payload is not usable, which
@@ -125,26 +125,41 @@ function parseFrames(input: unknown): RainViewerFrame[] {
 }
 
 /**
- * Only the documented RainViewer tile origin is accepted. An exact-origin check is
+ * Only the documented RainViewer tile hosts are accepted. An exact-origin check is
  * deliberate: a prefix check ("startsWith https://cdn.rainviewer.com") also accepts
  * https://cdn.rainviewer.com.evil.test/.
+ *
+ * 2026-12-31: the list used to be one host, `https://cdn.rainviewer.com`, and the
+ * real payload names `https://tilecache.rainviewer.com`. Every payload was rejected,
+ * which read in the console as a security feature and was actually the radar never
+ * loading. See RAINVIEWER_TILE_ORIGINS in lib/securityHeaders.ts.
  */
 export function isSafeRadarHost(host: unknown): boolean {
   if (typeof host !== "string") return false;
   try {
-    return new URL(host.trim()).origin === TILE_ORIGIN;
+    return TILE_ORIGINS.includes(new URL(host.trim()).origin);
   } catch {
     return false;
   }
 }
 
-/** Frame paths look like "/tiles/2026-12-06/12/1000/radar.png". */
+/**
+ * Frame paths. RainViewer's current API returns paths shaped
+ * `/v2/radar/198e7d19873b` — no file extension (measured against the live API on
+ * 2026-12-31). The older `/tiles/2026-12-06/12/1000/radar.png` form is still
+ * accepted so a cached frame list from before the change keeps working.
+ *
+ * The two shapes are matched separately rather than by one permissive pattern:
+ * every character allowed here is a character that may end up inside a <img src>.
+ */
 function isSafeRadarPath(path: unknown): boolean {
   if (typeof path !== "string") return false;
   const trimmed = path.trim();
   if (!trimmed.startsWith("/")) return false;
   if (trimmed.includes("..") || trimmed.includes("\\")) return false;
-  return /^\/tiles\/[\w/:-]+\.png$/.test(trimmed);
+  const currentForm = /^\/v2\/radar\/[0-9a-f]{6,32}$/.test(trimmed);
+  const legacyForm = /^\/tiles\/[\w/:-]+\.png$/.test(trimmed);
+  return currentForm || legacyForm;
 }
 
 /**

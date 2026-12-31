@@ -698,47 +698,81 @@ export function buildForecastNarrative({
   // --- Looking ahead --------------------------------------------------------
   const week = buildWeekOutlook(daily, unit, 2);
 
-  // --- What to Wear & Do, per period ---------------------------------------
+  // --- What to Wear & Do: DAY and NIGHT only -------------------------------
+  // 2026-12-31: reduced from four rows (morning/afternoon/evening/night) to two.
+  // The user's point was that the four rows repeated the same advice — the outfit
+  // a person puts on in the morning is the outfit they are wearing in the
+  // afternoon, so two extra rows said nothing new. Each row now aggregates its
+  // half of the day instead of sampling one bucket: DAY merges the morning and
+  // afternoon periods (widest range, modal condition), NIGHT merges evening and
+  // night (coldest low).
+  //
+  // Labels come from the keys the app already ships in all 14 languages:
+  // `dnd_day` / `dnd_night`. Using `dnd_period_afternoon` would have printed
+  // "Afternoon" on a row that is meant to read "Day".
   const wear: WearLine[] = [];
   if (today) {
-    for (const period of NARRATIVE_PERIOD_ORDER) {
-      const resolved = resolvePeriod(today, period, byDay);
-      // A period with neither a condition nor a temperature cannot advise
+    const halves: {
+      key: "day" | "night";
+      from: NarrativePeriodName[];
+      labelKey: string;
+      labelFallback: string;
+    }[] = [
+      { key: "day", from: ["morning", "afternoon"], labelKey: "dnd_day", labelFallback: "Day" },
+      { key: "night", from: ["evening", "night"], labelKey: "dnd_night", labelFallback: "Night" },
+    ];
+
+    for (const half of halves) {
+      const parts = half.from.map((p) => resolvePeriod(today, p, byDay));
+
+      let low: number | null = null;
+      let high: number | null = null;
+      let rain: number | null = null;
+      let pop: number | null = null;
+      let code: number | null = null;
+      for (const part of parts) {
+        if (part.low !== null) low = low === null ? part.low : Math.min(low, part.low);
+        if (part.high !== null) high = high === null ? part.high : Math.max(high, part.high);
+        if (part.rain !== null) rain = (rain ?? 0) + part.rain;
+        if (part.pop !== null) pop = pop === null ? part.pop : Math.max(pop, part.pop);
+        // Prefer the daytime peak bucket: for DAY that is the afternoon, for
+        // NIGHT the evening. A later bucket with a usable code wins.
+        if (part.code !== null) code = part.code;
+      }
+
+      // A half-day with neither a condition nor a temperature cannot advise
       // anything; leaving it out is honest, and better than inventing a line.
-      if (resolved.code === null && resolved.low === null) continue;
+      if (code === null && low === null) continue;
 
       const representativeC =
-        resolved.high !== null
-          ? resolved.high
-          : resolved.low !== null
-            ? resolved.low
-            : (num(today.max) ?? num(curr.temp));
+        half.key === "night"
+          ? (low ?? high ?? (num(today.min) ?? num(curr.temp)))
+          : (high ?? low ?? (num(today.max) ?? num(curr.temp)));
       if (representativeC === null) continue;
 
-      const rainAmount = resolved.rain ?? 0;
       const rainy =
-        resolved.pop !== null
-          ? resolved.pop >= RAIN_LIKELY || atLeastRain(rainAmount, unit, RAIN_MEANINGFUL_MM)
-          : atLeastRain(rainAmount, unit, RAIN_MEANINGFUL_MM);
+        pop !== null
+          ? pop >= RAIN_LIKELY || atLeastRain(rain ?? 0, unit, RAIN_MEANINGFUL_MM)
+          : atLeastRain(rain ?? 0, unit, RAIN_MEANINGFUL_MM);
 
       const advice = wearLineFor(
-        period,
-        resolved.code ?? 0,
+        half.from[1]!,
+        code ?? 0,
         rainy,
         representativeC,
         windKmh,
         context,
       );
-      const cond = describe(resolved.code ?? 0, undefined, curr.vis, curr.aqi);
+      const cond = describe(code ?? 0, undefined, curr.vis, curr.aqi);
 
       wear.push({
-        period,
-        labelKey: `dnd_period_${period}`,
+        period: half.from[1]!,
+        labelKey: half.labelKey,
         conditionKey: cond.labelKey,
         conditionFallback: cond.label,
-        low: resolved.low === null ? null : round(resolved.low),
-        high: resolved.high === null ? null : round(resolved.high),
-        hasTemp: resolved.low !== null || resolved.high !== null,
+        low: low === null ? null : round(low),
+        high: high === null ? null : round(high),
+        hasTemp: low !== null || high !== null,
         adviceKey: advice.adviceKey,
         adviceFallback: advice.adviceFallback,
         chips: advice.chips.map((c) => ({

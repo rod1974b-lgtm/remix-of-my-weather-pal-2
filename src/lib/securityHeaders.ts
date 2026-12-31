@@ -56,12 +56,18 @@ export const FONT_HOSTS: readonly string[] = [];
  *                              the full file and the 800px thumbnail from this host
  *   en.wikipedia.org         - geosearch page thumbnails (scanWikipediaLandmarks)
  *   cdn.rainviewer.com       - radar tiles, lib/rainViewer.ts getRadarTileUrl
+ *   tilecache.rainviewer.com - radar tiles, and the ONLY host the live RainViewer
+ *     metadata actually names in its `host` field (measured 2026-12-31). Listing
+ *     only the CDN host would have blocked the tiles even after the payload
+ *     validation was corrected - both lists have to agree or one of them fails.
  *   *.tile.openstreetmap.org - base map, lib/rainViewer.ts getBaseMapTileUrl
  *     (the bare host is listed as well as the wildcard: a subdomain pattern does
  *      not match the apex, and an unprefixed tile request would be blocked)
  * NOTE: this replaces the previous trailing `https:`, which let any site on the
  * internet be loaded as an image by any bug that gets an attacker-chosen URL into
  * an <img>. Hosts are now named, so a new artwork source is a deliberate edit.
+ * Keep this list and RAINVIEWER_TILE_ORIGINS below in step: the guard decides
+ * which host a tile URL may use, CSP decides whether the browser may fetch it.
  */
 export const IMG_HOSTS: readonly string[] = [
   "https://images.unsplash.com",
@@ -69,6 +75,7 @@ export const IMG_HOSTS: readonly string[] = [
   "https://thumb.wikimedia.org",
   "https://en.wikipedia.org",
   "https://cdn.rainviewer.com",
+  "https://tilecache.rainviewer.com",
   "https://tile.openstreetmap.org",
   "https://*.tile.openstreetmap.org",
 ];
@@ -129,8 +136,27 @@ export const FRAME_HOSTS: readonly string[] = [
   "https://buymeacoffee.com",
 ];
 
-/** The only RainViewer tile host accepted by lib/rainViewer.ts. */
-export const RAINVIEWER_TILE_ORIGIN = "https://cdn.rainviewer.com";
+/**
+ * The RainViewer tile hosts accepted by lib/rainViewer.ts.
+ *
+ * 2026-12-31 fix: this used to be the single value `https://cdn.rainviewer.com`,
+ * and lib/rainViewer.ts compared it with an exact-origin match. Measured against
+ * the live API (GET https://api.rainviewer.com/public/weather-maps.json), the
+ * body's `host` field is `https://tilecache.rainviewer.com` — not the CDN host.
+ * So the guard rejected every real payload, getRainViewerMetadata() returned null,
+ * WeatherRadar never set `metadata`, and the radar tiles never rendered at all.
+ * The console lines "Rejected RainViewer metadata host" were that failure.
+ *
+ * Both hosts serve the same tile paths and both are RainViewer's own domains
+ * (api.rainviewer.com returns one, cdn.rainviewer.com is the documented CDN), so
+ * the allow-list carries both. Exact-origin matching is kept: a prefix match would
+ * also accept https://tilecache.rainviewer.com.evil.test/.
+ */
+export const RAINVIEWER_TILE_ORIGINS: readonly string[] = [
+  "https://cdn.rainviewer.com",
+  "https://tilecache.rainviewer.com",
+];
+
 
 /** Storage keys allowed to reach <img src> / url(...) - see lib/storageSchema.ts. */
 export const ALLOWED_ARTWORK_KEYS: readonly string[] = [

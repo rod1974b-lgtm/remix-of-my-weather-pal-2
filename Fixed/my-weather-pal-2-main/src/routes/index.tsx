@@ -663,6 +663,8 @@ function WeatherHomePage() {
               className="flex items-center gap-2"
             >
               <input
+                id="city-search"
+                name="city-search"
                 type="text"
                 value={query}
                 onChange={(e) => handleSearchInput(e.target.value)}
