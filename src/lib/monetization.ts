@@ -554,27 +554,6 @@ export const DONATION_CONFIG = {
 const getAppOriginLocal = getAppOrigin;
 
 /**
- * Returns true when Google Pay env vars appear to be set to real values.
- * The placeholder strings "your_google_pay_merchant_id_here" and "example"
- * indicate a configuration that will NOT work — Google Pay then falls through
- * to the Buy Me a Coffee button below.
- *
- * Usage: check this BEFORE rendering a Google Pay button so the UI can
- * disable/hide it or show a tooltip explaining the need to configure env.
- */
-export function isGooglePayConfigured(
-  merchantId?: string,
-  gateway?: string,
-  gatewayMerchantId?: string,
-): boolean {
-  return (
-    Boolean(merchantId && merchantId !== "your_google_pay_merchant_id_here") &&
-    Boolean(gateway && gateway !== "example") &&
-    Boolean(gatewayMerchantId && gatewayMerchantId !== "your_gateway_merchant_id_here")
-  );
-}
-
-/**
  * Constructs Buy Me A Coffee URL for the tier with ?tier={tierId} attached
  */
 export function getBuyMeACoffeeUrl(tierId: string): string {
@@ -958,12 +937,7 @@ export const DONATION_PROVIDERS = [
 
 export type DonationProviderName = (typeof DONATION_PROVIDERS)[number];
 
-export const DONATION_METHODS = [
-  "url_return",
-  "self_reported",
-  "promo_code",
-  "gpay_verified",
-] as const;
+export const DONATION_METHODS = ["url_return", "self_reported", "promo_code"] as const;
 export type DonationMethod = (typeof DONATION_METHODS)[number];
 
 /**
@@ -1094,11 +1068,11 @@ export const processPaymentReturnParams = (
     // exploit. This function now only recognises "cancelled" above; every other
     // return is cleaned up and rejected, so no tier can be granted from a URL.
     //
-    // The two remaining grant routes are: a verified GPay purchase
-    // (purchaseViaGooglePay's success callback) and a hash-verified activation
-    // code (claimPromoCode, "promo_code"). A customer who paid through Buy Me
-    // a Coffee is confirmed by the owner matching the payment in their BMAC
-    // dashboard and issuing that tier's activation code.
+    // The only remaining grant route is a hash-verified activation code
+    // (claimPromoCode, "promo_code"). A customer who paid through Buy Me a
+    // Coffee is confirmed by the owner matching the payment in their BMAC
+    // dashboard and issuing that tier's activation code. (GPay and PayPal
+    // were removed 2026-12-30: there is no configured merchant for either.)
     clearPendingDonationTier();
     return { success: false, error: "no_payment" };
   } catch (err) {
@@ -1106,109 +1080,6 @@ export const processPaymentReturnParams = (
     return { success: false };
   }
 };
-
-/**
- * Initiates Google Pay payment request dynamically passing the tier's amount and tierId
- * Uses VITE_GOOGLE_PAY_* environment variables for merchant configuration
- * Falls back to Buy Me a Coffee if Google Pay is not configured or fails
- */
-export async function purchaseViaGooglePay(
-  tierId: string,
-  onSuccess: () => void,
-  onError: (err: Error) => void,
-): Promise<void> {
-  const cfg = TIER_PAYMENT_CONFIG[tierId];
-  if (!cfg) {
-    onError(new Error("Invalid tier selected"));
-    return;
-  }
-
-  try {
-    // Marks the checkout as genuinely opened: this is the ONLY thing that makes
-    // the modal's confirm prompt appear, and it is what a reload can restore.
-    setPendingDonationTier(tierId, true);
-
-    // Check if we have real Google Pay credentials (not placeholder values)
-    const merchantId = import.meta.env?.["VITE_GOOGLE_PAY_MERCHANT_ID"];
-    const gateway = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY"];
-    const gatewayMerchantId = import.meta.env?.["VITE_GOOGLE_PAY_GATEWAY_MERCHANT_ID"];
-
-    if (
-      !isGooglePayConfigured(merchantId, gateway, gatewayMerchantId) ||
-      typeof window === "undefined" ||
-      !("PaymentRequest" in window)
-    ) {
-      // 2026-12-18: the GPay button used to SILENTLY open Buy Me a Coffee when
-      // the VITE_GOOGLE_PAY_* env vars were still placeholders — a button
-      // labelled "Google Pay" that opened a different provider. It now reports
-      // the problem instead; the modal shows a translated message pointing at
-      // the explicit Buy Me a Coffee / PayPal buttons below.
-      clearPendingDonationTier();
-      onError(new Error("gpay_not_configured"));
-      return;
-    }
-
-    try {
-      // Real Google Pay payment flow using the browser's PaymentRequest API.
-      // The method name is the one the Google Pay Web spec defines:
-      // https://google.com/pay  (the previous string had a typo and could never
-      // match a payment method).
-      const paymentRequest = new PaymentRequest(
-        [
-          {
-            supportedMethods: "https://google.com/pay",
-            data: {
-              apiVersion: 2,
-              apiVersionMinor: 0,
-              merchantId: merchantId,
-              allowedPaymentMethods: [
-                {
-                  type: "CARD",
-                  parameters: {
-                    allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"],
-                    allowedCardNetworks: ["AMEX", "DISCOVER", "MASTERCARD", "VISA"],
-                  },
-                  tokenizationSpecification: {
-                    type: "PAYMENT_GATEWAY",
-                    parameters: {
-                      gateway: gateway,
-                      gatewayMerchantId: gatewayMerchantId,
-                    },
-                  },
-                },
-              ],
-              merchantInfo: { merchantId: merchantId },
-              transactionInfo: {
-                totalPrice: cfg.amount.toFixed(2),
-                totalPriceStatus: "FINAL",
-                currencyCode: "USD",
-              },
-            },
-          },
-        ],
-        {
-          total: {
-            label: `My Weather Pal - ${cfg.name}`,
-            amount: { value: cfg.amount.toFixed(2), currency: "USD" },
-          },
-        },
-      );
-
-      const response = await paymentRequest.show();
-      await response.complete("success");
-      // Success path handled by caller's onSuccess via unlockTierDirectly from
-      // PaymentModal after the explicit confirmation tick.
-      onSuccess();
-    } catch (err) {
-      // User cancelled the sheet or the browser refused the request.
-      clearPendingDonationTier();
-      onError(toError(err, "gpay_cancelled"));
-    }
-  } catch (err) {
-    clearPendingDonationTier();
-    onError(err instanceof Error ? err : new Error(String(err)));
-  }
-}
 
 export function triggerAdSlotBonus(): void {
   if (typeof window === "undefined") return;

@@ -17,7 +17,6 @@ vi.mock("@/lib/monetization", async (importOriginal) => {
     TIER_ORDER: actual.TIER_ORDER,
     getDonationUrl: vi.fn((tierId, provider) => `https://example.com/${provider}?tier=${tierId}`),
     isMedianAndroidApp: vi.fn(() => false),
-    purchaseViaGooglePay: vi.fn(),
     unlockTierDirectly: vi.fn(() => true),
     setPendingDonationTier: vi.fn(),
     getPendingDonationTier: vi.fn(() => null),

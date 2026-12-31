@@ -8,14 +8,11 @@ import {
   TIER_ORDER,
   getDonationUrl,
   isMedianAndroidApp,
-  purchaseViaGooglePay,
   setPendingDonationTier,
   clearPendingDonationTier,
   tierKeySuffix,
-  unlockTierDirectly,
   type DonationProvider,
 } from "@/lib/monetization";
-import { isGooglePayConfigured } from "@/lib/monetization";
 import { redeemPromoCode, verifyPromoCode, type PromoValidationResult } from "@/lib/promoCodes";
 
 interface PaymentModalProps {
@@ -45,10 +42,9 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
 
   const [hasOpenedCheckout, setHasOpenedCheckout] = useState(false);
   // Display label only (which provider's tab was opened). It no longer feeds a
-  // grant: the 2026-12-29 removal of PayPal and the self-report box means the
-  // only unlock paths are a verified GPay purchase and a hash-verified code.
+  // grant: GPay and PayPal were removed (no configured merchant) and the
+  // self-report box is gone, so the only unlock path is a hash-verified code.
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
-  const [gpayLoading, setGpayLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Promo Code Redemption State
@@ -116,47 +112,6 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
     },
     [tier, t],
   );
-
-  const handleGooglePay = async () => {
-    if (!tier) return;
-    setGpayLoading(true);
-    setErrorMessage(null);
-
-    await purchaseViaGooglePay(
-      tier.id,
-      () => {
-        setGpayLoading(false);
-        // Verified by the payment sheet itself — the one grant path that the
-        // provider (not the user) confirmed. Unlock the exact tier purchased.
-        unlockTierDirectly(tier.id, { provider: "googlepay", method: "gpay_verified" });
-        clearPendingDonationTier();
-        if (onSuccess) {
-          onSuccess(tier.id);
-        } else {
-          onClose();
-        }
-      },
-      (err) => {
-        setGpayLoading(false);
-        // purchaseViaGooglePay reports two machine codes it cannot translate
-        // itself ("gpay_not_configured" / "gpay_cancelled"). Both must show a
-        // human sentence in the app language; a raw code must never reach the
-        // screen, so anything unrecognized gets the generic GPay failure text.
-        const msg = err?.message;
-        setErrorMessage(
-          msg === "gpay_not_configured"
-            ? t(
-                "pay_gpay_not_configured",
-                "Google Pay is not set up for this store yet. You can support via Buy Me a Coffee below.",
-              )
-            : t(
-                "pay_modal_error_google_play",
-                "Payment could not be completed. You can also support via Buy Me a Coffee below.",
-              ),
-        );
-      },
-    );
-  };
 
   const handleRedeemPromo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -360,36 +315,6 @@ export function PaymentModal({ tierId: initialTierId, onClose, onSuccess }: Paym
                   ? t("pay_modal_or_web", "Select Payment Option")
                   : t("pay_modal_support_via", "Choose Payment Option")}
               </h4>
-
-              {/* 2026-12-26: Google Pay button gated behind env setup check.
-            If VITE_GOOGLE_PAY_* are still placeholders, the button is
-            disabled and shows a tooltip explaining why the real merchant
-            must set environment variables. */}
-              <button
-                type="button"
-                onClick={handleGooglePay}
-                disabled={gpayLoading || !isGooglePayConfigured()}
-                className={`w-full py-3 sm:py-3.5 px-4 rounded-xl font-semibold text-xs sm:text-sm shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2 border min-h-[44px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-zinc-900 ${
-                  isGooglePayConfigured()
-                    ? "bg-black hover:bg-zinc-800 text-white border-zinc-700 disabled:opacity-50 cursor-pointer"
-                    : "bg-zinc-700 hover:bg-zinc-600 text-zinc-400 border-zinc-600 cursor-not-allowed"
-                }`}
-                aria-busy={gpayLoading}
-                title={
-                  !isGooglePayConfigured()
-                    ? t(
-                        "pay_gpay_not_configured",
-                        "Google Pay requires merchant configuration. Choose Buy Me a Coffee or PayPal below.",
-                      )
-                    : undefined
-                }
-              >
-                <span className="font-bold tracking-tight text-sm" aria-hidden="true">
-                  GPay
-                </span>
-                <span className="text-xs opacity-90">({config.displayPrice})</span>
-                {gpayLoading && <span className="sr-only">{t("loading", "Loading...")}</span>}
-              </button>
 
               {/* Buy Me a Coffee - updates dynamically */}
               <button
