@@ -93,8 +93,8 @@ const EXPECTED_LANG_CODES: string[] = [
 
 /** Keys per namespace. Identical in every language (parity is asserted below). */
 const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
-  common: 370, // 3 search keys (searching, no_results, search_failed) already in locale data since b0c49f3; Dec-24 NAMESPACE_KEY_MAP re-listing was a no-op double-count
-  weather: 78, // was 77; +1 cond_hazy 2026-12-23 (hazy-sunshine label)
+  common: 370,
+  weather: 108, // was 78; +30 narrative keys 2026-12-31 (narr_* — measured by walking i18next resources; the narr keys are listed under the weather namespace in i18nNamespaces.ts)
   gallery: 169, // was 160; +tag_atmospheric 2026-12-20; +7 wallpaper-strip keys 2026-12-21 (item 4); +gallery_condition_preview 2026-12-21 (item 5)
   guide: 211,
   payment: 108, // was 79; E2 remainder added 29 tier/redeem keys
@@ -170,7 +170,10 @@ const EXPECTED_KEY_COUNTS: Record<NamespaceKey, number> = {
 // 2026-12-24: the audit's "+3 searching, no_results, search_failed" was a no-op double-count —
 // those 3 keys were already in the locale data (routed to common by default) before they were
 // re-listed in NAMESPACE_KEY_MAP, so the total is unchanged from the 1,204 snapshot.
-const EXPECTED_TOTAL_KEYS = 1_204;
+// 2026-12-31: +25 narrative keys in `common` (narr_opener, 4 narr_muggy_*, 4 narr_rain_*,
+// 5 narr_band_*, 6 narr_move_*, 3 narr_wet_*). All 25 written in all 14 languages in
+// this round; every key is translated, so English-valued counts are unchanged.
+const EXPECTED_TOTAL_KEYS = 1_234;
 
 /**
  * The only English keys whose stored value equals the key name, i.e. keys added

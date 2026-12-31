@@ -412,6 +412,52 @@ export function ForecastDetailModal({
             </p>
           )}
 
+          {/* Per-period lines (2026-12-31). The cleaner above carries
+              `currentDaily.periods` through, but until now nothing rendered them.
+              The day/night paragraph stays as a compact overview; these lines show
+              how the day moves through morning / afternoon / evening / night. A
+              period with no hours in the window is simply absent. */}
+          {!isHourly && currentDaily?.periods && (
+            <ul className="mt-3 space-y-1.5">
+              {(["morning", "afternoon", "evening", "night"] as const).map((pn) => {
+                const per = currentDaily.periods?.[pn];
+                if (!per) return null;
+                const cond = per.code !== undefined ? describe(per.code, t).label : null;
+                const low = typeof per.tempLow === "number" ? Math.round(per.tempLow) : null;
+                const high = typeof per.tempHigh === "number" ? Math.round(per.tempHigh) : null;
+                const range =
+                  low !== null && high !== null
+                    ? low === high
+                      ? `${low}°`
+                      : `${low}–${high}°`
+                    : low !== null
+                      ? `${low}°`
+                      : high !== null
+                        ? `${high}°`
+                        : null;
+                return (
+                  <li key={pn} className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="font-semibold text-foreground shrink-0">
+                      {t(`dnd_period_${pn}`, pn)}
+                    </span>
+                    <span className="text-muted-foreground text-right">
+                      {cond ? (
+                        <span>
+                          {cond}
+                          {range ? (
+                            <span className="ml-1 font-semibold text-foreground">{range}</span>
+                          ) : null}
+                        </span>
+                      ) : range ? (
+                        <span className="font-semibold text-foreground">{range}</span>
+                      ) : null}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
           {/* Detailed Metrics Grid */}
           <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-xs sm:text-sm">
             {/* Rain / POP */}

@@ -14,7 +14,7 @@ import { CurrentConditionsCard } from "./CurrentConditionsCard";
 import { WeatherWallpaper } from "./WeatherWallpaper";
 import { QuickActions } from "./QuickActions";
 import { HourlyForecastStrip } from "./HourlyForecastStrip";
-import { OutfitRecommendation } from "./OutfitRecommendation";
+import { DailySummaryCard } from "./DailySummaryCard";
 import { CurrentMetricsGrid } from "./CurrentMetricsGrid";
 import { DailyForecast } from "./DailyForecast";
 
@@ -258,12 +258,12 @@ export function WeatherView({
       {/* 5. 24-Hour Hourly Forecast Strip */}
       <HourlyForecastStrip weather={weather} onOpenDetail={handleOpenHourly} theme={theme} />
 
-      {/* 6. What to Wear Recommendation Section (C1: Casual / Business / Sport tabs). */}
-      <OutfitRecommendation
-        tempC={tempC}
-        weatherCode={weather.current.code}
-        isRaining={isRaining}
-        windKmh={windKmh}
+      {/* 6. Daily Summary & What to Wear (2026-12-31): opener + Today & Tomorrow
+          + Looking Ahead + per-period wear. The What to Wear tabs (Casual /
+          Business / Outdoor) that used to live in OutfitRecommendation folded in
+          here — the standalone card was a duplicate of this section. */}
+      <DailySummaryCard
+        weather={weather}
         theme={theme}
         outfitStyle={outfitStyle}
         onOutfitStyleChange={setOutfitStyle}
