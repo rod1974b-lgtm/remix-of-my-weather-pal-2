@@ -157,7 +157,6 @@ export const RAINVIEWER_TILE_ORIGINS: readonly string[] = [
   "https://tilecache.rainviewer.com",
 ];
 
-
 /** Storage keys allowed to reach <img src> / url(...) - see lib/storageSchema.ts. */
 export const ALLOWED_ARTWORK_KEYS: readonly string[] = [
   "weather:custom_bg",

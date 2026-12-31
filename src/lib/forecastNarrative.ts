@@ -746,8 +746,8 @@ export function buildForecastNarrative({
 
       const representativeC =
         half.key === "night"
-          ? (low ?? high ?? (num(today.min) ?? num(curr.temp)))
-          : (high ?? low ?? (num(today.max) ?? num(curr.temp)));
+          ? (low ?? high ?? num(today.min) ?? num(curr.temp))
+          : (high ?? low ?? num(today.max) ?? num(curr.temp));
       if (representativeC === null) continue;
 
       const rainy =

@@ -51,3 +51,12 @@ verification/pwa/negative-control/register-sw-unguarded.ts
 src/locales/add_narrative_keys.mjs
 src/locales/add_narrative_keys_2.mjs
 src/locales/add_narrative_keys_json.mjs
+
+# Generated promo-code lookup table (added 2026-12-31). This file is produced by
+# the promo-code generator (its header reads "GENERATED 2026-12-31…") and is a
+# pure hash→plan map: the app only reads it, so the quote-form of its object keys
+# changes nothing. The 37+ long hex keys make it a target of the same CI prettier
+# 3.9.9 vs local 3.10.1 version skew as the locale/translation payloads above, and
+# a regeneration would re-introduce the quotes anyway. Excluding it keeps
+# `eslint .` green under both prettier versions instead of looping on every push.
+src/lib/promoCodes.ts
